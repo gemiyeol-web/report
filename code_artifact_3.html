@@ -230,6 +230,17 @@
   <!-- ===== 메인 컨텐츠 컨테이너 ===== -->
   <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6">
 
+    <!-- 다중 거래처 전역 필터 적용 안내 배너 (탭 이동 시 필터 적용 상태 명확히 표시) -->
+    <div id="activeGlobalClientBanner" class="hidden mb-4 px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-900">
+      <div class="flex items-center gap-2">
+        <i data-lucide="filter" class="w-4 h-4 text-blue-600 shrink-0"></i>
+        <span id="activeGlobalClientBannerText" class="font-semibold">-</span>
+      </div>
+      <button type="button" id="btnClearGlobalClientBanner" class="btn-std btn-secondary !h-7 !px-2.5 !text-[11px] !border-blue-300 !text-blue-700 hover:!bg-blue-100">
+        <i data-lucide="x" class="w-3.5 h-3.5"></i><span>거래처 필터 해제 (전체 보기)</span>
+      </button>
+    </div>
+
     <!-- 초기 빈 상태 안내 배너 -->
     <section id="emptyStateHero" class="mb-6 bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center transition-colors"
              ondragover="event.preventDefault(); this.classList.add('border-blue-500','bg-blue-50/40');"
@@ -567,7 +578,7 @@
               <option value="grossSales">총출고매출순</option>
               <option value="yoyDiff">전년대비증감순</option>
               <option value="prevNetSales">전년순매출순</option>
-              <option value="retAmt">반품액순</option>
+              <option value="returnAmt">반품액순</option>
               <option value="retAmtRate">금액반품률순</option>
               <option value="retQtyRate">수량반품률순</option>
               <option value="normQty">정상수량순</option>
@@ -709,7 +720,7 @@
               <option value="grossSales">총출고매출순</option>
               <option value="yoyDiff">전년대비증감순</option>
               <option value="prevNetSales">전년순매출순</option>
-              <option value="retAmt">반품액순</option>
+              <option value="returnAmt">반품액순</option>
               <option value="retAmtRate">금액반품률순</option>
               <option value="retQtyRate">수량반품률순</option>
               <option value="abcGrade">ABC등급순</option>
@@ -2056,6 +2067,19 @@
       renderGlobalClientPopover();
       renderCarryoverPopover();
 
+      // 다중 거래처 전역 필터 적용 배너 갱신
+      const gcBanner = document.getElementById('activeGlobalClientBanner');
+      if (gcBanner) {
+        const sel = STATE.selectedGlobalClients || [];
+        if (hasData && sel.length > 0) {
+          gcBanner.classList.remove('hidden');
+          const listLabel = sel.length <= 4 ? sel.join(', ') : `${sel.slice(0, 3).join(', ')} 외 ${sel.length - 3}곳`;
+          document.getElementById('activeGlobalClientBannerText').textContent = `분석 대상 거래처 필터 적용 중 (${sel.length}곳): ${listLabel} — 대시보드·제품별 분석에 선택 거래처 실적만 반영되고 있습니다.`;
+        } else {
+          gcBanner.classList.add('hidden');
+        }
+      }
+
       const { isYoyActive } = getFilteredDatasets();
       document.querySelectorAll('.yoy-col').forEach(el => el.classList.toggle('hidden', !isYoyActive));
 
@@ -2350,12 +2374,14 @@
       renderHtmlLegendButtons('dashHtmlLegendBar', prevYear, isYoyActive, isRet);
 
       const side = document.getElementById('dashTrendSideSummary');
-      if (ts.labels.length > 0 && ts.labels.length <= 5 && curr.length > 0) {
-        const tc = aggregateByClient(curr, prev)[0], tg = aggregateByGroup(curr, prev)[0];
+      if (curr.length > 0) {
+        const tc = aggregateByClient(curr, prev)[0];
+        const tg = aggregateByGroup(curr, prev)[0];
+        const tch = aggregateByChannel(curr, prev)[0];
         side.classList.remove('hidden');
         side.innerHTML = `
           <div>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-700">선택 구간 집중 요약</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-100 text-blue-700">선택 구간 핵심 요약</span>
             <h4 class="text-sm font-bold text-slate-900 mt-2">${formatActiveYmsLabel(activeYms)} 실적 브리핑</h4>
             <div class="mt-3 space-y-2 text-xs tabular-nums">
               <div class="flex justify-between py-1.5 border-b border-slate-200/80"><span class="text-slate-500">순매출</span><span class="font-extrabold text-blue-700">${fmtWon(m.netSales)}</span></div>
@@ -2363,7 +2389,8 @@
               <div class="flex justify-between py-1.5 border-b border-slate-200/80"><span class="text-slate-500">반품액 (반품률)</span><span class="font-bold text-rose-600">${fmtWon(m.returnAmt)} (${m.retAmtRate.toFixed(2)}%)</span></div>
               ${isYoyActive ? `<div class="flex justify-between py-1.5 border-b border-slate-200/80"><span class="text-slate-500">전년(${prevYear}) 순매출</span><span class="font-semibold text-indigo-700">${fmtWon(pm.netSales)} (${renderYoyBadgeHtml(m.netSales, pm.netSales, true)})</span></div>` : ''}
               <div class="flex justify-between py-1.5 border-b border-slate-200/80"><span class="text-slate-500">최다 매출 거래처</span><span class="font-semibold text-slate-800 truncate max-w-[175px]">${tc ? `${escapeHtml(tc.unified)} (${fmtManWon(tc.netSales)}원)` : '-'}</span></div>
-              <div class="flex justify-between py-1.5"><span class="text-slate-500">주력 품목그룹</span><span class="font-semibold text-slate-800 truncate max-w-[175px]">${tg ? `${escapeHtml(tg.group)} (${tg.sharePct.toFixed(1)}%)` : '-'}</span></div>
+              <div class="flex justify-between py-1.5 border-b border-slate-200/80"><span class="text-slate-500">주력 품목그룹</span><span class="font-semibold text-slate-800 truncate max-w-[175px]">${tg ? `${escapeHtml(tg.group)} (${tg.sharePct.toFixed(1)}%)` : '-'}</span></div>
+              <div class="flex justify-between py-1.5"><span class="text-slate-500">주력 유통채널</span><span class="font-semibold text-violet-700 truncate max-w-[175px]">${tch ? `${escapeHtml(tch.channel)} (${tch.sharePct.toFixed(1)}%)` : '-'}</span></div>
             </div>
           </div>`;
       } else side.classList.add('hidden');
@@ -2375,7 +2402,7 @@
           ]
         : buildNetFocusedTrendDatasets(ts, prevYear, isYoyActive, STATE.seriesVisibility, 38);
 
-      const useDualAxis = isYoyActive && !isRet;
+      const useDualAxis = isYoyActive && !isRet && (STATE.seriesVisibility.currNet || STATE.seriesVisibility.prevNet);
       STATE.charts.monthlyTrend = new Chart(document.getElementById('chartMonthlyTrend'), {
         data: { labels: ts.labels, datasets: ds },
         options: {
@@ -2490,22 +2517,35 @@
       if (!curr.length) {
         anomalyBody.innerHTML = `<p class="py-10 text-center text-xs text-slate-400">데이터를 업로드하면 자동 브리핑이 생성됩니다.</p>`;
       } else {
-        // 비교 기준(전년 비교 ON이면 전년 동기간, 아니면 직전 월 대비)
-        let compCurrClients = [], compLabel = '';
+        // 비교 기준(전년 비교 ON이면 전년 동기간, 아니면 직전 월 대비) — 전기에는 매출이 있었으나 당기 0원(이탈)인 거래처까지 포함해 집계
+        let compCurrRows = [], compPrevRows = [], compLabel = '';
         if (isYoyActive) {
-          compCurrClients = aggregateByClient(curr, prev);
+          compCurrRows = curr;
+          compPrevRows = prev;
           compLabel = `전년(${prevYear}) 동기간 대비`;
         } else if (activeYms.length >= 1 && allYms.length >= 2) {
           const lastYm = activeYms[activeYms.length - 1];
           const idx = allYms.indexOf(lastYm);
           if (idx > 0) {
             const pYm = allYms[idx - 1];
-            const cRows = applyCarryoverFilter(applyGlobalClientFilter(STATE.allRows.filter(r => r.ym === lastYm)));
-            const pRows = applyCarryoverFilter(applyGlobalClientFilter(STATE.allRows.filter(r => r.ym === pYm)));
-            compCurrClients = aggregateByClient(cRows, pRows);
+            compCurrRows = applyCarryoverFilter(applyGlobalClientFilter(STATE.allRows.filter(r => r.ym === lastYm)));
+            compPrevRows = applyCarryoverFilter(applyGlobalClientFilter(STATE.allRows.filter(r => r.ym === pYm)));
             compLabel = `전월(${pYm}) 대비 ${lastYm}`;
           }
         }
+
+        const unionMap = new Map();
+        for (const r of compCurrRows) {
+          const u = resolveUnifiedClient(r.rawClient);
+          if (!unionMap.has(u)) unionMap.set(u, { unified: u, currNet: 0, prevNet: 0 });
+          unionMap.get(u).currNet += r.isReturn ? -Math.abs(r.supplyAmt) : r.supplyAmt;
+        }
+        for (const r of compPrevRows) {
+          const u = resolveUnifiedClient(r.rawClient);
+          if (!unionMap.has(u)) unionMap.set(u, { unified: u, currNet: 0, prevNet: 0 });
+          unionMap.get(u).prevNet += r.isReturn ? -Math.abs(r.supplyAmt) : r.supplyAmt;
+        }
+        const compCurrClients = [...unionMap.values()].map(c => ({ ...c, yoyDiff: c.currNet - c.prevNet }));
 
         const risers = compCurrClients.filter(c => c.yoyDiff > 0).sort((a, b) => b.yoyDiff - a.yoyDiff).slice(0, 2);
         const fallers = compCurrClients.filter(c => c.yoyDiff < 0).sort((a, b) => a.yoyDiff - b.yoyDiff).slice(0, 2);
@@ -2567,7 +2607,7 @@
 
     /* ===== [SEC-07] 거래처별 테이블 및 다중/단일 드릴다운 렌더링 ===== */
     function getActiveClientDrilldownContext() {
-      const { periodCarryOnly, prev, activeYms, prevYear, isYoyActive } = getFilteredDatasets();
+      const { periodCarryOnly, periodPrevCarry, activeYms, prevYear, isYoyActive } = getFilteredDatasets();
       const isMultiFiltered = STATE.clientDetailMode === 'FILTERED' && STATE.selectedGlobalClients.length > 1;
       const targetList = isMultiFiltered
         ? STATE.selectedGlobalClients
@@ -2576,16 +2616,7 @@
       if (!targetList.length) return null;
       const targetSet = new Set(targetList);
       const allC = periodCarryOnly.filter(r => targetSet.has(resolveUnifiedClient(r.rawClient)));
-
-      // 전년도 비교 데이터도 targetSet 기준으로 정확히 필터링
-      const yearRows = STATE.selectedYear === 'ALL' ? STATE.allRows : STATE.allRows.filter(r => r.year === STATE.selectedYear);
-      const periodOnly = STATE.selectedMonths.length > 0 ? yearRows.filter(r => STATE.selectedMonths.includes(r.mm)) : yearRows;
-      const activeMMSet = new Set(periodOnly.map(r => r.mm));
-      let allP = [];
-      if (isYoyActive && prevYear) {
-        const prevAll = STATE.allRows.filter(r => r.year === prevYear && activeMMSet.has(r.mm));
-        allP = applyCarryoverFilter(prevAll).filter(r => targetSet.has(resolveUnifiedClient(r.rawClient)));
-      }
+      const allP = isYoyActive ? periodPrevCarry.filter(r => targetSet.has(resolveUnifiedClient(r.rawClient))) : [];
       if (!allC.length) return null;
 
       return {
@@ -2601,13 +2632,7 @@
     }
 
     function renderClientsTab() {
-      const { periodCarryOnly, prevYear, isYoyActive } = getFilteredDatasets();
-      const yearRows = STATE.selectedYear === 'ALL' ? STATE.allRows : STATE.allRows.filter(r => r.year === STATE.selectedYear);
-      const periodOnly = STATE.selectedMonths.length > 0 ? yearRows.filter(r => STATE.selectedMonths.includes(r.mm)) : yearRows;
-      const activeMMSet = new Set(periodOnly.map(r => r.mm));
-      const periodPrevCarry = isYoyActive && prevYear
-        ? applyCarryoverFilter(STATE.allRows.filter(r => r.year === prevYear && activeMMSet.has(r.mm)))
-        : [];
+      const { periodCarryOnly, periodPrevCarry, isYoyActive } = getFilteredDatasets();
 
       const kw = (document.getElementById('clientSearchInput').value || '').trim().toLowerCase();
       let clients = aggregateByClient(periodCarryOnly, periodPrevCarry);
@@ -2815,21 +2840,21 @@
           <strong class="text-slate-800">${fmtWon(calcMetrics(accC).netSales)}</strong>
         </div>
       `;
-
+      const useCdDualAxis = isYoyActive && (STATE.seriesVisibility.currNet || STATE.seriesVisibility.prevNet);
       STATE.charts.clientDetailTrend = new Chart(document.getElementById('chartClientDetailTrend'), {
         data: { labels: ts.labels, datasets: buildNetFocusedTrendDatasets(ts, prevYear, isYoyActive, STATE.seriesVisibility, 36) },
         options: {
           responsive: true, maintainAspectRatio: false,
-          layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 28 : 18) : 6, bottom: isYoyActive ? 18 : 2 } },
+          layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 28 : 18) : 6, bottom: useCdDualAxis ? 18 : 2 } },
           interaction: { mode: 'index', intersect: false },
           plugins: {
-            yoyDualAxisLabels: { enabled: isYoyActive, currYear: STATE.selectedYear, prevYear, granularity: ts.granularity },
+            yoyDualAxisLabels: { enabled: useCdDualAxis, currYear: STATE.selectedYear, prevYear, granularity: ts.granularity },
             barValueLabel: { enabled: STATE.showBarLabels },
             legend: { display: false },
             tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmtWon(c.parsed.y)}` } }
           },
           scales: {
-            x: { ticks: { display: !isYoyActive, font: { size: 11 } } },
+            x: { ticks: { display: !useCdDualAxis, font: { size: 11 } } },
             y: { beginAtZero: true, grace: '16%', ticks: { font: { size: 11 }, callback: fmtManWon } }
           }
         }
@@ -3091,20 +3116,21 @@
 
         document.getElementById('gdTrendTitle').textContent = gTs.granularity === 'day' ? `${STATE.selectedGroup} - ${formatActiveYmsLabel(activeYms)} 일별 순매출 추이` : `${STATE.selectedGroup} - 월별 순매출 추이`;
         renderHtmlLegendButtons('gdHtmlLegendBar', prevYear, isYoyActive, false);
+        const useGdDualAxis = isYoyActive && (STATE.seriesVisibility.currNet || STATE.seriesVisibility.prevNet);
         STATE.charts.groupTrend = new Chart(document.getElementById('chartGroupTrend'), {
           data: { labels: gTs.labels, datasets: buildNetFocusedTrendDatasets(gTs, prevYear, isYoyActive, STATE.seriesVisibility, 36) },
           options: {
             responsive: true, maintainAspectRatio: false,
-            layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 28 : 18) : 6, bottom: isYoyActive ? 18 : 2 } },
+            layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 28 : 18) : 6, bottom: useGdDualAxis ? 18 : 2 } },
             interaction: { mode: 'index', intersect: false },
             plugins: {
-              yoyDualAxisLabels: { enabled: isYoyActive, currYear: STATE.selectedYear, prevYear, granularity: gTs.granularity },
+              yoyDualAxisLabels: { enabled: useGdDualAxis, currYear: STATE.selectedYear, prevYear, granularity: gTs.granularity },
               barValueLabel: { enabled: STATE.showBarLabels },
               legend: { display: false },
               tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmtWon(c.parsed.y)}` } }
             },
             scales: {
-              x: { ticks: { display: !isYoyActive, font: { size: 11 } } },
+              x: { ticks: { display: !useGdDualAxis, font: { size: 11 } } },
               y: { beginAtZero: true, grace: '16%', ticks: { font: { size: 11 }, callback: fmtManWon } }
             }
           }
@@ -3196,20 +3222,21 @@
       const pTs = buildTimeSeries(pC, pP, activeYms, isYoyActive);
       document.getElementById('pmChartTitle').textContent = pTs.granularity === 'day' ? `${formatActiveYmsLabel(activeYms)} 일별 순매출 추이` : '선택 기간 월별 순매출 추이';
       renderHtmlLegendButtons('pmHtmlLegendBar', prevYear, isYoyActive, false);
+      const usePmDualAxis = isYoyActive && (STATE.seriesVisibility.currNet || STATE.seriesVisibility.prevNet);
       STATE.charts.productModalTrend = new Chart(document.getElementById('chartProductModalTrend'), {
         data: { labels: pTs.labels, datasets: buildNetFocusedTrendDatasets(pTs, prevYear, isYoyActive, STATE.seriesVisibility, 36) },
         options: {
           responsive: true, maintainAspectRatio: false,
-          layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 28 : 18) : 6, bottom: isYoyActive ? 18 : 2 } },
+          layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 28 : 18) : 6, bottom: usePmDualAxis ? 18 : 2 } },
           interaction: { mode: 'index', intersect: false },
           plugins: {
-            yoyDualAxisLabels: { enabled: isYoyActive, currYear: STATE.selectedYear, prevYear, granularity: pTs.granularity },
+            yoyDualAxisLabels: { enabled: usePmDualAxis, currYear: STATE.selectedYear, prevYear, granularity: pTs.granularity },
             barValueLabel: { enabled: STATE.showBarLabels },
             legend: { display: false },
             tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmtWon(c.parsed.y)}` } }
           },
           scales: {
-            x: { ticks: { display: !isYoyActive, font: { size: 11 } } },
+            x: { ticks: { display: !usePmDualAxis, font: { size: 11 } } },
             y: { beginAtZero: true, grace: '16%', ticks: { font: { size: 11 }, callback: fmtManWon } }
           }
         }
@@ -3533,7 +3560,16 @@
           STATE.latestShipDate = data.meta?.latestShipDate || computeLatestShipDate(STATE.allRows);
           STATE.lastUpdatedAt = data.meta?.lastUpdatedAt || formatNowTimestamp();
           await saveStateToIndexedDB(STATE.allRows, { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt });
-          syncYearsState(); STATE.selectedClientUnified = null; STATE.selectedGroup = 'ALL';
+          syncYearsState();
+          STATE.selectedGlobalClients = [];
+          STATE.selectedClientChannelFilter = 'ALL';
+          STATE.selectedClientUnified = null;
+          STATE.clientDetailMode = 'SINGLE';
+          STATE.clientDetailDismissed = false;
+          STATE.selectedClientRawAccount = 'ALL';
+          STATE.selectedClientGroupFilter = 'ALL';
+          STATE.selectedGroup = 'ALL';
+          STATE.selectedAbcFilter = 'ALL';
           renderChannelManageTable();
           renderAliasRulesTable();
           refreshAllViews();
@@ -3548,7 +3584,10 @@
       if (!ok) return;
       STATE.allRows = []; STATE.latestShipDate = null; STATE.lastUpdatedAt = null;
       STATE.availableYears = []; STATE.selectedYear = 'ALL'; STATE.selectedMonths = [];
-      STATE.selectedClientUnified = null; STATE.selectedGroup = 'ALL';
+      STATE.selectedGlobalClients = []; STATE.selectedClientChannelFilter = 'ALL';
+      STATE.selectedClientUnified = null; STATE.clientDetailMode = 'SINGLE'; STATE.clientDetailDismissed = false;
+      STATE.selectedClientRawAccount = 'ALL'; STATE.selectedClientGroupFilter = 'ALL';
+      STATE.selectedGroup = 'ALL'; STATE.selectedAbcFilter = 'ALL';
       await saveStateToIndexedDB([], {});
       document.getElementById('clientDetailCard').classList.add('hidden');
       refreshAllViews();
@@ -3575,13 +3614,7 @@
     }
 
     function populatePptScopeTargets(scope, preset = '', rawAcc = 'ALL') {
-      const { periodCarryOnly, prevYear, isYoyActive } = getFilteredDatasets();
-      const yearRows = STATE.selectedYear === 'ALL' ? STATE.allRows : STATE.allRows.filter(r => r.year === STATE.selectedYear);
-      const periodOnly = STATE.selectedMonths.length > 0 ? yearRows.filter(r => STATE.selectedMonths.includes(r.mm)) : yearRows;
-      const activeMMSet = new Set(periodOnly.map(r => r.mm));
-      const periodPrevCarry = isYoyActive && prevYear
-        ? applyCarryoverFilter(STATE.allRows.filter(r => r.year === prevYear && activeMMSet.has(r.mm)))
-        : [];
+      const { periodCarryOnly, periodPrevCarry, isYoyActive } = getFilteredDatasets();
 
       const wrap = document.getElementById('pptScopeTargetWrap'), tSel = document.getElementById('pptScopeTargetSelect'), rSel = document.getElementById('pptScopeRawAccountSelect');
       rSel.innerHTML = `<option value="ALL">전체 통합</option>`;
@@ -3602,34 +3635,6 @@
       } else if (scope === 'product') {
         tSel.innerHTML = aggregateByProduct(periodCarryOnly, periodPrevCarry, isYoyActive).map(p => `<option value="${escapeHtml(p.code)}">[${escapeHtml(p.code)}] ${escapeHtml(p.name)}</option>`).join('');
         if (preset && [...tSel.options].some(o => o.value === preset)) tSel.value = preset;
-      }
-    }
-
-    function updatePptClientRawAccounts(u, presetRaw = 'ALL') {
-      const { periodCarryOnly, prevYear, isYoyActive } = getFilteredDatasets();
-      const yearRows = STATE.selectedYear === 'ALL' ? STATE.allRows : STATE.allRows.filter(r => r.year === STATE.selectedYear);
-      const periodOnly = STATE.selectedMonths.length > 0 ? yearRows.filter(r => STATE.selectedMonths.includes(r.mm)) : yearRows;
-      const activeMMSet = new Set(periodOnly.map(r => r.mm));
-      const periodPrevCarry = isYoyActive && prevYear
-        ? applyCarryoverFilter(STATE.allRows.filter(r => r.year === prevYear && activeMMSet.has(r.mm)))
-        : [];
-
-      const rSel = document.getElementById('pptScopeRawAccountSelect');
-      if (!u || u === '__FILTERED__') {
-        rSel.innerHTML = `<option value="ALL">전체 통합</option>`;
-        rSel.value = 'ALL';
-        rSel.classList.add('hidden');
-        return;
-      }
-      const raws = [...new Set([...periodCarryOnly.filter(r => resolveUnifiedClient(r.rawClient) === u).map(r => r.rawClient), ...periodPrevCarry.filter(r => resolveUnifiedClient(r.rawClient) === u).map(r => r.rawClient)])].sort();
-      if (raws.length > 1) {
-        rSel.classList.remove('hidden');
-        rSel.innerHTML = `<option value="ALL">전체 통합 (${raws.length}개 계정)</option>` + raws.map(r => `<option value="${escapeHtml(r)}">개별 계정: ${escapeHtml(r)}</option>`).join('');
-        rSel.value = [...rSel.options].some(o => o.value === presetRaw) ? presetRaw : 'ALL';
-      } else {
-        rSel.innerHTML = `<option value="ALL">전체 통합</option>`;
-        rSel.value = 'ALL';
-        rSel.classList.add('hidden');
       }
     }
 
@@ -3784,18 +3789,19 @@
               if (vis.currNet) ds.push({ type: 'bar', seriesKey: 'currNet', label: '당기 순매출(VAT별도)', data: ts.net, yoyPrevData: isYoyActive ? ts.prevNet : null, backgroundColor: 'rgba(37,99,235,0.9)', borderRadius: 4*S, maxBarThickness: 36*S });
               if (vis.grossSales) ds.push({ type: 'line', seriesKey: 'grossSales', label: '총출고매출(VAT별도)', data: ts.gross, borderColor: '#0284c7', borderWidth: 2.5*S, borderDash: [5*S,4*S], pointRadius: 3.5*S });
               if (vis.returnAmt) ds.push({ type: 'bar', seriesKey: 'returnAmt', label: '반품액(VAT별도)', data: ts.ret, backgroundColor: 'rgba(244,63,94,0.78)', borderRadius: 4*S, maxBarThickness: 28*S });
+              const usePptDualAxis = isYoyActive && (vis.currNet || vis.prevNet);
               return {
                 data: { labels: ts.labels, datasets: ds },
                 options: {
-                  layout: { padding: { top: (showLbl ? (isYoyActive ? 32 : 20) : 8)*S, bottom: (isYoyActive ? 22 : 6)*S, right: 14*S, left: 8*S } },
+                  layout: { padding: { top: (showLbl ? (isYoyActive ? 32 : 20) : 8)*S, bottom: (usePptDualAxis ? 22 : 6)*S, right: 14*S, left: 8*S } },
                   plugins: {
-                    yoyDualAxisLabels: { enabled: isYoyActive, currYear: STATE.selectedYear, prevYear, granularity: ts.granularity, scale: S },
+                    yoyDualAxisLabels: { enabled: usePptDualAxis, currYear: STATE.selectedYear, prevYear, granularity: ts.granularity, scale: S },
                     barValueLabel: { enabled: showLbl, scale: S },
                     title: { display: true, text: `${periodLbl} 순매출·실적 추이 (VAT별도)`, font: { size: 14*S, weight: 'bold' }, padding: { bottom: 6*S } },
                     legend: { position: 'top', labels: { font: { size: 10.5*S }, padding: 14*S, boxWidth: 13*S } }
                   },
                   scales: {
-                    x: { ticks: { display: !isYoyActive, font: { size: 10.5*S } } },
+                    x: { ticks: { display: !usePptDualAxis, font: { size: 10.5*S } } },
                     y: { beginAtZero: true, grace: '18%', ticks: { font: { size: 10.5*S }, callback: fmtManWon } }
                   }
                 }
@@ -3996,7 +4002,7 @@
       c1.value = title;
       c1.font = { name: '맑은 고딕', size: 13, bold: true, color: { argb: 'FFFFFFFF' } };
       c1.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1E3A8A' } };
-      c1.alignment = { vertical: 'middle', left: 1 };
+      c1.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
 
       ws.mergeCells(2, 1, 2, colCount);
       const r2 = ws.getRow(2); r2.height = 20;
@@ -4004,7 +4010,7 @@
       c2.value = subtitle;
       c2.font = { name: '맑은 고딕', size: 9.5, italic: true, color: { argb: 'FF334155' } };
       c2.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFF6FF' } };
-      c2.alignment = { vertical: 'middle', left: 1 };
+      c2.alignment = { vertical: 'middle', horizontal: 'left', indent: 1 };
 
       ws.getRow(3).height = 8;
 
@@ -4392,14 +4398,8 @@
     }
 
     async function exportClientsOnlyExcel() {
-      const { periodCarryOnly, prevYear, isYoyActive, activeYms } = getFilteredDatasets();
+      const { periodCarryOnly, periodPrevCarry, prevYear, isYoyActive, activeYms } = getFilteredDatasets();
       if (!periodCarryOnly.length) return;
-      const yearRows = STATE.selectedYear === 'ALL' ? STATE.allRows : STATE.allRows.filter(r => r.year === STATE.selectedYear);
-      const periodOnly = STATE.selectedMonths.length > 0 ? yearRows.filter(r => STATE.selectedMonths.includes(r.mm)) : yearRows;
-      const activeMMSet = new Set(periodOnly.map(r => r.mm));
-      const periodPrevCarry = isYoyActive && prevYear
-        ? applyCarryoverFilter(STATE.allRows.filter(r => r.year === prevYear && activeMMSet.has(r.mm)))
-        : [];
 
       const fC = STATE.selectedClientChannelFilter === 'ALL' ? periodCarryOnly : periodCarryOnly.filter(r => resolveClientInfo(r.rawClient).channel === STATE.selectedClientChannelFilter);
       const fP = STATE.selectedClientChannelFilter === 'ALL' ? periodPrevCarry : periodPrevCarry.filter(r => resolveClientInfo(r.rawClient).channel === STATE.selectedClientChannelFilter);
@@ -4577,8 +4577,13 @@
       document.getElementById('inputHeroExcel').addEventListener('change', (e) => { handleExcelFilesUpload(e.target.files); e.target.value = ''; });
       document.getElementById('inputModalExcel').addEventListener('change', (e) => { handleExcelFilesUpload(e.target.files); e.target.value = ''; document.getElementById('modalSettingsData').classList.add('hidden'); });
       document.getElementById('btnHeaderResetSales').addEventListener('click', resetAllSalesData);
-      document.getElementById('inputHeroJson').addEventListener('change', (e) => importJsonBackup(e.target.files[0]));
-      document.getElementById('inputJsonRestore').addEventListener('change', (e) => { importJsonBackup(e.target.files[0]); document.getElementById('modalSettingsData').classList.add('hidden'); });
+      document.getElementById('inputHeroJson').addEventListener('change', (e) => { importJsonBackup(e.target.files[0]); e.target.value = ''; });
+      document.getElementById('inputJsonRestore').addEventListener('change', (e) => { importJsonBackup(e.target.files[0]); e.target.value = ''; document.getElementById('modalSettingsData').classList.add('hidden'); });
+      document.getElementById('btnClearGlobalClientBanner').addEventListener('click', () => {
+        STATE.selectedGlobalClients = [];
+        syncDrilldownWithGlobalClients();
+        refreshAllViews();
+      });
 
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 
