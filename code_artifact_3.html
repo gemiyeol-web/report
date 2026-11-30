@@ -97,7 +97,7 @@
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-lg font-bold tracking-tight text-slate-900">잘넷 매출분석기</h1>
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">VAT별도 기준</span>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v4.2</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v4.3</span>
               <span id="headerRefDateBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 tabular-nums"></span>
             </div>
             <p id="headerDatasetStatus" class="text-xs text-slate-500 truncate">ERP 납품출고처리현황 엑셀 파일을 업로드해 주세요. (브라우저 자동 저장)</p>
@@ -1038,7 +1038,7 @@
             <!-- 다중 선택 일괄 통합 등록 바 -->
             <div id="unmappedBatchBar" class="hidden flex flex-wrap items-center gap-2 pt-2.5 border-t border-amber-200/80">
               <span id="unmappedSelectedCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-200/80 text-amber-950">선택됨: 0개</span>
-              <input type="text" id="inputBatchUnmappedUnified" placeholder="일괄 통합할 거래처명 입력..." class="h-8 px-2.5 text-xs border border-amber-300 rounded-lg bg-white w-44 font-semibold focus:outline-none focus:border-blue-500" />
+              <input type="text" id="inputBatchUnmappedUnified" data-unified-ac="true" data-channel-target="selectBatchUnmappedChannel" autocomplete="off" placeholder="일괄 통합할 거래처명 입력/검색..." class="h-8 px-2.5 text-xs border border-amber-300 rounded-lg bg-white w-48 font-semibold focus:outline-none focus:border-blue-500" />
               <select id="selectBatchUnmappedChannel" class="h-8 px-2 text-xs border border-amber-300 rounded-lg bg-white font-semibold text-violet-700"></select>
               <button type="button" id="btnApplyBatchUnmapped" class="btn-std btn-primary !h-8 !px-3 !text-xs">
                 <i data-lucide="layers" class="w-3.5 h-3.5"></i><span>선택 일괄 등록</span>
@@ -1054,7 +1054,7 @@
             </span>
             <select id="selectBulkRenameFrom" class="h-9 px-3 text-xs border border-indigo-200 rounded-lg bg-white min-w-[150px] font-semibold"></select>
             <i data-lucide="arrow-right" class="w-4 h-4 text-indigo-400"></i>
-            <input type="text" id="inputBulkRenameTo" placeholder="새 통합 거래처명..." class="h-9 px-3 text-xs border border-indigo-200 rounded-lg bg-white w-44" />
+            <input type="text" id="inputBulkRenameTo" data-unified-ac="true" autocomplete="off" placeholder="새 통합 거래처명 입력/검색..." class="h-9 px-3 text-xs border border-indigo-200 rounded-lg bg-white w-48" />
             <button type="button" id="btnBulkRenameUnified" class="btn-std btn-indigo"><span>일괄 변경</span></button>
           </div>
 
@@ -1062,19 +1062,39 @@
           <form id="formAddAlias" class="flex flex-wrap items-center gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
             <input type="text" id="inputAliasRaw" placeholder="원본 거래처 패턴 (예: 주식회사 카카오*)" required class="h-9 px-3 text-xs border border-slate-300 rounded-lg bg-white flex-1 min-w-[180px]" />
             <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400"></i>
-            <input type="text" id="inputAliasUnified" placeholder="통합 거래처명 (예: 카카오)" required class="h-9 px-3 text-xs border border-slate-300 rounded-lg bg-white w-40" />
+            <input type="text" id="inputAliasUnified" data-unified-ac="true" data-channel-target="selectAliasChannel" autocomplete="off" placeholder="통합 거래처명 입력/검색..." required class="h-9 px-3 text-xs border border-slate-300 rounded-lg bg-white w-44" />
             <select id="selectAliasChannel" class="h-9 px-2.5 text-xs border border-slate-300 rounded-lg bg-white font-semibold text-violet-700"></select>
             <button type="submit" class="btn-std btn-primary"><i data-lucide="plus" class="w-4 h-4"></i><span>규칙 추가</span></button>
           </form>
 
+          <!-- 등록된 별칭 통합 규칙 필터 및 검색 바 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold text-slate-700">등록된 매핑 규칙</span>
+              <span id="aliasFilterCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 tabular-nums">전체 0개</span>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <select id="selectAliasFilterChannel" class="h-8 px-2.5 text-xs border border-slate-300 rounded-lg bg-white font-semibold text-slate-700 focus:outline-none focus:border-indigo-500">
+                <option value="ALL">전체 유통채널</option>
+              </select>
+              <div class="relative">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="inputAliasFilterSearch" placeholder="원본 또는 통합 거래처명 검색..." class="search-ux-input h-8 pl-8 pr-7 text-xs border border-slate-300 rounded-lg bg-white w-52 focus:outline-none focus:border-indigo-500" />
+                <button type="button" data-target="inputAliasFilterSearch" class="search-clear-btn hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
           <!-- 등록된 별칭 통합 규칙 테이블 -->
-          <div class="overflow-x-auto max-h-[360px] custom-scroll border border-slate-200 rounded-xl">
+          <div class="overflow-x-auto max-h-[340px] custom-scroll border border-slate-200 rounded-xl">
             <table class="w-full text-xs text-left border-collapse">
-              <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
+              <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200 z-10">
                 <tr>
-                  <th class="py-2.5 px-3 font-semibold">원본 거래처 패턴</th>
+                  <th class="py-2.5 px-3 font-semibold">원본 거래처 패턴 (수정 잠금)</th>
                   <th class="py-2.5 px-3 font-semibold">통합 거래처명</th>
-                  <th class="py-2.5 px-3 font-semibold w-28">유통채널</th>
+                  <th class="py-2.5 px-3 font-semibold w-32">유통채널</th>
                   <th class="py-2.5 px-3 font-semibold text-right w-28">관리</th>
                 </tr>
               </thead>
@@ -1087,26 +1107,38 @@
 
     <!-- ===== 전용 설정 팝업 모달 3: 유통채널 관리 ===== -->
     <div id="modalSettingsChannel" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full overflow-hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div class="flex items-center gap-2">
             <i data-lucide="git-fork" class="w-5 h-5 text-violet-600"></i>
-            <h3 class="text-base font-bold text-slate-900">유통채널 관리 (추가 · 수정 · 삭제)</h3>
+            <h3 class="text-base font-bold text-slate-900">유통채널 및 채널 색상 관리</h3>
           </div>
           <button type="button" data-close-modal="modalSettingsChannel" class="btn-std btn-secondary !h-8 !px-2.5"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
         <div class="p-6 space-y-4">
-          <form id="formAddChannel" class="flex items-center gap-2 p-3 bg-violet-50/60 rounded-xl border border-violet-200">
-            <input type="text" id="inputNewChannelName" placeholder="새 유통채널명 입력 (예: 홈쇼핑, B2B직납)..." required class="h-9 px-3 text-xs border border-violet-200 rounded-lg bg-white flex-1" />
-            <button type="submit" class="btn-std btn-primary !bg-violet-600 !border-violet-600 hover:!bg-violet-700"><i data-lucide="plus" class="w-4 h-4"></i><span>채널 추가</span></button>
+          <form id="formAddChannel" class="p-3.5 bg-violet-50/60 rounded-xl border border-violet-200 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="inputNewChannelName" placeholder="새 유통채널명 입력 (예: 홈쇼핑, B2B직납)..." required class="h-9 px-3 text-xs border border-violet-200 rounded-lg bg-white flex-1 min-w-[180px]" />
+              <div class="flex items-center gap-1.5 bg-white px-2.5 h-9 rounded-lg border border-violet-200" title="컬러 피커 또는 RGB 값 입력">
+                <input type="color" id="inputNewChannelColorPicker" value="#0891b2" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0" />
+                <span class="text-[11px] font-bold text-slate-400">RGB</span>
+                <input type="text" id="inputNewChannelRgb" value="8, 145, 178" placeholder="8, 145, 178" class="w-24 text-xs font-mono text-slate-700 focus:outline-none tabular-nums" />
+              </div>
+              <button type="submit" class="btn-std btn-primary !bg-violet-600 !border-violet-600 hover:!bg-violet-700"><i data-lucide="plus" class="w-4 h-4"></i><span>채널 추가</span></button>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="text-[11px] font-semibold text-slate-500 mr-1">추천 팔레트:</span>
+              <div id="newChannelPaletteSwatches" class="flex items-center gap-1.5 flex-wrap"></div>
+            </div>
           </form>
-          <p class="text-[11px] text-slate-500">※ 채널 이름 수정 시 매핑된 거래처 규칙에 자동 동기화되며, 채널 삭제 시 해당 거래처는 <strong>[기타]</strong> 채널로 안전 전환됩니다.</p>
-          <div class="overflow-x-auto max-h-72 custom-scroll border border-slate-200 rounded-xl">
+          <p class="text-[11px] text-slate-500">※ 각 채널의 <strong>[수정]</strong>을 누르면 이름과 색상(팔레트·컬러피커·RGB 직접 입력)을 변경할 수 있으며, 대시보드·배지·PPT에 즉시 반영됩니다.</p>
+          <div class="overflow-x-auto max-h-80 custom-scroll border border-slate-200 rounded-xl">
             <table class="w-full text-xs text-left border-collapse">
               <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
                 <tr>
                   <th class="py-2.5 px-3 font-semibold">유통채널명</th>
-                  <th class="py-2.5 px-3 font-semibold text-center w-28">연결 규칙 수</th>
+                  <th class="py-2.5 px-3 font-semibold">채널 색상 (RGB / HEX)</th>
+                  <th class="py-2.5 px-3 font-semibold text-center w-24">연결 규칙</th>
                   <th class="py-2.5 px-3 font-semibold text-right w-28">관리</th>
                 </tr>
               </thead>
@@ -1223,6 +1255,9 @@
     <canvas id="offscreenPptCanvas" width="5520" height="2490"></canvas>
   </div>
 
+  <!-- 통합 거래처명 자동완성 플로팅 드롭다운 -->
+  <div id="unifiedClientAcDropdown" class="hidden fixed z-[80] bg-white rounded-xl border border-slate-300 shadow-2xl max-h-60 overflow-y-auto custom-scroll py-1 text-xs"></div>
+
   <!-- 공용 토스트 알림 & 확인 모달 -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
@@ -1248,6 +1283,7 @@
     /* ===== [SEC-01] 기본 상수, 유통채널 프리셋, 거래처 별칭 프리셋 ===== */
     const STORAGE_KEY_ALIASES = 'jalnet_sales_analyzer_aliases_v4';
     const STORAGE_KEY_CHANNELS = 'jalnet_sales_analyzer_channels_v4';
+    const STORAGE_KEY_CHANNEL_COLORS = 'jalnet_sales_analyzer_channel_colors_v4';
     const STORAGE_KEY_GOALS = 'jalnet_sales_analyzer_goals_v4';
     const IDB_NAME = 'JalnetSalesAnalyzerDB_v4';
     const IDB_STORE = 'salesRowsStore';
@@ -1256,6 +1292,17 @@
     const HIGH_RETURN_THRESHOLD = 15.0;
     const ABC_A_WARN_RETURN_THRESHOLD = 10.0;
     const DEFAULT_CHANNELS = ['이커머스', '공동구매', '폐쇄몰', '특판', '기타'];
+    const DEFAULT_CHANNEL_COLORS = {
+      '이커머스': '#2563eb',
+      '공동구매': '#d97706',
+      '폐쇄몰': '#7c3aed',
+      '특판': '#059669',
+      '기타': '#64748b'
+    };
+    const CHANNEL_PALETTE_PRESETS = [
+      '#2563eb', '#4f46e5', '#7c3aed', '#0891b2', '#059669',
+      '#65a30d', '#d97706', '#ea580c', '#e11d48', '#db2777', '#475569'
+    ];
 
     const DEFAULT_ALIAS_PRESETS = [
       { id: 'p1',  raw: '네이버(주)', unified: '네이버', channel: '이커머스' },
@@ -1277,13 +1324,6 @@
     ];
 
     const CHART_COLORS = ['#2563eb','#4f46e5','#059669','#d97706','#dc2626','#7c3aed','#0891b2','#db2777','#65a30d','#475569'];
-    const CHANNEL_BADGE_STYLES = {
-      '이커머스': 'bg-blue-50 text-blue-700 border-blue-200',
-      '공동구매': 'bg-amber-50 text-amber-700 border-amber-200',
-      '폐쇄몰': 'bg-violet-50 text-violet-700 border-violet-200',
-      '특판': 'bg-emerald-50 text-emerald-700 border-emerald-200',
-      '기타': 'bg-slate-100 text-slate-600 border-slate-200'
-    };
 
     /* ===== [SEC-02] 전역 상태(STATE), IndexedDB 저장소, 막대 라벨/HTML 범례 유틸 ===== */
     const STATE = {
@@ -1305,6 +1345,7 @@
       seriesVisibility: { currNet: true, prevNet: true, grossSales: false, returnAmt: false },
       topClientVisibility: { currNet: true, prevNet: true },
       channels: [...DEFAULT_CHANNELS],
+      channelColors: { ...DEFAULT_CHANNEL_COLORS },
       editingChannelIdx: null,
       aliasRules: [],
       editingAliasIdx: null,
@@ -1644,10 +1685,62 @@
       return '기타';
     }
 
+    function hexToRgb(hex) {
+      const clean = String(hex || '').replace('#', '').trim();
+      if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+        const r = parseInt(clean[0] + clean[0], 16);
+        const g = parseInt(clean[1] + clean[1], 16);
+        const b = parseInt(clean[2] + clean[2], 16);
+        return { r, g, b };
+      }
+      if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+        const r = parseInt(clean.slice(0, 2), 16);
+        const g = parseInt(clean.slice(2, 4), 16);
+        const b = parseInt(clean.slice(4, 6), 16);
+        return { r, g, b };
+      }
+      return { r: 100, g: 116, b: 139 };
+    }
+
+    function rgbToHex(r, g, b) {
+      const clamp = (v) => Math.max(0, Math.min(255, Math.round(Number(v) || 0)));
+      return '#' + [clamp(r), clamp(g), clamp(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+    }
+
+    function formatRgbString(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      return `${r}, ${g}, ${b}`;
+    }
+
+    function parseColorInput(str) {
+      const s = String(str || '').trim();
+      if (!s) return null;
+      if (/^#?[0-9a-fA-F]{6}$/.test(s) || /^#?[0-9a-fA-F]{3}$/.test(s)) {
+        const { r, g, b } = hexToRgb(s);
+        return rgbToHex(r, g, b);
+      }
+      const rgbMatch = s.match(/^(?:rgb\s*\(\s*)?(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*[,\s]\s*(\d{1,3})\s*\)?$/i);
+      if (rgbMatch) {
+        const r = Number(rgbMatch[1]), g = Number(rgbMatch[2]), b = Number(rgbMatch[3]);
+        if (r <= 255 && g <= 255 && b <= 255) return rgbToHex(r, g, b);
+      }
+      return null;
+    }
+
+    function getChannelColor(channel) {
+      const ch = STATE.channels.includes(channel) ? channel : '기타';
+      if (STATE.channelColors && STATE.channelColors[ch]) return STATE.channelColors[ch];
+      if (DEFAULT_CHANNEL_COLORS[ch]) return DEFAULT_CHANNEL_COLORS[ch];
+      const idx = Math.max(0, STATE.channels.indexOf(ch));
+      return CHANNEL_PALETTE_PRESETS[idx % CHANNEL_PALETTE_PRESETS.length];
+    }
+
     function renderChannelBadgeHtml(channel) {
       const ch = STATE.channels.includes(channel) ? channel : '기타';
-      const cls = CHANNEL_BADGE_STYLES[ch] || 'bg-indigo-50 text-indigo-700 border-indigo-200';
-      return `<span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold border ${cls}">${escapeHtml(ch)}</span>`;
+      const hex = getChannelColor(ch);
+      const { r, g, b } = hexToRgb(hex);
+      const style = `background-color: rgba(${r}, ${g}, ${b}, 0.11); color: ${hex}; border-color: rgba(${r}, ${g}, ${b}, 0.34);`;
+      return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-bold border" style="${style}"><span class="w-1.5 h-1.5 rounded-full shrink-0" style="background-color:${hex};"></span>${escapeHtml(ch)}</span>`;
     }
 
     function renderYoyBadgeHtml(currVal, prevVal, isComparable, invertGood = false) {
@@ -2478,10 +2571,9 @@
 
       destroyChart('channelShare');
       const chs = aggregateByChannel(curr, prev).filter(c => c.netSales > 0);
-      const chColors = ['#7c3aed', '#2563eb', '#d97706', '#059669', '#64748b', '#db2777'];
       STATE.charts.channelShare = new Chart(document.getElementById('chartChannelShare'), {
         type: 'doughnut',
-        data: { labels: chs.map(c => c.channel), datasets: [{ data: chs.map(c => c.netSales), backgroundColor: chs.map((_, i) => chColors[i % chColors.length]), borderWidth: 2, borderColor: '#fff' }] },
+        data: { labels: chs.map(c => c.channel), datasets: [{ data: chs.map(c => c.netSales), backgroundColor: chs.map(c => getChannelColor(c.channel)), borderWidth: 2, borderColor: '#fff' }] },
         options: {
           responsive: true, maintainAspectRatio: false, cutout: '56%',
           onClick: (_, el) => {
@@ -3290,6 +3382,18 @@
       }
 
       try {
+        const savedColors = JSON.parse(localStorage.getItem(STORAGE_KEY_CHANNEL_COLORS));
+        STATE.channelColors = { ...DEFAULT_CHANNEL_COLORS, ...(savedColors && typeof savedColors === 'object' ? savedColors : {}) };
+      } catch {
+        STATE.channelColors = { ...DEFAULT_CHANNEL_COLORS };
+      }
+      STATE.channels.forEach((ch, idx) => {
+        if (!STATE.channelColors[ch]) {
+          STATE.channelColors[ch] = DEFAULT_CHANNEL_COLORS[ch] || CHANNEL_PALETTE_PRESETS[idx % CHANNEL_PALETTE_PRESETS.length];
+        }
+      });
+
+      try {
         const savedRules = JSON.parse(localStorage.getItem(STORAGE_KEY_ALIASES));
         const base = Array.isArray(savedRules) ? savedRules : [...DEFAULT_ALIAS_PRESETS];
         STATE.aliasRules = base.map(r => ({
@@ -3310,6 +3414,7 @@
 
     function saveChannelsToStorage() {
       localStorage.setItem(STORAGE_KEY_CHANNELS, JSON.stringify(STATE.channels));
+      localStorage.setItem(STORAGE_KEY_CHANNEL_COLORS, JSON.stringify(STATE.channelColors));
       renderChannelManageTable();
       renderAliasRulesTable();
       refreshAllViews();
@@ -3340,8 +3445,24 @@
         .sort((a, b) => b.count - a.count);
     }
 
+    function getPatternMatchCount(pattern) {
+      const p = String(pattern || '').trim();
+      if (!p || !STATE.uniqueRawClientsCache.length) return 0;
+      if (p.endsWith('*')) {
+        const prefix = p.slice(0, -1);
+        let sum = 0;
+        for (const item of STATE.uniqueRawClientsCache) {
+          if (item.raw.startsWith(prefix)) sum += item.count;
+        }
+        return sum;
+      }
+      const found = STATE.uniqueRawClientsCache.find(item => item.raw === p);
+      return found ? found.count : 0;
+    }
+
     function closeAliasModalAndSync() {
       document.getElementById('modalSettingsAlias').classList.add('hidden');
+      hideUnifiedClientAutocomplete();
       STATE.selectedUnmappedRaws.clear();
       STATE.editingAliasIdx = null;
       if (STATE.aliasDirty) {
@@ -3386,7 +3507,9 @@
       if (hubCh) {
         hubCh.innerHTML = `<div class="flex flex-wrap gap-1.5">${STATE.channels.map(ch => {
           const cnt = STATE.aliasRules.filter(r => (r.channel || '기타') === ch).length;
-          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-violet-50 text-violet-800 border border-violet-200">${escapeHtml(ch)} <span class="text-violet-500">(${cnt})</span></span>`;
+          const hex = getChannelColor(ch);
+          const { r, g, b } = hexToRgb(hex);
+          return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold border" style="background-color:rgba(${r},${g},${b},0.1); color:${hex}; border-color:rgba(${r},${g},${b},0.3);"><span class="w-1.5 h-1.5 rounded-full" style="background-color:${hex};"></span>${escapeHtml(ch)} <span class="opacity-75">(${cnt})</span></span>`;
         }).join('')}</div>`;
       }
 
@@ -3402,18 +3525,48 @@
       }
     }
 
+    function renderNewChannelPaletteSwatches() {
+      const wrap = document.getElementById('newChannelPaletteSwatches');
+      if (!wrap) return;
+      wrap.innerHTML = CHANNEL_PALETTE_PRESETS.map(hex => `
+        <button type="button" data-new-palette="${hex}" title="RGB(${formatRgbString(hex)})"
+          class="w-5 h-5 rounded-full border border-white shadow-xs ring-1 ring-slate-300 hover:scale-110 transition-transform cursor-pointer"
+          style="background-color:${hex};"></button>`).join('');
+    }
+
     function renderChannelManageTable() {
+      renderNewChannelPaletteSwatches();
       const tbody = document.getElementById('channelManageTbody');
       if (!tbody) return;
       tbody.innerHTML = STATE.channels.map((ch, idx) => {
         const mappedCount = STATE.aliasRules.filter(r => (r.channel || '기타') === ch).length;
         const isEtc = ch === '기타';
+        const hex = getChannelColor(ch);
+        const rgbStr = formatRgbString(hex);
+
         if (STATE.editingChannelIdx === idx) {
           return `
             <tr class="bg-violet-50/70">
-              <td class="py-2 px-3"><input type="text" id="editChannelInput_${idx}" value="${escapeHtml(ch)}" class="h-8 px-2.5 text-xs font-bold border border-violet-400 rounded-lg bg-white w-full" /></td>
-              <td class="py-2 px-3 text-center text-slate-500">${mappedCount}개 규칙</td>
-              <td class="py-2 px-3 text-right whitespace-nowrap">
+              <td class="py-2.5 px-3">
+                ${isEtc
+                  ? `<span class="font-bold text-slate-700">기타 <span class="text-[11px] font-normal text-slate-400">(이름 고정)</span></span>`
+                  : `<input type="text" id="editChannelInput_${idx}" value="${escapeHtml(ch)}" class="h-8 px-2.5 text-xs font-bold border border-violet-400 rounded-lg bg-white w-full" />`}
+              </td>
+              <td class="py-2.5 px-3 space-y-1.5">
+                <div class="flex items-center gap-1.5 bg-white px-2 h-8 rounded-lg border border-violet-300">
+                  <input type="color" id="editChannelPicker_${idx}" data-idx="${idx}" value="${hex}" class="edit-channel-picker w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0" />
+                  <span class="text-[10px] font-bold text-slate-400">RGB</span>
+                  <input type="text" id="editChannelRgb_${idx}" data-idx="${idx}" value="${rgbStr}" placeholder="R, G, B" class="edit-channel-rgb w-24 text-xs font-mono text-slate-700 focus:outline-none tabular-nums" />
+                </div>
+                <div class="flex items-center gap-1 flex-wrap">
+                  ${CHANNEL_PALETTE_PRESETS.map(pHex => `
+                    <button type="button" data-edit-palette="${pHex}" data-idx="${idx}" title="RGB(${formatRgbString(pHex)})"
+                      class="w-4 h-4 rounded-full border border-white ring-1 ring-slate-300 hover:scale-110 transition-transform cursor-pointer"
+                      style="background-color:${pHex};"></button>`).join('')}
+                </div>
+              </td>
+              <td class="py-2.5 px-3 text-center text-slate-500 tabular-nums">${mappedCount}개</td>
+              <td class="py-2.5 px-3 text-right whitespace-nowrap">
                 <button type="button" data-idx="${idx}" class="btn-save-channel text-xs font-bold text-emerald-700 hover:underline mr-2">저장</button>
                 <button type="button" class="btn-cancel-channel text-xs text-slate-500 hover:underline">취소</button>
               </td>
@@ -3422,12 +3575,19 @@
         return `
           <tr class="hover:bg-slate-50">
             <td class="py-2.5 px-3">${renderChannelBadgeHtml(ch)}</td>
-            <td class="py-2.5 px-3 text-center text-slate-600 tabular-nums">${mappedCount}개 규칙</td>
+            <td class="py-2.5 px-3">
+              <div class="flex items-center gap-2 font-mono text-[11px] text-slate-600 tabular-nums">
+                <span class="w-4 h-4 rounded-md border border-slate-300 shrink-0" style="background-color:${hex};"></span>
+                <span>rgb(${rgbStr})</span>
+                <span class="text-slate-400">${hex.toUpperCase()}</span>
+              </div>
+            </td>
+            <td class="py-2.5 px-3 text-center text-slate-600 tabular-nums">${mappedCount}개</td>
             <td class="py-2.5 px-3 text-right whitespace-nowrap">
+              <button type="button" data-idx="${idx}" class="btn-edit-channel text-xs text-slate-600 hover:text-violet-700 mr-2">수정</button>
               ${isEtc
-                ? `<span class="text-[11px] text-slate-400">기본 채널</span>`
-                : `<button type="button" data-idx="${idx}" class="btn-edit-channel text-xs text-slate-600 hover:text-violet-700 mr-2">수정</button>
-                   <button type="button" data-idx="${idx}" class="btn-del-channel text-xs text-rose-600 hover:underline">삭제</button>`}
+                ? `<span class="text-[11px] text-slate-400">기본</span>`
+                : `<button type="button" data-idx="${idx}" class="btn-del-channel text-xs text-rose-600 hover:underline">삭제</button>`}
             </td>
           </tr>`;
       }).join('');
@@ -3550,11 +3710,25 @@
 
     function buildAliasRuleRowHtml(rule, idx) {
       const ch = STATE.channels.includes(rule.channel) ? rule.channel : '기타';
+      const matchCnt = getPatternMatchCount(rule.raw);
+      const matchBadge = STATE.allRows.length > 0
+        ? (matchCnt > 0
+            ? `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 tabular-nums">${fmtNum(matchCnt)}건 매칭</span>`
+            : `<span class="ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-400 tabular-nums">0건</span>`)
+        : '';
+
       if (STATE.editingAliasIdx === idx) {
         return `
           <tr class="bg-blue-50/70">
-            <td class="py-2 px-3"><input type="text" id="editAliasRaw_${idx}" value="${escapeHtml(rule.raw)}" class="h-8 px-2.5 text-xs font-mono border border-blue-400 rounded-lg bg-white w-full" /></td>
-            <td class="py-2 px-3"><input type="text" id="editAliasUnified_${idx}" value="${escapeHtml(rule.unified)}" class="h-8 px-2.5 text-xs font-bold text-blue-700 border border-blue-400 rounded-lg bg-white w-full" /></td>
+            <td class="py-2 px-3">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-600 font-mono" title="매핑 오류 방지를 위해 원본 거래처 패턴은 수정할 수 없습니다">
+                <i data-lucide="lock" class="w-3 h-3 text-slate-400 shrink-0"></i>
+                <span>${escapeHtml(rule.raw)}</span>
+              </div>
+            </td>
+            <td class="py-2 px-3">
+              <input type="text" id="editAliasUnified_${idx}" data-unified-ac="true" data-channel-target="editAliasChannel_${idx}" autocomplete="off" value="${escapeHtml(rule.unified)}" placeholder="통합 거래처명 검색/입력..." class="h-8 px-2.5 text-xs font-bold text-blue-700 border border-blue-400 rounded-lg bg-white w-full focus:outline-none focus:ring-1 focus:ring-blue-500" />
+            </td>
             <td class="py-2 px-3">
               <select id="editAliasChannel_${idx}" class="h-8 px-2 text-xs border border-blue-400 rounded-lg bg-white w-full font-semibold">
                 ${STATE.channels.map(c => `<option value="${escapeHtml(c)}" ${c === ch ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
@@ -3568,8 +3742,8 @@
       }
       return `
         <tr class="hover:bg-slate-50">
-          <td class="py-2 px-3 font-mono text-slate-700">${escapeHtml(rule.raw)}</td>
-          <td class="py-2 px-3"><button type="button" data-idx="${idx}" class="btn-edit-alias font-bold text-blue-700 hover:underline text-left" title="클릭하여 수정">${escapeHtml(rule.unified)}</button></td>
+          <td class="py-2 px-3 font-mono text-slate-700"><span>${escapeHtml(rule.raw)}</span>${matchBadge}</td>
+          <td class="py-2 px-3"><button type="button" data-idx="${idx}" class="btn-edit-alias font-bold text-blue-700 hover:underline text-left" title="클릭하여 통합 거래처명 및 채널 수정">${escapeHtml(rule.unified)}</button></td>
           <td class="py-2 px-3">${renderChannelBadgeHtml(ch)}</td>
           <td class="py-2 px-3 text-right whitespace-nowrap">
             <button type="button" data-idx="${idx}" class="btn-edit-alias text-xs text-slate-600 hover:text-blue-600 mr-2">수정</button>
@@ -3581,7 +3755,9 @@
     function renderAliasRulesTable() {
       const chAddSel = document.getElementById('selectAliasChannel');
       if (chAddSel) {
+        const prevA = chAddSel.value;
         chAddSel.innerHTML = STATE.channels.map(ch => `<option value="${escapeHtml(ch)}">${escapeHtml(ch)}</option>`).join('');
+        if (prevA && STATE.channels.includes(prevA)) chAddSel.value = prevA;
       }
 
       const chBatchSel = document.getElementById('selectBatchUnmappedChannel');
@@ -3591,13 +3767,112 @@
         if (prevB && STATE.channels.includes(prevB)) chBatchSel.value = prevB;
       }
 
-      const uniqueUnified = [...new Set(STATE.aliasRules.map(r => r.unified))].sort();
+      const chFilterSel = document.getElementById('selectAliasFilterChannel');
+      let filterChannel = 'ALL';
+      if (chFilterSel) {
+        filterChannel = chFilterSel.value || 'ALL';
+        if (filterChannel !== 'ALL' && !STATE.channels.includes(filterChannel)) filterChannel = 'ALL';
+        chFilterSel.innerHTML = `<option value="ALL">전체 유통채널</option>` +
+          STATE.channels.map(ch => `<option value="${escapeHtml(ch)}" ${filterChannel === ch ? 'selected' : ''}>${escapeHtml(ch)}</option>`).join('');
+      }
+
+      const uniqueUnified = [...new Set(STATE.aliasRules.map(r => r.unified))].sort((a, b) => a.localeCompare(b, 'ko'));
       const bulkSel = document.getElementById('selectBulkRenameFrom');
       if (bulkSel) bulkSel.innerHTML = uniqueUnified.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
 
+      const filterKw = (document.getElementById('inputAliasFilterSearch')?.value || '').trim().toLowerCase();
+      const indexedList = STATE.aliasRules.map((rule, idx) => ({ rule, idx }));
+      const filteredList = indexedList.filter(({ rule }) => {
+        const ch = STATE.channels.includes(rule.channel) ? rule.channel : '기타';
+        if (filterChannel !== 'ALL' && ch !== filterChannel) return false;
+        if (filterKw && !String(rule.raw || '').toLowerCase().includes(filterKw) && !String(rule.unified || '').toLowerCase().includes(filterKw)) return false;
+        return true;
+      });
+
+      const countBadge = document.getElementById('aliasFilterCountBadge');
+      if (countBadge) {
+        countBadge.textContent = (filterChannel !== 'ALL' || filterKw)
+          ? `검색 ${filteredList.length}개 / 전체 ${STATE.aliasRules.length}개`
+          : `전체 ${STATE.aliasRules.length}개`;
+      }
+
       const tbody = document.getElementById('aliasRulesTbody');
       if (!tbody) return;
-      tbody.innerHTML = STATE.aliasRules.map((rule, idx) => buildAliasRuleRowHtml(rule, idx)).join('');
+      tbody.innerHTML = !filteredList.length
+        ? `<tr><td colspan="4" class="py-8 text-center text-slate-400">검색 조건과 일치하는 등록된 거래처 규칙이 없습니다.</td></tr>`
+        : filteredList.map(({ rule, idx }) => buildAliasRuleRowHtml(rule, idx)).join('');
+      lucide.createIcons();
+    }
+
+    // 통합 거래처명 커스텀 자동완성 드롭다운 엔진
+    let activeUnifiedAcInput = null;
+
+    function getUnifiedClientCandidates() {
+      const map = new Map();
+      for (const r of STATE.aliasRules) {
+        const u = String(r.unified || '').trim();
+        if (!u) continue;
+        const ch = STATE.channels.includes(r.channel) ? r.channel : '기타';
+        if (!map.has(u)) map.set(u, { unified: u, channel: ch, ruleCount: 0 });
+        const it = map.get(u);
+        it.ruleCount++;
+        if (it.channel === '기타' && ch !== '기타') it.channel = ch;
+      }
+      return [...map.values()].sort((a, b) => (b.ruleCount - a.ruleCount) || a.unified.localeCompare(b.unified, 'ko'));
+    }
+
+    function hideUnifiedClientAutocomplete() {
+      const dd = document.getElementById('unifiedClientAcDropdown');
+      if (dd) dd.classList.add('hidden');
+      activeUnifiedAcInput = null;
+    }
+
+    function showUnifiedClientAutocomplete(inputEl) {
+      const dd = document.getElementById('unifiedClientAcDropdown');
+      if (!dd || !inputEl) return;
+      activeUnifiedAcInput = inputEl;
+
+      const kw = inputEl.value.trim().toLowerCase();
+      const allCandidates = getUnifiedClientCandidates();
+      const matched = kw
+        ? allCandidates.filter(c => c.unified.toLowerCase().includes(kw))
+        : allCandidates;
+
+      if (!matched.length) {
+        dd.classList.add('hidden');
+        return;
+      }
+
+      dd.innerHTML = `
+        <div class="px-2.5 py-1 text-[10px] font-bold text-slate-400 border-b border-slate-100 flex justify-between">
+          <span>기존 등록 통합 거래처 선택 (${matched.length}개)</span>
+          <span>유통채널 자동 연동</span>
+        </div>` +
+        matched.slice(0, 40).map(c => `
+          <button type="button" data-ac-unified="${escapeHtml(c.unified)}" data-ac-channel="${escapeHtml(c.channel)}"
+            class="unified-ac-item w-full px-3 py-2 text-left hover:bg-blue-50 flex items-center justify-between gap-2 transition-colors">
+            <span class="font-bold text-slate-800 truncate">${escapeHtml(c.unified)}</span>
+            <span class="flex items-center gap-1.5 shrink-0">
+              ${renderChannelBadgeHtml(c.channel)}
+              <span class="text-[10px] text-slate-400 tabular-nums">${c.ruleCount}건</span>
+            </span>
+          </button>`).join('');
+
+      const rect = inputEl.getBoundingClientRect();
+      const dropW = Math.max(rect.width, 250);
+      const leftPos = Math.min(rect.left, window.innerWidth - dropW - 12);
+      dd.style.width = `${dropW}px`;
+      dd.style.left = `${Math.max(8, leftPos)}px`;
+
+      const spaceBelow = window.innerHeight - rect.bottom;
+      if (spaceBelow < 210 && rect.top > 220) {
+        dd.style.top = 'auto';
+        dd.style.bottom = `${window.innerHeight - rect.top + 4}px`;
+      } else {
+        dd.style.bottom = 'auto';
+        dd.style.top = `${rect.bottom + 4}px`;
+      }
+      dd.classList.remove('hidden');
     }
 
     function renderSettingsSummary() {
@@ -3621,12 +3896,13 @@
 
     function exportJsonBackup() {
       const payload = {
-        version: '4.2',
+        version: '4.3',
         exportedAt: new Date().toISOString(),
         meta: { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt },
         allRows: STATE.allRows,
         aliasRules: STATE.aliasRules,
         channels: STATE.channels,
+        channelColors: STATE.channelColors,
         monthlyGoals: STATE.monthlyGoals
       };
       const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
@@ -3648,6 +3924,10 @@
             STATE.channels = data.channels;
             if (!STATE.channels.includes('기타')) STATE.channels.push('기타');
             localStorage.setItem(STORAGE_KEY_CHANNELS, JSON.stringify(STATE.channels));
+          }
+          if (data.channelColors && typeof data.channelColors === 'object') {
+            STATE.channelColors = { ...DEFAULT_CHANNEL_COLORS, ...data.channelColors };
+            localStorage.setItem(STORAGE_KEY_CHANNEL_COLORS, JSON.stringify(STATE.channelColors));
           }
           if (Array.isArray(data.aliasRules)) {
             STATE.aliasRules = data.aliasRules.map(r => ({
@@ -4053,12 +4333,11 @@
               if (chs.length) {
                 const sCh = pptx.addSlide();
                 sCh.addText(`${title} - 유통채널별 매출 비중`, { x: 0.4, y: 0.28, w: 9.2, h: 0.38, fontSize: 15, bold: true });
-                const chColors = ['#7c3aed', '#2563eb', '#d97706', '#059669', '#64748b', '#db2777'];
                 const chImg = await renderHiDpiChartImage({
                   widthIn: 4.35, heightIn: 4.1,
                   configBuilder: (S) => ({
                     type: 'doughnut',
-                    data: { labels: chs.map(c => `${c.channel} (${c.sharePct.toFixed(1)}%)`), datasets: [{ data: chs.map(c => c.netSales), backgroundColor: chs.map((_, i) => chColors[i % chColors.length]), borderWidth: 2*S, borderColor: '#fff' }] },
+                    data: { labels: chs.map(c => `${c.channel} (${c.sharePct.toFixed(1)}%)`), datasets: [{ data: chs.map(c => c.netSales), backgroundColor: chs.map(c => getChannelColor(c.channel)), borderWidth: 2*S, borderColor: '#fff' }] },
                     options: { cutout: '52%', plugins: { legend: { position: 'bottom', labels: { font: { size: 10*S }, boxWidth: 11*S } } } }
                   })
                 });
@@ -4725,11 +5004,17 @@
         STATE.selectedUnmappedRaws.clear();
         const uSearch = document.getElementById('inputUnmappedSearch');
         if (uSearch) uSearch.value = '';
+        const fCh = document.getElementById('selectAliasFilterChannel');
+        if (fCh) fCh.value = 'ALL';
+        const fSearch = document.getElementById('inputAliasFilterSearch');
+        if (fSearch) fSearch.value = '';
         renderUnmappedClientsCard();
         renderAliasRulesTable();
+        syncAllSearchClearButtons();
         document.getElementById('modalSettingsAlias').classList.remove('hidden');
         lucide.createIcons();
       });
+
       document.getElementById('btnOpenModalChannel').addEventListener('click', () => {
         renderChannelManageTable();
         document.getElementById('modalSettingsChannel').classList.remove('hidden');
@@ -4742,6 +5027,24 @@
         if (e.target.closest('#btnQuickEditGoalFromDash')) openMonthlyGoalModal();
       });
 
+      // 유통채널 색상 선택기 / RGB 입력 / 추천 팔레트 양방향 동기화
+      const newChPicker = document.getElementById('inputNewChannelColorPicker');
+      const newChRgb = document.getElementById('inputNewChannelRgb');
+      newChPicker.addEventListener('input', () => {
+        newChRgb.value = formatRgbString(newChPicker.value);
+      });
+      newChRgb.addEventListener('input', () => {
+        const parsed = parseColorInput(newChRgb.value);
+        if (parsed) newChPicker.value = parsed;
+      });
+      document.getElementById('newChannelPaletteSwatches').addEventListener('click', (e) => {
+        const sw = e.target.closest('[data-new-palette]');
+        if (!sw) return;
+        const hex = sw.dataset.newPalette;
+        newChPicker.value = hex;
+        newChRgb.value = formatRgbString(hex);
+      });
+
       // 유통채널 관리 폼 & 테이블 이벤트
       document.getElementById('formAddChannel').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -4749,15 +5052,43 @@
         const name = inp.value.trim();
         if (!name) return;
         if (STATE.channels.includes(name)) { showToast('이미 등록된 유통채널입니다.', 'error'); return; }
+
+        const parsedHex = parseColorInput(newChRgb.value) || newChPicker.value || '#0891b2';
         const etcIdx = STATE.channels.indexOf('기타');
         if (etcIdx >= 0) STATE.channels.splice(etcIdx, 0, name);
         else STATE.channels.push(name);
+        STATE.channelColors[name] = parsedHex;
         inp.value = '';
         saveChannelsToStorage();
         showToast(`[${name}] 유통채널이 추가되었습니다.`, 'success');
       });
 
+      document.getElementById('channelManageTbody').addEventListener('input', (e) => {
+        const picker = e.target.closest('.edit-channel-picker');
+        if (picker) {
+          const rgbInp = document.getElementById(`editChannelRgb_${picker.dataset.idx}`);
+          if (rgbInp) rgbInp.value = formatRgbString(picker.value);
+          return;
+        }
+        const rgbInp = e.target.closest('.edit-channel-rgb');
+        if (rgbInp) {
+          const parsed = parseColorInput(rgbInp.value);
+          const pickerEl = document.getElementById(`editChannelPicker_${rgbInp.dataset.idx}`);
+          if (parsed && pickerEl) pickerEl.value = parsed;
+        }
+      });
+
       document.getElementById('channelManageTbody').addEventListener('click', async (e) => {
+        const palBtn = e.target.closest('[data-edit-palette]');
+        if (palBtn) {
+          const idx = palBtn.dataset.idx;
+          const hex = palBtn.dataset.editPalette;
+          const pickerEl = document.getElementById(`editChannelPicker_${idx}`);
+          const rgbEl = document.getElementById(`editChannelRgb_${idx}`);
+          if (pickerEl) pickerEl.value = hex;
+          if (rgbEl) rgbEl.value = formatRgbString(hex);
+          return;
+        }
         const editBtn = e.target.closest('.btn-edit-channel');
         if (editBtn) {
           STATE.editingChannelIdx = Number(editBtn.dataset.idx);
@@ -4774,17 +5105,37 @@
         if (saveBtn) {
           const idx = Number(saveBtn.dataset.idx);
           const oldName = STATE.channels[idx];
-          const newName = document.getElementById(`editChannelInput_${idx}`)?.value.trim();
-          if (!newName || newName === oldName) { STATE.editingChannelIdx = null; renderChannelManageTable(); return; }
-          if (STATE.channels.includes(newName)) { showToast('이미 존재하는 유통채널명입니다.', 'error'); return; }
+          const isEtc = oldName === '기타';
+          const newName = isEtc ? '기타' : (document.getElementById(`editChannelInput_${idx}`)?.value.trim() || oldName);
+          const rgbRaw = document.getElementById(`editChannelRgb_${idx}`)?.value || '';
+          const pickerVal = document.getElementById(`editChannelPicker_${idx}`)?.value || getChannelColor(oldName);
+          const validHex = parseColorInput(rgbRaw) || (rgbRaw.trim() === '' ? pickerVal : null);
 
-          STATE.channels[idx] = newName;
-          let syncedCnt = 0;
-          STATE.aliasRules.forEach(r => { if (r.channel === oldName) { r.channel = newName; syncedCnt++; } });
-          localStorage.setItem(STORAGE_KEY_ALIASES, JSON.stringify(STATE.aliasRules));
-          STATE.editingChannelIdx = null;
-          saveChannelsToStorage();
-          showToast(`채널명이 [${newName}](으)로 변경되었으며, 매핑 규칙 ${syncedCnt}건이 자동 동기화되었습니다.`, 'success');
+          if (!validHex) {
+            showToast('올바른 RGB 값(예: 37, 99, 235) 또는 HEX 색상코드를 입력해 주세요.', 'error');
+            return;
+          }
+          if (!isEtc && newName !== oldName && STATE.channels.includes(newName)) {
+            showToast('이미 존재하는 유통채널명입니다.', 'error');
+            return;
+          }
+
+          if (!isEtc && newName !== oldName) {
+            STATE.channels[idx] = newName;
+            delete STATE.channelColors[oldName];
+            STATE.channelColors[newName] = validHex;
+            let syncedCnt = 0;
+            STATE.aliasRules.forEach(r => { if (r.channel === oldName) { r.channel = newName; syncedCnt++; } });
+            localStorage.setItem(STORAGE_KEY_ALIASES, JSON.stringify(STATE.aliasRules));
+            STATE.editingChannelIdx = null;
+            saveChannelsToStorage();
+            showToast(`채널명이 [${newName}](으)로 변경되었으며, 매핑 규칙 ${syncedCnt}건이 동기화되었습니다.`, 'success');
+          } else {
+            STATE.channelColors[oldName] = validHex;
+            STATE.editingChannelIdx = null;
+            saveChannelsToStorage();
+            showToast(`[${oldName}] 채널 색상이 rgb(${formatRgbString(validHex)})로 저장되었습니다.`, 'success');
+          }
           return;
         }
         const delBtn = e.target.closest('.btn-del-channel');
@@ -4796,6 +5147,7 @@
           if (!ok) return;
 
           STATE.channels.splice(idx, 1);
+          delete STATE.channelColors[targetCh];
           let movedCnt = 0;
           STATE.aliasRules.forEach(r => { if (r.channel === targetCh) { r.channel = '기타'; movedCnt++; } });
           localStorage.setItem(STORAGE_KEY_ALIASES, JSON.stringify(STATE.aliasRules));
@@ -5239,33 +5591,48 @@
         renderClientsTab();
       });
 
-      // 탭 3: 품목그룹 카드 & ABC 등급 필터
+      // 제품별·품목그룹별 분석 탭 및 개별 제품 모달 이벤트 바인딩
       document.getElementById('groupSummaryBar').addEventListener('click', (e) => {
-        const c = e.target.closest('.group-filter-card');
-        if (c) {
-          STATE.selectedGroup = c.dataset.group;
-          const pInp = document.getElementById('productSearchInput');
-          if (pInp && pInp.value) { pInp.value = ''; syncAllSearchClearButtons(); }
-          renderProductsTab();
+        const card = e.target.closest('.group-filter-card');
+        if (!card) return;
+        STATE.selectedGroup = card.dataset.group;
+        const pInp = document.getElementById('productSearchInput');
+        if (pInp && pInp.value) {
+          pInp.value = '';
+          syncAllSearchClearButtons();
         }
+        renderProductsTab();
       });
       document.getElementById('btnResetGroupFilter').addEventListener('click', () => {
         STATE.selectedGroup = 'ALL';
         const pInp = document.getElementById('productSearchInput');
-        if (pInp && pInp.value) { pInp.value = ''; syncAllSearchClearButtons(); }
+        if (pInp && pInp.value) {
+          pInp.value = '';
+          syncAllSearchClearButtons();
+        }
         renderProductsTab();
       });
+      document.getElementById('btnGroupPpt').addEventListener('click', () => {
+        if (STATE.selectedGroup === 'ALL') openPptReportModal('all');
+        else openPptReportModal('group', STATE.selectedGroup);
+      });
+      document.getElementById('btnGroupDetailPpt').addEventListener('click', () => openPptReportModal('group', STATE.selectedGroup));
       document.querySelectorAll('.abc-filter-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           STATE.selectedAbcFilter = btn.dataset.abc;
           renderProductsTab();
         });
       });
-
-      document.getElementById('btnGroupPpt').addEventListener('click', () => STATE.selectedGroup === 'ALL' ? openPptReportModal('all') : openPptReportModal('group', STATE.selectedGroup));
-      document.getElementById('btnGroupDetailPpt').addEventListener('click', () => openPptReportModal('group', STATE.selectedGroup));
-      document.getElementById('btnHighReturnToggle').addEventListener('click', (e) => { STATE.highReturnOnly = !STATE.highReturnOnly; e.currentTarget.className = `btn-std ${STATE.highReturnOnly ? 'btn-danger-outline !bg-rose-50 !border-rose-400 font-bold' : 'btn-secondary'}`; renderProductsTab(); });
-      document.getElementById('btnNewProductToggle').addEventListener('click', (e) => { STATE.newProductOnly = !STATE.newProductOnly; e.currentTarget.className = `btn-std ${STATE.newProductOnly ? 'btn-secondary !bg-amber-50 !border-amber-400 !text-amber-800 font-bold' : 'btn-secondary'}`; renderProductsTab(); });
+      document.getElementById('btnHighReturnToggle').addEventListener('click', (e) => {
+        STATE.highReturnOnly = !STATE.highReturnOnly;
+        e.currentTarget.className = `btn-std ${STATE.highReturnOnly ? 'btn-danger-outline !bg-rose-50 !border-rose-400 font-bold' : 'btn-secondary'}`;
+        renderProductsTab();
+      });
+      document.getElementById('btnNewProductToggle').addEventListener('click', (e) => {
+        STATE.newProductOnly = !STATE.newProductOnly;
+        e.currentTarget.className = `btn-std ${STATE.newProductOnly ? 'btn-secondary !bg-amber-50 !border-amber-400 !text-amber-800 font-bold' : 'btn-secondary'}`;
+        renderProductsTab();
+      });
       document.getElementById('productSearchInput').addEventListener('input', renderProductsTab);
       document.getElementById('productSortSelect').addEventListener('change', (e) => {
         const key = e.target.value;
@@ -5273,11 +5640,9 @@
         STATE.productSort = { key, dir: isStr ? 'asc' : 'desc' };
         renderProductsTab();
       });
-
-      // 개별 제품 상세 모달 열기/닫기/PPT 연동
       document.body.addEventListener('click', (e) => {
-        const b = e.target.closest('.open-product-modal');
-        if (b) openProductDetailModal(b.dataset.code);
+        const btn = e.target.closest('.open-product-modal');
+        if (btn) openProductDetailModal(btn.dataset.code);
       });
       document.getElementById('btnCloseProductModal').addEventListener('click', () => {
         document.getElementById('productDetailModal').classList.add('hidden');
@@ -5287,6 +5652,48 @@
         openPptReportModal('product', STATE.modalProductCode);
       });
 
+      // 거래처 별칭 규칙 필터(유통채널 + 거래처명 검색) 및 자동완성 드롭다운 바인딩
+      document.getElementById('selectAliasFilterChannel').addEventListener('change', renderAliasRulesTable);
+      document.getElementById('inputAliasFilterSearch').addEventListener('input', () => {
+        renderAliasRulesTable();
+        syncAllSearchClearButtons();
+      });
+
+      document.addEventListener('focusin', (e) => {
+        const acInp = e.target.closest('input[data-unified-ac="true"]');
+        if (acInp) showUnifiedClientAutocomplete(acInp);
+      });
+      document.addEventListener('input', (e) => {
+        const acInp = e.target.closest('input[data-unified-ac="true"]');
+        if (acInp) showUnifiedClientAutocomplete(acInp);
+      });
+      document.addEventListener('focusout', (e) => {
+        if (e.target.closest('input[data-unified-ac="true"]')) {
+          setTimeout(() => {
+            if (!document.activeElement?.closest('input[data-unified-ac="true"]')) {
+              hideUnifiedClientAutocomplete();
+            }
+          }, 140);
+        }
+      });
+      document.getElementById('unifiedClientAcDropdown').addEventListener('mousedown', (e) => {
+        const item = e.target.closest('.unified-ac-item');
+        if (!item || !activeUnifiedAcInput) return;
+        e.preventDefault();
+        const chosenUni = item.dataset.acUnified;
+        const chosenCh = item.dataset.acChannel;
+        activeUnifiedAcInput.value = chosenUni;
+
+        const chTargetId = activeUnifiedAcInput.dataset.channelTarget;
+        if (chTargetId && chosenCh) {
+          const chSel = document.getElementById(chTargetId);
+          if (chSel && [...chSel.options].some(o => o.value === chosenCh)) {
+            chSel.value = chosenCh;
+          }
+        }
+        hideUnifiedClientAutocomplete();
+      });
+
       // 거래처 별칭 규칙 추가/수정/삭제 이벤트 (모달 열림 중에는 지연 렌더링 적용)
       document.getElementById('formAddAlias').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -5294,9 +5701,14 @@
         const unified = document.getElementById('inputAliasUnified').value.trim();
         const channel = document.getElementById('selectAliasChannel').value || '기타';
         if (!raw || !unified) return;
+        if (STATE.aliasRules.some(r => String(r.raw || '').trim() === raw)) {
+          showToast('이미 동일한 원본 거래처 패턴이 등록되어 있습니다.', 'error');
+          return;
+        }
         STATE.aliasRules.unshift({ id: 'u_' + Date.now(), raw, unified, channel });
         document.getElementById('inputAliasRaw').value = ''; document.getElementById('inputAliasUnified').value = '';
         STATE.editingAliasIdx = null;
+        hideUnifiedClientAutocomplete();
         const isModalOpen = !document.getElementById('modalSettingsAlias').classList.contains('hidden');
         saveAliasRules(isModalOpen);
         showToast('거래처 통합 규칙이 추가되었습니다.', 'success');
@@ -5310,6 +5722,7 @@
         STATE.aliasRules.forEach(r => { if (r.unified === fromName) { r.unified = toName; cnt++; } });
         document.getElementById('inputBulkRenameTo').value = '';
         STATE.editingAliasIdx = null;
+        hideUnifiedClientAutocomplete();
         const isModalOpen = !document.getElementById('modalSettingsAlias').classList.contains('hidden');
         saveAliasRules(isModalOpen);
         showToast(`'${fromName}' 규칙 ${cnt}건의 통합 거래처명이 '${toName}'(으)로 일괄 변경되었습니다.`, 'success');
@@ -5318,21 +5731,22 @@
       document.getElementById('aliasRulesTbody').addEventListener('click', (e) => {
         const isModalOpen = !document.getElementById('modalSettingsAlias').classList.contains('hidden');
         const del = e.target.closest('.btn-del-alias');
-        if (del) { STATE.aliasRules.splice(Number(del.dataset.idx), 1); STATE.editingAliasIdx = null; saveAliasRules(isModalOpen); return; }
+        if (del) { STATE.aliasRules.splice(Number(del.dataset.idx), 1); STATE.editingAliasIdx = null; hideUnifiedClientAutocomplete(); saveAliasRules(isModalOpen); return; }
         const edit = e.target.closest('.btn-edit-alias');
         if (edit) { STATE.editingAliasIdx = Number(edit.dataset.idx); renderAliasRulesTable(); return; }
         const cancel = e.target.closest('.btn-cancel-alias');
-        if (cancel) { STATE.editingAliasIdx = null; renderAliasRulesTable(); return; }
+        if (cancel) { STATE.editingAliasIdx = null; hideUnifiedClientAutocomplete(); renderAliasRulesTable(); return; }
         const save = e.target.closest('.btn-save-alias');
         if (save) {
           const idx = Number(save.dataset.idx);
-          const newRaw = document.getElementById(`editAliasRaw_${idx}`)?.value.trim();
           const newUni = document.getElementById(`editAliasUnified_${idx}`)?.value.trim();
           const newCh = document.getElementById(`editAliasChannel_${idx}`)?.value || '기타';
-          if (newRaw && newUni) {
-            STATE.aliasRules[idx] = { ...STATE.aliasRules[idx], raw: newRaw, unified: newUni, channel: newCh };
+          if (newUni) {
+            STATE.aliasRules[idx] = { ...STATE.aliasRules[idx], unified: newUni, channel: newCh };
             STATE.editingAliasIdx = null;
+            hideUnifiedClientAutocomplete();
             saveAliasRules(isModalOpen);
+            showToast('통합 거래처명 및 유통채널이 수정되었습니다.', 'success');
           }
         }
       });
