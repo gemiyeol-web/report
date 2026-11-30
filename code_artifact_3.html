@@ -1598,17 +1598,17 @@
 
     function resolveClientInfo(rawClient) {
       const raw = String(rawClient || '').trim();
-      if (!raw) return { unified: '(미지정)', channel: '기타' };
+      if (!raw || raw === '(미지정)') return { unified: '(미지정)', channel: '기타', matched: true };
       for (const rule of STATE.aliasRules) {
         const p = String(rule.raw || '').trim();
         if (!p) continue;
         const matched = p.endsWith('*') ? raw.startsWith(p.slice(0, -1)) : raw === p;
         if (matched) {
           const ch = STATE.channels.includes(rule.channel) ? rule.channel : '기타';
-          return { unified: rule.unified, channel: ch };
+          return { unified: rule.unified, channel: ch, matched: true };
         }
       }
-      return { unified: raw, channel: '기타' };
+      return { unified: raw, channel: '기타', matched: false };
     }
 
     function resolveUnifiedClient(rawClient) {
@@ -3320,7 +3320,7 @@
       const hubAlias = document.getElementById('hubCardAliasSummary');
       if (hubAlias) {
         const unmappedSet = new Set();
-        STATE.allRows.forEach(r => { if (resolveUnifiedClient(r.rawClient) === r.rawClient) unmappedSet.add(r.rawClient); });
+        STATE.allRows.forEach(r => { if (!resolveClientInfo(r.rawClient).matched) unmappedSet.add(r.rawClient); });
         hubAlias.innerHTML = `
           <p>등록된 통합 매핑 규칙: <strong class="text-indigo-700">${STATE.aliasRules.length}개</strong></p>
           <p>미등록 원본 거래처: <strong class="${unmappedSet.size > 0 ? 'text-amber-700' : 'text-emerald-700'}">${unmappedSet.size}건</strong></p>`;
@@ -3416,7 +3416,7 @@
 
       const rawCounts = new Map();
       STATE.allRows.forEach(r => {
-        if (resolveUnifiedClient(r.rawClient) === r.rawClient) {
+        if (!resolveClientInfo(r.rawClient).matched) {
           rawCounts.set(r.rawClient, (rawCounts.get(r.rawClient) || 0) + 1);
         }
       });
@@ -4914,15 +4914,20 @@
 
         const quickAliasBtn = e.target.closest('.btn-quick-alias');
         if (quickAliasBtn) {
-          STATE.aliasRules.unshift({
-            id: 'u_' + Date.now(),
-            raw: quickAliasBtn.dataset.raw,
-            unified: quickAliasBtn.dataset.uni,
-            channel: quickAliasBtn.dataset.ch || '기타'
-          });
+          const rawVal = (quickAliasBtn.dataset.raw || '').trim();
+          const uniVal = (quickAliasBtn.dataset.uni || '').trim() || rawVal;
+          const chVal = quickAliasBtn.dataset.ch || '기타';
+          if (rawVal && !STATE.aliasRules.some(r => String(r.raw || '').trim() === rawVal)) {
+            STATE.aliasRules.unshift({
+              id: 'u_' + Date.now(),
+              raw: rawVal,
+              unified: uniVal,
+              channel: chVal
+            });
+          }
           STATE.editingAliasIdx = null;
           saveAliasRules();
-          showToast(`[${quickAliasBtn.dataset.raw}] → [${quickAliasBtn.dataset.uni}] 규칙이 추가되었습니다.`, 'success');
+          showToast(`[${rawVal}] → [${uniVal}] 규칙이 추가되었습니다.`, 'success');
           return;
         }
       });
