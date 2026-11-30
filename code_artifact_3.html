@@ -739,9 +739,9 @@
           <table class="w-full text-xs text-left border-collapse">
             <thead class="bg-slate-50 text-slate-600 border-y border-slate-200">
               <tr>
-                <th class="py-3 px-2.5 font-semibold text-center w-12">순번</th>
-                <th data-sort-table="products" data-sort-key="abcGrade" data-sort-type="string" class="py-3 px-2.5 font-semibold text-center w-24 cursor-pointer select-none hover:bg-slate-100 transition-colors">ABC등급<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
-                <th data-sort-table="products" data-sort-key="code" data-sort-type="string" class="py-3 px-3 font-semibold cursor-pointer select-none hover:bg-slate-100 transition-colors">품목코드<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
+                <th class="py-3 px-2.5 font-semibold text-center w-12 whitespace-nowrap">순번</th>
+                <th data-sort-table="products" data-sort-key="abcGrade" data-sort-type="string" class="py-3 px-2.5 font-semibold text-center w-24 whitespace-nowrap cursor-pointer select-none hover:bg-slate-100 transition-colors">ABC등급<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
+                <th data-sort-table="products" data-sort-key="code" data-sort-type="string" class="py-3 px-3 font-semibold whitespace-nowrap cursor-pointer select-none hover:bg-slate-100 transition-colors">품목코드<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
                 <th data-sort-table="products" data-sort-key="name" data-sort-type="string" class="py-3 px-3 font-semibold cursor-pointer select-none hover:bg-slate-100 transition-colors">품명 (클릭 시 상세 분석)<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
                 <th data-sort-table="products" data-sort-key="group" data-sort-type="string" class="py-3 px-2.5 font-semibold cursor-pointer select-none hover:bg-slate-100 transition-colors">품목그룹<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
                 <th data-sort-table="products" data-sort-key="normQty" data-sort-type="number" class="py-3 px-2.5 font-semibold text-right cursor-pointer select-none hover:bg-slate-100 transition-colors">정상수량<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
@@ -1108,12 +1108,17 @@
     <!-- ===== 전용 설정 팝업 모달 3: 유통채널 관리 ===== -->
     <div id="modalSettingsChannel" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden">
-        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
           <div class="flex items-center gap-2">
             <i data-lucide="git-fork" class="w-5 h-5 text-violet-600"></i>
             <h3 class="text-base font-bold text-slate-900">유통채널 및 채널 색상 관리</h3>
           </div>
-          <button type="button" data-close-modal="modalSettingsChannel" class="btn-std btn-secondary !h-8 !px-2.5"><i data-lucide="x" class="w-4 h-4"></i></button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnAutoAssignChannelColors" class="btn-std btn-secondary !h-8 !px-3 !text-xs border-violet-200 text-violet-700 hover:bg-violet-50" title="등록된 모든 유통채널에 서로 겹치지 않는 고유 색상을 임의로 자동 배정합니다">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i><span>겹치지 않는 색상 자동 지정</span>
+            </button>
+            <button type="button" data-close-modal="modalSettingsChannel" class="btn-std btn-secondary !h-8 !px-2.5"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
         </div>
         <div class="p-6 space-y-4">
           <form id="formAddChannel" class="p-3.5 bg-violet-50/60 rounded-xl border border-violet-200 space-y-2.5">
@@ -1126,19 +1131,24 @@
               </div>
               <button type="submit" class="btn-std btn-primary !bg-violet-600 !border-violet-600 hover:!bg-violet-700"><i data-lucide="plus" class="w-4 h-4"></i><span>채널 추가</span></button>
             </div>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="text-[11px] font-semibold text-slate-500 mr-1">추천 팔레트:</span>
-              <div id="newChannelPaletteSwatches" class="flex items-center gap-1.5 flex-wrap"></div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[11px] font-semibold text-slate-500 mr-1">추천 팔레트:</span>
+                <div id="newChannelPaletteSwatches" class="flex items-center gap-1.5 flex-wrap"></div>
+              </div>
+              <button type="button" id="btnPickDistinctNewColor" class="text-[11px] font-bold text-violet-700 hover:underline flex items-center gap-1 cursor-pointer">
+                <i data-lucide="sparkles" class="w-3 h-3"></i><span>겹치지 않는 임의 색 추천</span>
+              </button>
             </div>
           </form>
-          <p class="text-[11px] text-slate-500">※ 각 채널의 <strong>[수정]</strong>을 누르면 이름과 색상(팔레트·컬러피커·RGB 직접 입력)을 변경할 수 있으며, 대시보드·배지·PPT에 즉시 반영됩니다.</p>
+          <p class="text-[11px] text-slate-500">※ 각 채널의 <strong>[수정]</strong>을 누르면 이름과 색상을 변경할 수 있으며, 상단 <strong>[겹치지 않는 색상 자동 지정]</strong>으로 전체 채널 색상을 중복 없이 일괄 재배정할 수 있습니다.</p>
           <div class="overflow-x-auto max-h-80 custom-scroll border border-slate-200 rounded-xl">
             <table class="w-full text-xs text-left border-collapse">
-              <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
+              <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200 z-10">
                 <tr>
                   <th class="py-2.5 px-3 font-semibold">유통채널명</th>
                   <th class="py-2.5 px-3 font-semibold">채널 색상 (RGB / HEX)</th>
-                  <th class="py-2.5 px-3 font-semibold text-center w-24">연결 규칙</th>
+                  <th class="py-2.5 px-3 font-semibold text-center w-24">매핑 규칙</th>
                   <th class="py-2.5 px-3 font-semibold text-right w-28">관리</th>
                 </tr>
               </thead>
@@ -1338,7 +1348,7 @@
       selectedGlobalClients: [],
       compareYoy: false,
       showBarLabels: true,
-      carryoverMode: 'ALL',
+      carryoverMode: 'EXCLUDE_ZERO',
       activeTab: 'dashboard',
       trendLineMode: 'net',
       timeGranularity: 'month',
@@ -1733,6 +1743,85 @@
       if (DEFAULT_CHANNEL_COLORS[ch]) return DEFAULT_CHANNEL_COLORS[ch];
       const idx = Math.max(0, STATE.channels.indexOf(ch));
       return CHANNEL_PALETTE_PRESETS[idx % CHANNEL_PALETTE_PRESETS.length];
+    }
+
+    function hslToHex(h, s, l) {
+      const hue = ((Number(h) % 360) + 360) % 360;
+      const sat = Math.max(0, Math.min(100, Number(s))) / 100;
+      const light = Math.max(0, Math.min(100, Number(l))) / 100;
+      const c = (1 - Math.abs(2 * light - 1)) * sat;
+      const x = c * (1 - Math.abs(((hue / 60) % 2) - 1));
+      const m = light - c / 2;
+      let r1 = 0, g1 = 0, b1 = 0;
+      if (hue < 60) { r1 = c; g1 = x; }
+      else if (hue < 120) { r1 = x; g1 = c; }
+      else if (hue < 180) { g1 = c; b1 = x; }
+      else if (hue < 240) { g1 = x; b1 = c; }
+      else if (hue < 300) { r1 = x; b1 = c; }
+      else { r1 = c; b1 = x; }
+      return rgbToHex((r1 + m) * 255, (g1 + m) * 255, (b1 + m) * 255);
+    }
+
+    function colorDistanceSq(hex1, hex2) {
+      const a = hexToRgb(hex1);
+      const b = hexToRgb(hex2);
+      const dr = a.r - b.r, dg = a.g - b.g, db = a.b - b.b;
+      return dr * dr + dg * dg + db * db;
+    }
+
+    function pickDistinctRandomColor(usedHexList = []) {
+      const used = usedHexList.map(h => parseColorInput(h)).filter(Boolean);
+      if (!used.length) {
+        return CHANNEL_PALETTE_PRESETS[Math.floor(Math.random() * CHANNEL_PALETTE_PRESETS.length)];
+      }
+
+      // 1단계: 추천 팔레트 중 기존 사용 색상과 최소 거리(유클리드 95 이상)를 확보하는 후보 탐색
+      const distinctPresets = CHANNEL_PALETTE_PRESETS.filter(pHex => {
+        const minDist = Math.min(...used.map(uHex => colorDistanceSq(pHex, uHex)));
+        return minDist >= 95 * 95;
+      });
+      if (distinctPresets.length > 0) {
+        return distinctPresets[Math.floor(Math.random() * distinctPresets.length)];
+      }
+
+      // 2단계: HSL 색상환에서 선명한 임의 후보 48개를 샘플링해 기존 색상들과 가장 멀리 떨어진 색 선택
+      let bestHex = '#0891b2';
+      let bestMinDist = -1;
+      for (let i = 0; i < 48; i++) {
+        const h = Math.floor(Math.random() * 360);
+        const s = 68 + Math.floor(Math.random() * 18);
+        const l = 40 + Math.floor(Math.random() * 14);
+        const cand = hslToHex(h, s, l);
+        const minDist = Math.min(...used.map(uHex => colorDistanceSq(cand, uHex)));
+        if (minDist > bestMinDist) {
+          bestMinDist = minDist;
+          bestHex = cand;
+        }
+      }
+      return bestHex;
+    }
+
+    function assignDistinctColorsToAllChannels() {
+      const nonEtcChannels = STATE.channels.filter(ch => ch !== '기타');
+      const count = nonEtcChannels.length;
+      const baseHue = Math.floor(Math.random() * 360);
+      const satLevels = [76, 84, 70];
+      const lightLevels = [45, 50, 41];
+      const nextColors = {};
+
+      nonEtcChannels.forEach((ch, idx) => {
+        const hue = (baseHue + idx * (360 / Math.max(1, count)) + (idx % 2 === 1 ? 11 : 0)) % 360;
+        const sat = satLevels[idx % satLevels.length];
+        const light = lightLevels[idx % lightLevels.length];
+        nextColors[ch] = hslToHex(hue, sat, light);
+      });
+      if (STATE.channels.includes('기타')) {
+        nextColors['기타'] = '#64748b';
+      }
+
+      STATE.channelColors = nextColors;
+      STATE.editingChannelIdx = null;
+      saveChannelsToStorage();
     }
 
     function renderChannelBadgeHtml(channel) {
@@ -3157,17 +3246,13 @@
     }
 
     /* ===== [SEC-08] 품목그룹별 상세 차트 및 제품별(ABC등급) 테이블 렌더링 ===== */
-    function renderAbcBadgeHtml(grade, isHighReturnWarn) {
+    function renderAbcBadgeHtml(grade) {
       const styles = {
-        A: 'bg-indigo-100 text-indigo-800 border-indigo-200',
-        B: 'bg-sky-100 text-sky-800 border-sky-200',
+        A: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        B: 'bg-sky-50 text-sky-700 border-sky-200',
         C: 'bg-slate-100 text-slate-600 border-slate-200'
       };
-      return `
-        <div class="inline-flex items-center gap-1 justify-center">
-          <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold border ${styles[grade] || styles.C}">${grade}등급</span>
-          ${isHighReturnWarn ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200" title="A등급 핵심 품목 중 반품률 10% 초과">반품주의</span>` : ''}
-        </div>`;
+      return `<span class="inline-flex items-center justify-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold border ${styles[grade] || styles.C}">${grade}등급</span>`;
     }
 
     function renderProductsTab() {
@@ -3274,13 +3359,17 @@
       document.getElementById('productTableCountBadge').textContent = `${fmtNum(prods.length)}개`;
       document.getElementById('productsTableBody').innerHTML = !prods.length
         ? `<tr><td colspan="${isYoyActive ? 15 : 13}" class="py-10 text-center text-slate-400">조건에 해당하는 제품 데이터가 없습니다.</td></tr>`
-        : prods.map((p, idx) => `
+        : prods.map((p, idx) => {
+            const retRateCellHtml = p.isHighReturnWarn
+              ? `<span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap text-rose-600 font-bold" title="A등급 핵심 품목 중 반품률 10% 초과 주의"><span class="text-[10px]">▲</span>${p.retAmtRate.toFixed(2)}%</span>`
+              : `<span class="whitespace-nowrap ${p.retAmtRate >= HIGH_RETURN_THRESHOLD ? 'text-rose-600 font-bold' : ''}">${p.retAmtRate.toFixed(2)}%</span>`;
+            return `
             <tr class="hover:bg-blue-50/50 transition-colors">
               <td class="py-2.5 px-2.5 text-center font-semibold text-slate-500">${idx + 1}</td>
-              <td class="py-2.5 px-2.5 text-center">${renderAbcBadgeHtml(p.abcGrade, p.isHighReturnWarn)}</td>
-              <td class="py-2.5 px-3 font-mono text-slate-500">${escapeHtml(p.code)}</td>
-              <td class="py-2.5 px-3"><button type="button" data-code="${escapeHtml(p.code)}" class="open-product-modal text-left font-bold text-blue-700 hover:underline">${escapeHtml(p.name)}</button>${p.isNew ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800">NEW</span>' : ''}</td>
-              <td class="py-2.5 px-2.5 text-slate-600">${escapeHtml(p.group)}</td>
+              <td class="py-2.5 px-2.5 text-center whitespace-nowrap">${renderAbcBadgeHtml(p.abcGrade)}</td>
+              <td class="py-2.5 px-3 font-mono text-slate-500 whitespace-nowrap">${escapeHtml(p.code)}</td>
+              <td class="py-2.5 px-3"><button type="button" data-code="${escapeHtml(p.code)}" class="open-product-modal text-left font-bold text-blue-700 hover:underline">${escapeHtml(p.name)}</button>${p.isNew ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 whitespace-nowrap">NEW</span>' : ''}</td>
+              <td class="py-2.5 px-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(p.group)}</td>
               <td class="py-2.5 px-2.5 text-right">${fmtNum(p.normQty)}</td>
               <td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnQty)}</td>
               <td class="py-2.5 px-2.5 text-right">${fmtNum(p.grossSales)}</td>
@@ -3289,9 +3378,10 @@
               <td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(p.prevNetSales)}</td>
               <td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(p.netSales, p.prevNetSales, isYoyActive)}</td>
               <td class="py-2.5 px-2.5 text-right">${p.retQtyRate.toFixed(2)}%</td>
-              <td class="py-2.5 px-2.5 text-right ${p.retAmtRate >= HIGH_RETURN_THRESHOLD || p.isHighReturnWarn ? 'text-rose-600 font-bold' : ''}">${p.retAmtRate.toFixed(2)}%</td>
+              <td class="py-2.5 px-2.5 text-right">${retRateCellHtml}</td>
               <td class="py-2.5 px-3 text-right font-medium text-blue-700">${p.sharePct.toFixed(1)}%</td>
-            </tr>`).join('');
+            </tr>`;
+          }).join('');
     }
 
     function getFilteredProductsList() {
@@ -3563,6 +3653,7 @@
                     <button type="button" data-edit-palette="${pHex}" data-idx="${idx}" title="RGB(${formatRgbString(pHex)})"
                       class="w-4 h-4 rounded-full border border-white ring-1 ring-slate-300 hover:scale-110 transition-transform cursor-pointer"
                       style="background-color:${pHex};"></button>`).join('')}
+                  <button type="button" data-edit-distinct="${idx}" class="ml-1 text-[10px] font-bold text-violet-700 hover:underline cursor-pointer">겹치지 않는 색</button>
                 </div>
               </td>
               <td class="py-2.5 px-3 text-center text-slate-500 tabular-nums">${mappedCount}개</td>
@@ -5017,8 +5108,18 @@
 
       document.getElementById('btnOpenModalChannel').addEventListener('click', () => {
         renderChannelManageTable();
+        const distinctHex = pickDistinctRandomColor(STATE.channels.map(c => getChannelColor(c)));
+        newChPicker.value = distinctHex;
+        newChRgb.value = formatRgbString(distinctHex);
         document.getElementById('modalSettingsChannel').classList.remove('hidden');
         lucide.createIcons();
+      });
+      document.getElementById('btnAutoAssignChannelColors').addEventListener('click', () => {
+        assignDistinctColorsToAllChannels();
+        const nextHex = pickDistinctRandomColor(STATE.channels.map(c => getChannelColor(c)));
+        newChPicker.value = nextHex;
+        newChRgb.value = formatRgbString(nextHex);
+        showToast('모든 유통채널에 겹치지 않는 고유 색상이 자동 배정되었습니다.', 'success');
       });
       document.getElementById('btnOpenModalGoal').addEventListener('click', () => openMonthlyGoalModal());
 
@@ -5044,6 +5145,11 @@
         newChPicker.value = hex;
         newChRgb.value = formatRgbString(hex);
       });
+      document.getElementById('btnPickDistinctNewColor').addEventListener('click', () => {
+        const distinctHex = pickDistinctRandomColor(STATE.channels.map(c => getChannelColor(c)));
+        newChPicker.value = distinctHex;
+        newChRgb.value = formatRgbString(distinctHex);
+      });
 
       // 유통채널 관리 폼 & 테이블 이벤트
       document.getElementById('formAddChannel').addEventListener('submit', (e) => {
@@ -5060,6 +5166,9 @@
         STATE.channelColors[name] = parsedHex;
         inp.value = '';
         saveChannelsToStorage();
+        const nextHex = pickDistinctRandomColor(STATE.channels.map(c => getChannelColor(c)));
+        newChPicker.value = nextHex;
+        newChRgb.value = formatRgbString(nextHex);
         showToast(`[${name}] 유통채널이 추가되었습니다.`, 'success');
       });
 
@@ -5083,6 +5192,17 @@
         if (palBtn) {
           const idx = palBtn.dataset.idx;
           const hex = palBtn.dataset.editPalette;
+          const pickerEl = document.getElementById(`editChannelPicker_${idx}`);
+          const rgbEl = document.getElementById(`editChannelRgb_${idx}`);
+          if (pickerEl) pickerEl.value = hex;
+          if (rgbEl) rgbEl.value = formatRgbString(hex);
+          return;
+        }
+        const distEditBtn = e.target.closest('[data-edit-distinct]');
+        if (distEditBtn) {
+          const idx = Number(distEditBtn.dataset.editDistinct);
+          const otherColors = STATE.channels.filter((_, i) => i !== idx).map(c => getChannelColor(c));
+          const hex = pickDistinctRandomColor(otherColors);
           const pickerEl = document.getElementById(`editChannelPicker_${idx}`);
           const rgbEl = document.getElementById(`editChannelRgb_${idx}`);
           if (pickerEl) pickerEl.value = hex;
