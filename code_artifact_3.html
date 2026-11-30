@@ -97,6 +97,7 @@
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-lg font-bold tracking-tight text-slate-900">잘넷 매출분석기</h1>
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">VAT별도 기준</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v4.2</span>
               <span id="headerRefDateBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 tabular-nums"></span>
             </div>
             <p id="headerDatasetStatus" class="text-xs text-slate-500 truncate">ERP 납품출고처리현황 엑셀 파일을 업로드해 주세요. (브라우저 자동 저장)</p>
@@ -1005,49 +1006,75 @@
             <button type="button" id="btnResetAliasPresets" class="btn-std btn-secondary !h-8 !px-3 !text-xs">
               <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>기본 프리셋 복원</span>
             </button>
-            <button type="button" data-close-modal="modalSettingsAlias" class="btn-std btn-secondary !h-8 !px-2.5"><i data-lucide="x" class="w-4 h-4"></i></button>
+            <button type="button" data-close-modal="modalSettingsAlias" class="btn-std btn-primary !h-8 !px-3 !text-xs">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i><span>적용 및 닫기</span>
+            </button>
           </div>
         </div>
         <div class="p-6 overflow-y-auto space-y-4 custom-scroll">
-          <!-- 미등록 거래처 자동 감지 -->
-          <div id="unmappedClientsCard" class="hidden bg-amber-50/70 rounded-xl border border-amber-200 p-4 space-y-2.5">
-            <div class="flex items-center justify-between">
-              <h4 class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
-                <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
-                <span>별칭 규칙 미등록 거래처 감지 (클릭 시 통합 규칙 즉시 추가)</span>
-              </h4>
-              <span id="unmappedCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0건</span>
+          <!-- 미등록 거래처 자동 감지 (다중 선택 일괄 등록 + 원클릭 즉시 추가) -->
+          <div id="unmappedClientsCard" class="hidden bg-amber-50/70 rounded-xl border border-amber-200 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
+                  <span>별칭 규칙 미등록 거래처 감지 (배지 클릭 시 즉시 추가 · 체크박스 선택 시 다중 일괄 등록)</span>
+                </h4>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="relative">
+                  <i data-lucide="search" class="w-3 h-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="inputUnmappedSearch" placeholder="미등록 거래처 검색..." class="search-ux-input h-7 pl-7 pr-6 text-xs border border-amber-300 rounded-lg bg-white w-40 focus:outline-none focus:border-amber-500" />
+                  <button type="button" data-target="inputUnmappedSearch" class="search-clear-btn hidden absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                    <i data-lucide="x" class="w-3 h-3"></i>
+                  </button>
+                </div>
+                <span id="unmappedCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0건</span>
+              </div>
             </div>
-            <div id="unmappedClientsWrap" class="flex flex-wrap gap-1.5"></div>
+
+            <div id="unmappedClientsWrap" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto custom-scroll pr-1"></div>
+
+            <!-- 다중 선택 일괄 통합 등록 바 -->
+            <div id="unmappedBatchBar" class="hidden flex flex-wrap items-center gap-2 pt-2.5 border-t border-amber-200/80">
+              <span id="unmappedSelectedCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-200/80 text-amber-950">선택됨: 0개</span>
+              <input type="text" id="inputBatchUnmappedUnified" placeholder="일괄 통합할 거래처명 입력..." class="h-8 px-2.5 text-xs border border-amber-300 rounded-lg bg-white w-44 font-semibold focus:outline-none focus:border-blue-500" />
+              <select id="selectBatchUnmappedChannel" class="h-8 px-2 text-xs border border-amber-300 rounded-lg bg-white font-semibold text-violet-700"></select>
+              <button type="button" id="btnApplyBatchUnmapped" class="btn-std btn-primary !h-8 !px-3 !text-xs">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i><span>선택 일괄 등록</span>
+              </button>
+              <button type="button" id="btnClearBatchUnmapped" class="btn-std btn-secondary !h-8 !px-2.5 !text-xs">선택 해제</button>
+            </div>
           </div>
 
-          <!-- 통합 거래처명 일괄 변경 -->
+          <!-- 통합 거래처명 일괄 변경 바 -->
           <div class="flex flex-wrap items-center gap-2 p-3 bg-indigo-50/60 rounded-xl border border-indigo-200">
             <span class="text-xs font-bold text-indigo-800 flex items-center gap-1">
               <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>통합 거래처명 일괄 변경:
             </span>
             <select id="selectBulkRenameFrom" class="h-9 px-3 text-xs border border-indigo-200 rounded-lg bg-white min-w-[150px] font-semibold"></select>
             <i data-lucide="arrow-right" class="w-4 h-4 text-indigo-400"></i>
-            <input type="text" id="inputBulkRenameTo" placeholder="새 통합 거래처명 입력..." class="h-9 px-3 text-xs border border-indigo-200 rounded-lg bg-white w-44" />
-            <button type="button" id="btnBulkRenameUnified" class="btn-std btn-indigo"><span>일괄 변경 적용</span></button>
+            <input type="text" id="inputBulkRenameTo" placeholder="새 통합 거래처명..." class="h-9 px-3 text-xs border border-indigo-200 rounded-lg bg-white w-44" />
+            <button type="button" id="btnBulkRenameUnified" class="btn-std btn-indigo"><span>일괄 변경</span></button>
           </div>
 
-          <!-- 새 별칭 규칙 추가 (유통채널 선택 포함) -->
+          <!-- 개별 별칭 규칙 추가 폼 -->
           <form id="formAddAlias" class="flex flex-wrap items-center gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
-            <input type="text" id="inputAliasRaw" placeholder="원본 거래처명 (예: 주식회사 카카오*)" required class="h-9 px-3 text-xs border border-slate-300 rounded-lg bg-white flex-1 min-w-[180px]" />
+            <input type="text" id="inputAliasRaw" placeholder="원본 거래처 패턴 (예: 주식회사 카카오*)" required class="h-9 px-3 text-xs border border-slate-300 rounded-lg bg-white flex-1 min-w-[180px]" />
             <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400"></i>
             <input type="text" id="inputAliasUnified" placeholder="통합 거래처명 (예: 카카오)" required class="h-9 px-3 text-xs border border-slate-300 rounded-lg bg-white w-40" />
             <select id="selectAliasChannel" class="h-9 px-2.5 text-xs border border-slate-300 rounded-lg bg-white font-semibold text-violet-700"></select>
             <button type="submit" class="btn-std btn-primary"><i data-lucide="plus" class="w-4 h-4"></i><span>규칙 추가</span></button>
           </form>
 
+          <!-- 등록된 별칭 통합 규칙 테이블 -->
           <div class="overflow-x-auto max-h-[360px] custom-scroll border border-slate-200 rounded-xl">
             <table class="w-full text-xs text-left border-collapse">
               <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
                 <tr>
                   <th class="py-2.5 px-3 font-semibold">원본 거래처 패턴</th>
                   <th class="py-2.5 px-3 font-semibold">통합 거래처명</th>
-                  <th class="py-2.5 px-3 font-semibold w-32">유통채널</th>
+                  <th class="py-2.5 px-3 font-semibold w-28">유통채널</th>
                   <th class="py-2.5 px-3 font-semibold text-right w-28">관리</th>
                 </tr>
               </thead>
@@ -1058,7 +1085,7 @@
       </div>
     </div>
 
-    <!-- ===== 전용 설정 팝업 모달 3: 유통채널 관리 (추가 · 수정 · 삭제) ===== -->
+    <!-- ===== 전용 설정 팝업 모달 3: 유통채널 관리 ===== -->
     <div id="modalSettingsChannel" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
@@ -1069,25 +1096,18 @@
           <button type="button" data-close-modal="modalSettingsChannel" class="btn-std btn-secondary !h-8 !px-2.5"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
         <div class="p-6 space-y-4">
-          <p class="text-xs text-slate-500 leading-relaxed">
-            유통채널 이름을 수정하면 해당 채널이 지정된 모든 거래처 매핑 규칙이 <strong>자동 동기화</strong>됩니다.<br/>
-            채널을 삭제하면 기존에 매핑된 거래처들은 안전하게 <strong>[기타]</strong> 채널로 전환됩니다.
-          </p>
-
           <form id="formAddChannel" class="flex items-center gap-2 p-3 bg-violet-50/60 rounded-xl border border-violet-200">
             <input type="text" id="inputNewChannelName" placeholder="새 유통채널명 입력 (예: 홈쇼핑, B2B직납)..." required class="h-9 px-3 text-xs border border-violet-200 rounded-lg bg-white flex-1" />
-            <button type="submit" class="btn-std btn-primary !bg-violet-600 !border-violet-600 hover:!bg-violet-700">
-              <i data-lucide="plus" class="w-4 h-4"></i><span>채널 추가</span>
-            </button>
+            <button type="submit" class="btn-std btn-primary !bg-violet-600 !border-violet-600 hover:!bg-violet-700"><i data-lucide="plus" class="w-4 h-4"></i><span>채널 추가</span></button>
           </form>
-
-          <div class="border border-slate-200 rounded-xl overflow-hidden">
+          <p class="text-[11px] text-slate-500">※ 채널 이름 수정 시 매핑된 거래처 규칙에 자동 동기화되며, 채널 삭제 시 해당 거래처는 <strong>[기타]</strong> 채널로 안전 전환됩니다.</p>
+          <div class="overflow-x-auto max-h-72 custom-scroll border border-slate-200 rounded-xl">
             <table class="w-full text-xs text-left border-collapse">
-              <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
                 <tr>
                   <th class="py-2.5 px-3 font-semibold">유통채널명</th>
-                  <th class="py-2.5 px-3 font-semibold text-center w-28">매핑 규칙 수</th>
-                  <th class="py-2.5 px-3 font-semibold text-right w-32">관리</th>
+                  <th class="py-2.5 px-3 font-semibold text-center w-28">연결 규칙 수</th>
+                  <th class="py-2.5 px-3 font-semibold text-right w-28">관리</th>
                 </tr>
               </thead>
               <tbody id="channelManageTbody" class="divide-y divide-slate-100"></tbody>
@@ -1103,18 +1123,18 @@
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div class="flex items-center gap-2">
             <i data-lucide="target" class="w-5 h-5 text-emerald-600"></i>
-            <h3 class="text-base font-bold text-slate-900">월별 목표 매출 설정 (단위: 만원, VAT별도)</h3>
+            <h3 class="text-base font-bold text-slate-900">연·월별 목표 매출 설정 (VAT별도 · 만원 단위)</h3>
           </div>
           <button type="button" data-close-modal="modalSettingsGoal" class="btn-std btn-secondary !h-8 !px-2.5"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
         <div class="p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-50/70 p-3 rounded-xl border border-emerald-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 bg-emerald-50/60 rounded-xl border border-emerald-200">
             <div class="flex items-center gap-2">
-              <label class="text-xs font-bold text-emerald-900">설정 연도:</label>
-              <select id="selectGoalYear" class="h-8 px-3 text-xs border border-emerald-300 rounded-lg bg-white font-bold tabular-nums"></select>
+              <span class="text-xs font-bold text-emerald-900">대상 연도:</span>
+              <select id="selectGoalYear" class="h-8 px-3 text-xs font-bold border border-emerald-300 rounded-lg bg-white"></select>
             </div>
             <div class="flex items-center gap-1.5">
-              <input type="number" id="inputBulkGoalManwon" placeholder="일괄 목표(만원)" class="h-8 px-2.5 text-xs border border-emerald-300 rounded-lg bg-white w-32 tabular-nums" />
+              <input type="number" id="inputBulkGoalManwon" placeholder="월 일괄 입력(만원)" class="h-8 px-2.5 text-xs border border-emerald-300 rounded-lg bg-white w-36" />
               <button type="button" id="btnApplyBulkGoal" class="btn-std btn-secondary !h-8 !px-2.5 !text-xs">12개월 일괄 적용</button>
             </div>
           </div>
@@ -1288,6 +1308,9 @@
       editingChannelIdx: null,
       aliasRules: [],
       editingAliasIdx: null,
+      aliasDirty: false,
+      uniqueRawClientsCache: [],
+      selectedUnmappedRaws: new Set(),
       monthlyGoals: {},
       selectedClientUnified: null,
       clientDetailMode: 'SINGLE',
@@ -1791,6 +1814,7 @@
       STATE.allRows = [...STATE.allRows.filter(r => !ymSet.has(r.ym)), ...incoming];
       STATE.latestShipDate = computeLatestShipDate(STATE.allRows);
       STATE.lastUpdatedAt = formatNowTimestamp();
+      rebuildUniqueRawClientsCache();
 
       await saveStateToIndexedDB(STATE.allRows, { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt });
 
@@ -3266,8 +3290,9 @@
       }
 
       try {
-        const savedAl = JSON.parse(localStorage.getItem(STORAGE_KEY_ALIASES));
-        STATE.aliasRules = (Array.isArray(savedAl) ? savedAl : [...DEFAULT_ALIAS_PRESETS]).map(r => ({
+        const savedRules = JSON.parse(localStorage.getItem(STORAGE_KEY_ALIASES));
+        const base = Array.isArray(savedRules) ? savedRules : [...DEFAULT_ALIAS_PRESETS];
+        STATE.aliasRules = base.map(r => ({
           ...r,
           channel: STATE.channels.includes(r.channel) ? r.channel : '기타'
         }));
@@ -3276,7 +3301,8 @@
       }
 
       try {
-        STATE.monthlyGoals = JSON.parse(localStorage.getItem(STORAGE_KEY_GOALS)) || {};
+        const savedGoals = JSON.parse(localStorage.getItem(STORAGE_KEY_GOALS));
+        STATE.monthlyGoals = savedGoals && typeof savedGoals === 'object' ? savedGoals : {};
       } catch {
         STATE.monthlyGoals = {};
       }
@@ -3289,12 +3315,40 @@
       refreshAllViews();
     }
 
-    function saveAliasRules() {
+    function saveAliasRules(deferGlobal = false) {
       localStorage.setItem(STORAGE_KEY_ALIASES, JSON.stringify(STATE.aliasRules));
       renderAliasRulesTable();
       renderUnmappedClientsCard();
-      if (STATE.allRows.length > 0) refreshAllViews();
-      else renderSettingsHubCards();
+      if (deferGlobal) {
+        STATE.aliasDirty = true;
+      } else if (STATE.allRows.length > 0) {
+        refreshAllViews();
+      } else {
+        renderSettingsHubCards();
+      }
+    }
+
+    function rebuildUniqueRawClientsCache() {
+      const counts = new Map();
+      for (const r of STATE.allRows) {
+        const raw = String(r.rawClient || '').trim();
+        if (!raw || raw === '(미지정)') continue;
+        counts.set(raw, (counts.get(raw) || 0) + 1);
+      }
+      STATE.uniqueRawClientsCache = [...counts.entries()]
+        .map(([raw, count]) => ({ raw, count }))
+        .sort((a, b) => b.count - a.count);
+    }
+
+    function closeAliasModalAndSync() {
+      document.getElementById('modalSettingsAlias').classList.add('hidden');
+      STATE.selectedUnmappedRaws.clear();
+      STATE.editingAliasIdx = null;
+      if (STATE.aliasDirty) {
+        STATE.aliasDirty = false;
+        if (STATE.allRows.length > 0) refreshAllViews();
+        else renderSettingsHubCards();
+      }
     }
 
     function saveMonthlyGoalsToStorage() {
@@ -3307,23 +3361,24 @@
       const hubData = document.getElementById('hubCardDataSummary');
       if (hubData) {
         if (!STATE.allRows.length) {
-          hubData.innerHTML = `<p>저장된 매출 데이터: <strong>없음</strong> (엑셀 업로드 또는 JSON 복원 필요)</p>`;
+          hubData.innerHTML = `<p>저장된 매출 데이터: <strong>없음</strong></p><p class="text-slate-500">ERP 납품출고처리현황 엑셀을 업로드하세요.</p>`;
         } else {
-          const yrTxt = STATE.availableYears.map(y => `${y}년(${fmtNum(STATE.allRows.filter(r => r.year === y).length)}건)`).join(' · ');
           hubData.innerHTML = `
             <p>데이터 기준일: <strong class="text-blue-700">${STATE.latestShipDate || '-'}</strong></p>
-            <p>연도별 누적: <strong>${yrTxt}</strong> (총 ${fmtNum(STATE.allRows.length)}건)</p>`;
+            <p>누적 저장 건수: <strong>${fmtNum(STATE.allRows.length)}건</strong> (${STATE.availableYears.join(', ')}년)</p>`;
         }
       }
 
-      // 2. 별칭 매핑 허브 요약
+      // 2. 별칭 매핑 허브 요약 (고유 원본 거래처 캐시 활용으로 즉시 연산)
       const hubAlias = document.getElementById('hubCardAliasSummary');
       if (hubAlias) {
-        const unmappedSet = new Set();
-        STATE.allRows.forEach(r => { if (!resolveClientInfo(r.rawClient).matched) unmappedSet.add(r.rawClient); });
+        let unmappedCount = 0;
+        for (const item of STATE.uniqueRawClientsCache) {
+          if (!resolveClientInfo(item.raw).matched) unmappedCount++;
+        }
         hubAlias.innerHTML = `
           <p>등록된 통합 매핑 규칙: <strong class="text-indigo-700">${STATE.aliasRules.length}개</strong></p>
-          <p>미등록 원본 거래처: <strong class="${unmappedSet.size > 0 ? 'text-amber-700' : 'text-emerald-700'}">${unmappedSet.size}건</strong></p>`;
+          <p>미등록 원본 거래처: <strong class="${unmappedCount > 0 ? 'text-amber-700' : 'text-emerald-700'}">${unmappedCount}건</strong></p>`;
       }
 
       // 3. 유통채널 허브 요약
@@ -3409,41 +3464,118 @@
       document.getElementById('goalModalYearTotalText').textContent = `${yearStr}년 연간 목표 합계: ${fmtWon(sum)}`;
     }
 
+    function updateUnmappedBatchBarUI() {
+      const bar = document.getElementById('unmappedBatchBar');
+      if (!bar) return;
+      const cnt = STATE.selectedUnmappedRaws.size;
+      if (cnt === 0) {
+        bar.classList.add('hidden');
+        return;
+      }
+      bar.classList.remove('hidden');
+      document.getElementById('unmappedSelectedCountBadge').textContent = `선택됨: ${cnt}개`;
+      const chSel = document.getElementById('selectBatchUnmappedChannel');
+      if (chSel && chSel.options.length !== STATE.channels.length) {
+        const prevVal = chSel.value;
+        chSel.innerHTML = STATE.channels.map(ch => `<option value="${escapeHtml(ch)}">${escapeHtml(ch)}</option>`).join('');
+        if (prevVal && STATE.channels.includes(prevVal)) chSel.value = prevVal;
+      }
+    }
+
     function renderUnmappedClientsCard() {
       const card = document.getElementById('unmappedClientsCard');
       if (!card) return;
-      if (!STATE.allRows.length) { card.classList.add('hidden'); return; }
-
-      const rawCounts = new Map();
-      STATE.allRows.forEach(r => {
-        if (!resolveClientInfo(r.rawClient).matched) {
-          rawCounts.set(r.rawClient, (rawCounts.get(r.rawClient) || 0) + 1);
-        }
-      });
+      if (!STATE.uniqueRawClientsCache.length) {
+        STATE.selectedUnmappedRaws.clear();
+        card.classList.add('hidden');
+        return;
+      }
 
       const uniqueUnified = [...new Set(STATE.aliasRules.map(r => r.unified))];
-      const unmapped = [...rawCounts.entries()]
-        .map(([raw, cnt]) => {
-          const matchedUnified = uniqueUnified.find(u => raw.includes(u) || (u.length >= 2 && raw.toLowerCase().includes(u.toLowerCase())));
-          const suggested = matchedUnified || raw.replace(/^\(주\)|^주식회사\s*|\(주\)$|_.*$/g, '').trim() || raw;
+      const allUnmapped = [];
+      for (const item of STATE.uniqueRawClientsCache) {
+        if (!resolveClientInfo(item.raw).matched) {
+          const matchedUnified = uniqueUnified.find(u => item.raw.includes(u) || (u.length >= 2 && item.raw.toLowerCase().includes(u.toLowerCase())));
+          const suggested = matchedUnified || item.raw.replace(/^\(주\)|^주식회사\s*|\(주\)$|_.*$/g, '').trim() || item.raw;
           const suggestedCh = matchedUnified ? resolveUnifiedClientChannel(matchedUnified) : '기타';
-          return { raw, cnt, suggested, suggestedCh, hasSimilar: !!matchedUnified };
-        })
-        .sort((a, b) => (b.hasSimilar - a.hasSimilar) || (b.cnt - a.cnt))
-        .slice(0, 16);
+          allUnmapped.push({ raw: item.raw, cnt: item.count, suggested, suggestedCh, hasSimilar: !!matchedUnified });
+        }
+      }
 
-      if (!unmapped.length) { card.classList.add('hidden'); return; }
+      // 이미 등록 완료된 항목은 선택 집합에서 제거
+      const unmappedRawSet = new Set(allUnmapped.map(x => x.raw));
+      for (const s of [...STATE.selectedUnmappedRaws]) {
+        if (!unmappedRawSet.has(s)) STATE.selectedUnmappedRaws.delete(s);
+      }
+
+      if (!allUnmapped.length) {
+        STATE.selectedUnmappedRaws.clear();
+        card.classList.add('hidden');
+        return;
+      }
+
       card.classList.remove('hidden');
-      document.getElementById('unmappedCountBadge').textContent = `${rawCounts.size}개 미등록`;
-      document.getElementById('unmappedClientsWrap').innerHTML = unmapped.map(it => `
-        <button type="button" data-raw="${escapeHtml(it.raw)}" data-uni="${escapeHtml(it.suggested)}" data-ch="${escapeHtml(it.suggestedCh)}"
-          class="btn-quick-alias inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs bg-white border ${it.hasSimilar ? 'border-amber-400 text-amber-950 font-semibold' : 'border-slate-200 text-slate-700'} hover:bg-amber-100/60 transition-colors">
-          <span>${escapeHtml(it.raw)}</span>
-          <span class="text-slate-400">→</span>
-          <span class="text-blue-700 font-bold">${escapeHtml(it.suggested)}</span>
-          <span class="text-[10px] px-1 rounded bg-slate-100 text-slate-500">${escapeHtml(it.suggestedCh)}</span>
-          <span class="text-[10px] text-slate-400">(${fmtNum(it.cnt)}건)</span>
-        </button>`).join('');
+      document.getElementById('unmappedCountBadge').textContent = `${allUnmapped.length}개 미등록`;
+
+      const kw = (document.getElementById('inputUnmappedSearch')?.value || '').trim().toLowerCase();
+      const filtered = kw ? allUnmapped.filter(it => it.raw.toLowerCase().includes(kw) || it.suggested.toLowerCase().includes(kw)) : allUnmapped;
+      const visibleList = filtered
+        .sort((a, b) => (b.hasSimilar - a.hasSimilar) || (b.cnt - a.cnt))
+        .slice(0, 30);
+
+      document.getElementById('unmappedClientsWrap').innerHTML = !visibleList.length
+        ? `<p class="text-xs text-amber-800/70 py-2">검색어와 일치하는 미등록 거래처가 없습니다.</p>`
+        : visibleList.map(it => {
+            const isChecked = STATE.selectedUnmappedRaws.has(it.raw);
+            return `
+              <div data-raw="${escapeHtml(it.raw)}" class="unmapped-chip-item inline-flex items-center rounded-lg text-xs bg-white border transition-colors ${
+                isChecked ? 'border-blue-500 ring-1 ring-blue-400 bg-blue-50/40' : (it.hasSimilar ? 'border-amber-400 text-amber-950 font-semibold' : 'border-slate-200 text-slate-700')
+              }">
+                <label class="pl-2 pr-1 py-1 flex items-center cursor-pointer" title="체크하여 다중 일괄 등록 대상에 포함">
+                  <input type="checkbox" value="${escapeHtml(it.raw)}" data-suggested="${escapeHtml(it.suggested)}" data-ch="${escapeHtml(it.suggestedCh)}" ${isChecked ? 'checked' : ''} class="unmapped-batch-chk rounded text-blue-600 cursor-pointer" />
+                </label>
+                <button type="button" data-raw="${escapeHtml(it.raw)}" data-uni="${escapeHtml(it.suggested)}" data-ch="${escapeHtml(it.suggestedCh)}"
+                  class="btn-quick-alias inline-flex items-center gap-1.5 pl-1 pr-2.5 py-1 hover:bg-amber-100/60 rounded-r-lg transition-colors" title="클릭 시 즉시 단일 규칙으로 등록">
+                  <span>${escapeHtml(it.raw)}</span>
+                  <span class="text-slate-400">→</span>
+                  <span class="text-blue-700 font-bold">${escapeHtml(it.suggested)}</span>
+                  <span class="text-[10px] px-1 rounded bg-slate-100 text-slate-500">${escapeHtml(it.suggestedCh)}</span>
+                  <span class="text-[10px] text-slate-400">(${fmtNum(it.cnt)}건)</span>
+                </button>
+              </div>`;
+          }).join('');
+
+      updateUnmappedBatchBarUI();
+    }
+
+    function buildAliasRuleRowHtml(rule, idx) {
+      const ch = STATE.channels.includes(rule.channel) ? rule.channel : '기타';
+      if (STATE.editingAliasIdx === idx) {
+        return `
+          <tr class="bg-blue-50/70">
+            <td class="py-2 px-3"><input type="text" id="editAliasRaw_${idx}" value="${escapeHtml(rule.raw)}" class="h-8 px-2.5 text-xs font-mono border border-blue-400 rounded-lg bg-white w-full" /></td>
+            <td class="py-2 px-3"><input type="text" id="editAliasUnified_${idx}" value="${escapeHtml(rule.unified)}" class="h-8 px-2.5 text-xs font-bold text-blue-700 border border-blue-400 rounded-lg bg-white w-full" /></td>
+            <td class="py-2 px-3">
+              <select id="editAliasChannel_${idx}" class="h-8 px-2 text-xs border border-blue-400 rounded-lg bg-white w-full font-semibold">
+                ${STATE.channels.map(c => `<option value="${escapeHtml(c)}" ${c === ch ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              </select>
+            </td>
+            <td class="py-2 px-3 text-right whitespace-nowrap">
+              <button type="button" data-idx="${idx}" class="btn-save-alias text-xs font-bold text-emerald-700 hover:underline mr-2">저장</button>
+              <button type="button" class="btn-cancel-alias text-xs text-slate-500 hover:underline">취소</button>
+            </td>
+          </tr>`;
+      }
+      return `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 font-mono text-slate-700">${escapeHtml(rule.raw)}</td>
+          <td class="py-2 px-3"><button type="button" data-idx="${idx}" class="btn-edit-alias font-bold text-blue-700 hover:underline text-left" title="클릭하여 수정">${escapeHtml(rule.unified)}</button></td>
+          <td class="py-2 px-3">${renderChannelBadgeHtml(ch)}</td>
+          <td class="py-2 px-3 text-right whitespace-nowrap">
+            <button type="button" data-idx="${idx}" class="btn-edit-alias text-xs text-slate-600 hover:text-blue-600 mr-2">수정</button>
+            <button type="button" data-idx="${idx}" class="btn-del-alias text-xs text-rose-600 hover:underline">삭제</button>
+          </td>
+        </tr>`;
     }
 
     function renderAliasRulesTable() {
@@ -3452,41 +3584,20 @@
         chAddSel.innerHTML = STATE.channels.map(ch => `<option value="${escapeHtml(ch)}">${escapeHtml(ch)}</option>`).join('');
       }
 
+      const chBatchSel = document.getElementById('selectBatchUnmappedChannel');
+      if (chBatchSel) {
+        const prevB = chBatchSel.value;
+        chBatchSel.innerHTML = STATE.channels.map(ch => `<option value="${escapeHtml(ch)}">${escapeHtml(ch)}</option>`).join('');
+        if (prevB && STATE.channels.includes(prevB)) chBatchSel.value = prevB;
+      }
+
       const uniqueUnified = [...new Set(STATE.aliasRules.map(r => r.unified))].sort();
       const bulkSel = document.getElementById('selectBulkRenameFrom');
       if (bulkSel) bulkSel.innerHTML = uniqueUnified.map(u => `<option value="${escapeHtml(u)}">${escapeHtml(u)}</option>`).join('');
 
       const tbody = document.getElementById('aliasRulesTbody');
       if (!tbody) return;
-      tbody.innerHTML = STATE.aliasRules.map((rule, idx) => {
-        const ch = STATE.channels.includes(rule.channel) ? rule.channel : '기타';
-        if (STATE.editingAliasIdx === idx) {
-          return `
-            <tr class="bg-blue-50/70">
-              <td class="py-2 px-3"><input type="text" id="editAliasRaw_${idx}" value="${escapeHtml(rule.raw)}" class="h-8 px-2.5 text-xs font-mono border border-blue-400 rounded-lg bg-white w-full" /></td>
-              <td class="py-2 px-3"><input type="text" id="editAliasUnified_${idx}" value="${escapeHtml(rule.unified)}" class="h-8 px-2.5 text-xs font-bold text-blue-700 border border-blue-400 rounded-lg bg-white w-full" /></td>
-              <td class="py-2 px-3">
-                <select id="editAliasChannel_${idx}" class="h-8 px-2 text-xs border border-blue-400 rounded-lg bg-white w-full font-semibold">
-                  ${STATE.channels.map(c => `<option value="${escapeHtml(c)}" ${c === ch ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
-                </select>
-              </td>
-              <td class="py-2 px-3 text-right whitespace-nowrap">
-                <button type="button" data-idx="${idx}" class="btn-save-alias text-xs font-bold text-emerald-700 hover:underline mr-2">저장</button>
-                <button type="button" class="btn-cancel-alias text-xs text-slate-500 hover:underline">취소</button>
-              </td>
-            </tr>`;
-        }
-        return `
-          <tr class="hover:bg-slate-50">
-            <td class="py-2 px-3 font-mono text-slate-700">${escapeHtml(rule.raw)}</td>
-            <td class="py-2 px-3"><button type="button" data-idx="${idx}" class="btn-edit-alias font-bold text-blue-700 hover:underline text-left" title="클릭하여 수정">${escapeHtml(rule.unified)}</button></td>
-            <td class="py-2 px-3">${renderChannelBadgeHtml(ch)}</td>
-            <td class="py-2 px-3 text-right whitespace-nowrap">
-              <button type="button" data-idx="${idx}" class="btn-edit-alias text-xs text-slate-600 hover:text-blue-600 mr-2">수정</button>
-              <button type="button" data-idx="${idx}" class="btn-del-alias text-xs text-rose-600 hover:underline">삭제</button>
-            </td>
-          </tr>`;
-      }).join('');
+      tbody.innerHTML = STATE.aliasRules.map((rule, idx) => buildAliasRuleRowHtml(rule, idx)).join('');
     }
 
     function renderSettingsSummary() {
@@ -3510,7 +3621,7 @@
 
     function exportJsonBackup() {
       const payload = {
-        version: '4.1',
+        version: '4.2',
         exportedAt: new Date().toISOString(),
         meta: { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt },
         allRows: STATE.allRows,
@@ -3559,6 +3670,7 @@
           });
           STATE.latestShipDate = data.meta?.latestShipDate || computeLatestShipDate(STATE.allRows);
           STATE.lastUpdatedAt = data.meta?.lastUpdatedAt || formatNowTimestamp();
+          rebuildUniqueRawClientsCache();
           await saveStateToIndexedDB(STATE.allRows, { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt });
           syncYearsState();
           STATE.selectedGlobalClients = [];
@@ -3588,6 +3700,7 @@
       STATE.selectedClientUnified = null; STATE.clientDetailMode = 'SINGLE'; STATE.clientDetailDismissed = false;
       STATE.selectedClientRawAccount = 'ALL'; STATE.selectedClientGroupFilter = 'ALL';
       STATE.selectedGroup = 'ALL'; STATE.selectedAbcFilter = 'ALL';
+      rebuildUniqueRawClientsCache();
       await saveStateToIndexedDB([], {});
       document.getElementById('clientDetailCard').classList.add('hidden');
       refreshAllViews();
@@ -4570,6 +4683,7 @@
       });
       STATE.latestShipDate = loaded.meta?.latestShipDate || computeLatestShipDate(STATE.allRows);
       STATE.lastUpdatedAt = loaded.meta?.lastUpdatedAt || null;
+      rebuildUniqueRawClientsCache();
       syncYearsState();
       refreshAllViews();
 
@@ -4579,18 +4693,24 @@
       document.getElementById('btnHeaderResetSales').addEventListener('click', resetAllSalesData);
       document.getElementById('inputHeroJson').addEventListener('change', (e) => { importJsonBackup(e.target.files[0]); e.target.value = ''; });
       document.getElementById('inputJsonRestore').addEventListener('change', (e) => { importJsonBackup(e.target.files[0]); e.target.value = ''; document.getElementById('modalSettingsData').classList.add('hidden'); });
+
+      // 메인 탭 네비게이션 및 다중 거래처 필터 해제 배너 바인딩
+      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
       document.getElementById('btnClearGlobalClientBanner').addEventListener('click', () => {
         STATE.selectedGlobalClients = [];
         syncDrilldownWithGlobalClients();
         refreshAllViews();
       });
 
-      document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-
-      // 공용 모달 닫기 버튼 바인딩
+      // 공용 모달 닫기 버튼 바인딩 (별칭 매핑 모달 닫기 시 지연된 차트/집계 일괄 갱신)
       document.querySelectorAll('[data-close-modal]').forEach(btn => {
         btn.addEventListener('click', () => {
-          const m = document.getElementById(btn.dataset.closeModal);
+          const targetId = btn.dataset.closeModal;
+          if (targetId === 'modalSettingsAlias') {
+            closeAliasModalAndSync();
+            return;
+          }
+          const m = document.getElementById(targetId);
           if (m) m.classList.add('hidden');
         });
       });
@@ -4602,6 +4722,9 @@
         lucide.createIcons();
       });
       document.getElementById('btnOpenModalAlias').addEventListener('click', () => {
+        STATE.selectedUnmappedRaws.clear();
+        const uSearch = document.getElementById('inputUnmappedSearch');
+        if (uSearch) uSearch.value = '';
         renderUnmappedClientsCard();
         renderAliasRulesTable();
         document.getElementById('modalSettingsAlias').classList.remove('hidden');
@@ -4919,17 +5042,96 @@
           const chVal = quickAliasBtn.dataset.ch || '기타';
           if (rawVal && !STATE.aliasRules.some(r => String(r.raw || '').trim() === rawVal)) {
             STATE.aliasRules.unshift({
-              id: 'u_' + Date.now(),
+              id: 'u_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
               raw: rawVal,
               unified: uniVal,
               channel: chVal
             });
+            localStorage.setItem(STORAGE_KEY_ALIASES, JSON.stringify(STATE.aliasRules));
+            STATE.aliasDirty = true;
+            STATE.selectedUnmappedRaws.delete(rawVal);
+
+            // 모달 열림 중 전체 재렌더링 대신 클릭된 칩만 즉시 제거하고 규칙 테이블만 갱신
+            const chipEl = quickAliasBtn.closest('.unmapped-chip-item');
+            if (chipEl) chipEl.remove();
+            renderAliasRulesTable();
+            renderUnmappedClientsCard();
+            showToast(`[${rawVal}] → [${uniVal}] 규칙이 즉시 추가되었습니다.`, 'success');
           }
-          STATE.editingAliasIdx = null;
-          saveAliasRules();
-          showToast(`[${rawVal}] → [${uniVal}] 규칙이 추가되었습니다.`, 'success');
           return;
         }
+      });
+
+      // 미등록 거래처 검색 및 다중 선택 일괄 등록 이벤트
+      document.getElementById('inputUnmappedSearch').addEventListener('input', () => {
+        renderUnmappedClientsCard();
+        syncAllSearchClearButtons();
+      });
+
+      document.getElementById('unmappedClientsWrap').addEventListener('change', (e) => {
+        const chk = e.target.closest('.unmapped-batch-chk');
+        if (!chk) return;
+        const raw = chk.value;
+        const wasEmpty = STATE.selectedUnmappedRaws.size === 0;
+        if (chk.checked) {
+          STATE.selectedUnmappedRaws.add(raw);
+          if (wasEmpty) {
+            const uniInp = document.getElementById('inputBatchUnmappedUnified');
+            const chSel = document.getElementById('selectBatchUnmappedChannel');
+            if (uniInp && !uniInp.value.trim()) uniInp.value = chk.dataset.suggested || '';
+            if (chSel && chk.dataset.ch && STATE.channels.includes(chk.dataset.ch)) chSel.value = chk.dataset.ch;
+          }
+        } else {
+          STATE.selectedUnmappedRaws.delete(raw);
+        }
+        const chipEl = chk.closest('.unmapped-chip-item');
+        if (chipEl) {
+          chipEl.classList.toggle('border-blue-500', chk.checked);
+          chipEl.classList.toggle('ring-1', chk.checked);
+          chipEl.classList.toggle('ring-blue-400', chk.checked);
+          chipEl.classList.toggle('bg-blue-50/40', chk.checked);
+        }
+        updateUnmappedBatchBarUI();
+      });
+
+      document.getElementById('btnApplyBatchUnmapped').addEventListener('click', () => {
+        const selected = [...STATE.selectedUnmappedRaws];
+        if (!selected.length) return;
+        const unified = document.getElementById('inputBatchUnmappedUnified').value.trim();
+        if (!unified) {
+          showToast('일괄 통합할 거래처명을 입력해 주세요.', 'error');
+          document.getElementById('inputBatchUnmappedUnified').focus();
+          return;
+        }
+        const channel = document.getElementById('selectBatchUnmappedChannel').value || '기타';
+        const existingSet = new Set(STATE.aliasRules.map(r => String(r.raw || '').trim()));
+        let addedCnt = 0;
+
+        for (let i = selected.length - 1; i >= 0; i--) {
+          const raw = selected[i];
+          if (!existingSet.has(raw)) {
+            STATE.aliasRules.unshift({
+              id: 'u_' + Date.now() + '_' + i,
+              raw,
+              unified,
+              channel
+            });
+            existingSet.add(raw);
+            addedCnt++;
+          }
+        }
+
+        STATE.selectedUnmappedRaws.clear();
+        document.getElementById('inputBatchUnmappedUnified').value = '';
+        STATE.editingAliasIdx = null;
+        saveAliasRules(true);
+        showToast(`${addedCnt}개 미등록 거래처가 [${unified}] (${channel}) 규칙으로 일괄 등록되었습니다.`, 'success');
+      });
+
+      document.getElementById('btnClearBatchUnmapped').addEventListener('click', () => {
+        STATE.selectedUnmappedRaws.clear();
+        document.getElementById('inputBatchUnmappedUnified').value = '';
+        renderUnmappedClientsCard();
       });
 
       document.getElementById('btnTrendModeNet').addEventListener('click', () => {
@@ -5072,11 +5274,20 @@
         renderProductsTab();
       });
 
-      document.body.addEventListener('click', (e) => { const b = e.target.closest('.open-product-modal'); if (b) openProductDetailModal(b.dataset.code); });
-      document.getElementById('btnCloseProductModal').addEventListener('click', () => document.getElementById('productDetailModal').classList.add('hidden'));
-      document.getElementById('btnProductModalPpt').addEventListener('click', () => { document.getElementById('productDetailModal').classList.add('hidden'); openPptReportModal('product', STATE.modalProductCode); });
+      // 개별 제품 상세 모달 열기/닫기/PPT 연동
+      document.body.addEventListener('click', (e) => {
+        const b = e.target.closest('.open-product-modal');
+        if (b) openProductDetailModal(b.dataset.code);
+      });
+      document.getElementById('btnCloseProductModal').addEventListener('click', () => {
+        document.getElementById('productDetailModal').classList.add('hidden');
+      });
+      document.getElementById('btnProductModalPpt').addEventListener('click', () => {
+        document.getElementById('productDetailModal').classList.add('hidden');
+        openPptReportModal('product', STATE.modalProductCode);
+      });
 
-      // 거래처 별칭 규칙 추가/수정/삭제 이벤트
+      // 거래처 별칭 규칙 추가/수정/삭제 이벤트 (모달 열림 중에는 지연 렌더링 적용)
       document.getElementById('formAddAlias').addEventListener('submit', (e) => {
         e.preventDefault();
         const raw = document.getElementById('inputAliasRaw').value.trim();
@@ -5085,7 +5296,9 @@
         if (!raw || !unified) return;
         STATE.aliasRules.unshift({ id: 'u_' + Date.now(), raw, unified, channel });
         document.getElementById('inputAliasRaw').value = ''; document.getElementById('inputAliasUnified').value = '';
-        STATE.editingAliasIdx = null; saveAliasRules();
+        STATE.editingAliasIdx = null;
+        const isModalOpen = !document.getElementById('modalSettingsAlias').classList.contains('hidden');
+        saveAliasRules(isModalOpen);
         showToast('거래처 통합 규칙이 추가되었습니다.', 'success');
       });
 
@@ -5097,13 +5310,15 @@
         STATE.aliasRules.forEach(r => { if (r.unified === fromName) { r.unified = toName; cnt++; } });
         document.getElementById('inputBulkRenameTo').value = '';
         STATE.editingAliasIdx = null;
-        saveAliasRules();
+        const isModalOpen = !document.getElementById('modalSettingsAlias').classList.contains('hidden');
+        saveAliasRules(isModalOpen);
         showToast(`'${fromName}' 규칙 ${cnt}건의 통합 거래처명이 '${toName}'(으)로 일괄 변경되었습니다.`, 'success');
       });
 
       document.getElementById('aliasRulesTbody').addEventListener('click', (e) => {
+        const isModalOpen = !document.getElementById('modalSettingsAlias').classList.contains('hidden');
         const del = e.target.closest('.btn-del-alias');
-        if (del) { STATE.aliasRules.splice(Number(del.dataset.idx), 1); STATE.editingAliasIdx = null; saveAliasRules(); return; }
+        if (del) { STATE.aliasRules.splice(Number(del.dataset.idx), 1); STATE.editingAliasIdx = null; saveAliasRules(isModalOpen); return; }
         const edit = e.target.closest('.btn-edit-alias');
         if (edit) { STATE.editingAliasIdx = Number(edit.dataset.idx); renderAliasRulesTable(); return; }
         const cancel = e.target.closest('.btn-cancel-alias');
@@ -5117,7 +5332,7 @@
           if (newRaw && newUni) {
             STATE.aliasRules[idx] = { ...STATE.aliasRules[idx], raw: newRaw, unified: newUni, channel: newCh };
             STATE.editingAliasIdx = null;
-            saveAliasRules();
+            saveAliasRules(isModalOpen);
           }
         }
       });
@@ -5125,7 +5340,9 @@
       document.getElementById('btnResetAliasPresets').addEventListener('click', async () => {
         const ok = await showConfirmModal('거래처 별칭 규칙을 기본 프리셋으로 초기화할까요?');
         if (!ok) return;
-        STATE.aliasRules = [...DEFAULT_ALIAS_PRESETS]; STATE.editingAliasIdx = null; saveAliasRules();
+        STATE.aliasRules = [...DEFAULT_ALIAS_PRESETS]; STATE.editingAliasIdx = null;
+        const isModalOpen = !document.getElementById('modalSettingsAlias').classList.contains('hidden');
+        saveAliasRules(isModalOpen);
         showToast('거래처 별칭 규칙이 기본 프리셋으로 초기화되었습니다.', 'info');
       });
 
