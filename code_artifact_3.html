@@ -160,8 +160,6 @@
 
         <!-- 우측: 마감 예상매출 + 이월·반출 팝오버 + 금액 라벨 + 전년도 비교 -->
         <div class="flex items-center gap-1.5 shrink-0">
-          <span id="yoyStatusHint" class="text-[11px] text-slate-500 hidden 2xl:inline whitespace-nowrap"></span>
-
           <!-- 마감 예상매출 관리 버튼 & 즉시 ON/OFF 토글 -->
           <div class="inline-flex items-center gap-1">
             <button type="button" id="btnOpenForecastModalTop" class="btn-std btn-secondary !h-8 !px-2.5 !text-xs" title="월말 마감 전 오후 예상매출을 입력하여 보고서에 실시간 합산">
@@ -240,17 +238,6 @@
   <!-- ===== 메인 컨텐츠 컨테이너 ===== -->
   <main class="flex-1 max-w-[1600px] w-full mx-auto px-4 sm:px-6 py-6">
 
-    <!-- 다중 거래처 전역 필터 적용 안내 배너 (탭 이동 시 필터 적용 상태 명확히 표시) -->
-    <div id="activeGlobalClientBanner" class="hidden mb-4 px-4 py-2.5 rounded-xl bg-blue-50 border border-blue-200 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-900">
-      <div class="flex items-center gap-2">
-        <i data-lucide="filter" class="w-4 h-4 text-blue-600 shrink-0"></i>
-        <span id="activeGlobalClientBannerText" class="font-semibold">-</span>
-      </div>
-      <button type="button" id="btnClearGlobalClientBanner" class="btn-std btn-secondary !h-7 !px-2.5 !text-[11px] !border-blue-300 !text-blue-700 hover:!bg-blue-100">
-        <i data-lucide="x" class="w-3.5 h-3.5"></i><span>거래처 필터 해제 (전체 보기)</span>
-      </button>
-    </div>
-
     <!-- 초기 빈 상태 안내 배너 -->
     <section id="emptyStateHero" class="mb-6 bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center transition-colors"
              ondragover="event.preventDefault(); this.classList.add('border-blue-500','bg-blue-50/40');"
@@ -283,7 +270,7 @@
     </section>
 
     <!-- ===== [UI-02] 탭 1: 종합 대시보드 ===== -->
-    <section id="panel-dashboard" class="tab-panel space-y-6">
+    <section id="panel-dashboard" class="tab-panel flex flex-col gap-6">
       <!-- 예상매출 반영 상태 안내 배너 -->
       <div id="dashboardForecastNoticeBanner" class="hidden px-4 py-2.5 rounded-xl bg-sky-50 border border-sky-200 flex flex-wrap items-center justify-between gap-2 text-xs text-sky-950">
         <div class="flex items-center gap-2">
@@ -2201,23 +2188,17 @@
       return rows;
     }
 
-    function applyGlobalClientFilter(rows) {
-      if (!STATE.selectedGlobalClients?.length) return rows;
-      const set = new Set(STATE.selectedGlobalClients);
-      return rows.filter(r => set.has(r._unified || resolveUnifiedClient(r.rawClient)));
-    }
-
     function getFilteredDatasets() {
       const combined = getCombinedSourceRows();
-      const cacheKey = `${STATE.dataRev}|${combined.length}|${STATE.selectedYear}|${STATE.selectedMonths.join(',')}|${STATE.selectedGlobalClients.join(',')}|${STATE.carryoverMode}|${STATE.compareYoy}|${STATE.includeForecast}`;
+      const cacheKey = `${STATE.dataRev}|${combined.length}|${STATE.selectedYear}|${STATE.selectedMonths.join(',')}|${STATE.carryoverMode}|${STATE.compareYoy}|${STATE.includeForecast}`;
       if (FILTER_CACHE.key === cacheKey && FILTER_CACHE.value) return FILTER_CACHE.value;
 
       const yearRows = STATE.selectedYear === 'ALL' ? combined : combined.filter(r => r.year === STATE.selectedYear);
       const monthSet = STATE.selectedMonths.length > 0 ? new Set(STATE.selectedMonths) : null;
       const periodOnly = monthSet ? yearRows.filter(r => monthSet.has(r.mm)) : yearRows;
       const periodCarryOnly = applyCarryoverFilter(periodOnly);
-      const rawPeriodCurr = applyGlobalClientFilter(periodOnly);
-      const curr = applyCarryoverFilter(rawPeriodCurr);
+      const rawPeriodCurr = periodOnly;
+      const curr = periodCarryOnly;
 
       const ymSet = new Set(), mmSet = new Set();
       for (const r of periodOnly) { ymSet.add(r.ym); mmSet.add(r.mm); }
@@ -2230,7 +2211,7 @@
         if (prevAll.length > 0) {
           isYoyActive = true;
           periodPrevCarry = applyCarryoverFilter(prevAll.filter(r => mmSet.has(r.mm)));
-          prev = applyGlobalClientFilter(periodPrevCarry);
+          prev = periodPrevCarry;
         }
       }
       const val = { curr, prev, rawPeriodCurr, periodOnly, periodCarryOnly, periodPrevCarry, activeYms, activeMMList: [...mmSet].sort(), prevYear, isYoyActive };
@@ -2461,15 +2442,6 @@
         statusEl.textContent = `저장 데이터: ${sum}  |  총 ${fmtNum(STATE.allRows.length)}건`;
       }
 
-      const globalBanner = document.getElementById('activeGlobalClientBanner');
-      if (STATE.selectedGlobalClients.length > 0) {
-        const sel = STATE.selectedGlobalClients;
-        globalBanner.classList.remove('hidden');
-        document.getElementById('activeGlobalClientBannerText').textContent = sel.length === 1
-          ? `현재 [${sel[0]}] 거래처 단독 필터링 중입니다. (대시보드·제품 분석에 동일 적용)`
-          : `현재 [${sel.slice(0, 3).join(', ')}${sel.length > 3 ? ` 외 ${sel.length - 3}개사` : ''}] 총 ${sel.length}개 거래처 합산 필터링 중입니다.`;
-      } else globalBanner.classList.add('hidden');
-
       renderPeriodFilterBar();
       renderCarryoverPopover();
       const { isYoyActive } = getFilteredDatasets();
@@ -2548,19 +2520,13 @@
       document.getElementById('btnToggleBarLabels').className = `btn-std ${STATE.showBarLabels ? 'btn-emerald' : 'btn-secondary'} !h-8 !px-2.5 !text-xs`;
       document.getElementById('btnToggleBarLabelsText').textContent = `금액 라벨: ${STATE.showBarLabels ? 'ON' : 'OFF'}`;
 
-      const yBtn = document.getElementById('btnToggleYoy'), yHint = document.getElementById('yoyStatusHint');
+      const yBtn = document.getElementById('btnToggleYoy');
       if (STATE.compareYoy) {
         yBtn.className = 'btn-std btn-indigo !h-8 !px-2.5 !text-xs';
         document.getElementById('btnToggleYoyLabel').textContent = '전년도 비교: ON';
-        if (STATE.selectedYear === 'ALL') yHint.textContent = '※ 특정 연도를 선택하면 전년 동기간과 비교됩니다';
-        else {
-          const pY = String(Number(STATE.selectedYear) - 1);
-          yHint.textContent = STATE.availableYears.includes(pY) ? `${pY}년 [${getFilteredDatasets().activeMMList.map(m => `${Number(m)}월`).join(', ')}] 매칭 중` : `비교 대상(${pY}년) 데이터 없음`;
-        }
       } else {
         yBtn.className = 'btn-std btn-secondary !h-8 !px-2.5 !text-xs';
         document.getElementById('btnToggleYoyLabel').textContent = '전년도 비교: OFF';
-        yHint.textContent = '';
       }
     }
 
@@ -2713,9 +2679,9 @@
 
       const targetYear = STATE.selectedYear !== 'ALL' ? STATE.selectedYear : (activeYms[activeYms.length - 1]?.slice(0, 4) || String(new Date().getFullYear()));
       const targetYearNum = Number(targetYear);
-      const yearRows = applyCarryoverFilter(applyGlobalClientFilter(combined.filter(r => r.year === targetYear)));
+      const yearRows = applyCarryoverFilter(combined.filter(r => r.year === targetYear));
       const prevYearStr = String(targetYearNum - 1);
-      const prevYearRows = isYoyActive ? applyCarryoverFilter(applyGlobalClientFilter(combined.filter(r => r.year === prevYearStr))) : [];
+      const prevYearRows = isYoyActive ? applyCarryoverFilter(combined.filter(r => r.year === prevYearStr)) : [];
 
       const byMonthCurr = new Map(), byMonthPrev = new Map();
       for (const r of yearRows) byMonthCurr.set(r.mm, (byMonthCurr.get(r.mm) || 0) + (r.isReturn ? -Math.abs(r.supplyAmt) : r.supplyAmt));
@@ -2795,8 +2761,8 @@
         const lastYm = activeYms[activeYms.length - 1], idx = allYms.indexOf(lastYm);
         if (idx > 0) {
           const pYm = allYms[idx - 1];
-          const cM = calcMetrics(applyCarryoverFilter(applyGlobalClientFilter(combinedAll.filter(r => r.ym === lastYm))));
-          const pM = calcMetrics(applyCarryoverFilter(applyGlobalClientFilter(combinedAll.filter(r => r.ym === pYm))));
+          const cM = calcMetrics(applyCarryoverFilter(combinedAll.filter(r => r.ym === lastYm)));
+          const pM = calcMetrics(applyCarryoverFilter(combinedAll.filter(r => r.ym === pYm)));
           const f = (c, p, inv = false) => !p ? `전월(${pYm}) 대비 -` : `전월(${pYm}) <span class="font-bold ${(inv ? c <= p : c >= p) ? 'text-emerald-600' : 'text-rose-600'}">${c >= p ? '+' : ''}${(((c-p)/Math.abs(p))*100).toFixed(1)}%</span>`;
           mom = { gross: f(cM.grossSales, pM.grossSales), ret: f(cM.returnAmt, pM.returnAmt, true), net: f(cM.netSales, pM.netSales), qty: f(cM.netQty, pM.netQty) };
         }
@@ -2893,8 +2859,8 @@
           const lastYm = activeYms[activeYms.length - 1], idx = allYms.indexOf(lastYm);
           if (idx > 0) {
             const pYm = allYms[idx - 1];
-            compCurrRows = applyCarryoverFilter(applyGlobalClientFilter(combinedAll.filter(r => r.ym === lastYm)));
-            compPrevRows = applyCarryoverFilter(applyGlobalClientFilter(combinedAll.filter(r => r.ym === pYm)));
+            compCurrRows = applyCarryoverFilter(combinedAll.filter(r => r.ym === lastYm));
+            compPrevRows = applyCarryoverFilter(combinedAll.filter(r => r.ym === pYm));
             compLabel = `전월(${pYm}) 대비 ${lastYm}`;
           }
         }
@@ -4211,7 +4177,6 @@
       document.getElementById('btnLoadSampleData').addEventListener('click', loadDemoSampleData);
 
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
-      document.getElementById('btnClearGlobalClientBanner').addEventListener('click', () => { STATE.selectedGlobalClients = []; syncDrilldownWithGlobalClients(); refreshAllViews(); });
 
       document.querySelectorAll('[data-close-modal]').forEach(btn => {
         btn.addEventListener('click', () => {
@@ -4453,7 +4418,28 @@
       document.getElementById('globalClientCheckboxList').addEventListener('change', (e) => {
         const chk = e.target.closest('.global-client-chk'); if (!chk) return; const val = chk.value;
         STATE.selectedGlobalClients = chk.checked ? (STATE.selectedGlobalClients.includes(val) ? STATE.selectedGlobalClients : [...STATE.selectedGlobalClients, val]) : STATE.selectedGlobalClients.filter(x => x !== val);
-        syncDrilldownWithGlobalClients(); refreshAllViews();
+        syncDrilldownWithGlobalClients();
+        renderClientsTab();
+        refreshIcons(document.getElementById('panel-clients'));
+      });
+      document.getElementById('btnGlobalClientSelectFilteredAll').addEventListener('click', () => {
+        const list = getChannelFilteredClientsList(), kw = (document.getElementById('globalClientSearchInput')?.value || '').trim().toLowerCase();
+        STATE.selectedGlobalClients = (kw ? list.filter(c => c.unified.toLowerCase().includes(kw)) : list).map(c => c.unified);
+        syncDrilldownWithGlobalClients();
+        renderClientsTab();
+        refreshIcons(document.getElementById('panel-clients'));
+      });
+      document.getElementById('btnGlobalClientSelectTop5').addEventListener('click', () => {
+        STATE.selectedGlobalClients = getChannelFilteredClientsList().slice(0, 5).map(c => c.unified);
+        syncDrilldownWithGlobalClients();
+        renderClientsTab();
+        refreshIcons(document.getElementById('panel-clients'));
+      });
+      document.getElementById('btnGlobalClientResetAll').addEventListener('click', () => {
+        STATE.selectedGlobalClients = [];
+        syncDrilldownWithGlobalClients();
+        renderClientsTab();
+        refreshIcons(document.getElementById('panel-clients'));
       });
       document.getElementById('btnGlobalClientSelectFilteredAll').addEventListener('click', () => {
         const list = getChannelFilteredClientsList(), kw = (document.getElementById('globalClientSearchInput')?.value || '').trim().toLowerCase();
