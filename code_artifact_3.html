@@ -83,7 +83,7 @@
     .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col overflow-x-hidden">
 
   <!-- ===== [UI-01] 상단 헤더 & 1줄 기간 필터 바 ===== -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
@@ -277,6 +277,10 @@
           <span>JSON 백업 파일 복원</span>
           <input type="file" id="inputHeroJson" accept=".json" class="hidden" />
         </label>
+        <button type="button" id="btnLoadSampleData" class="btn-std btn-indigo">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>샘플 데이터 체험</span>
+        </button>
       </div>
     </section>
 
@@ -294,8 +298,8 @@
         </div>
       </div>
 
-      <!-- 월별 목표 매출 달성률 & 마감 페이스 하이브리드 카드뷰 -->
-      <div id="dashboardGoalPaceCard" class="hidden bg-white rounded-xl border border-indigo-200 p-4 sm:p-5 shadow-sm"></div>
+      <!-- 1줄 통합 목표 매출 게이지 스트랩 바 -->
+      <div id="dashboardGoalPaceCard" class="hidden bg-white rounded-xl border border-indigo-200 px-4 py-2.5 shadow-sm"></div>
 
       <!-- 5대 핵심 KPI 카드 그리드 -->
       <div id="dashboardKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
@@ -1390,6 +1394,7 @@
           <span class="text-xs font-bold text-slate-700 block">그래프 표시 항목 및 금액·YoY 라벨 (화면 상태 연동)</span>
           <div class="flex flex-wrap gap-3 text-xs">
             <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkPptSeriesCurrNet" checked class="rounded text-blue-600" /><span class="font-semibold text-blue-700">당기 순매출</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkPptSeriesNormQty" class="rounded text-teal-600" /><span class="font-semibold text-teal-700">출고수량(개)</span></label>
             <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkPptSeriesPrevNet" checked class="rounded text-indigo-600" /><span class="font-semibold text-indigo-700">전년 순매출</span></label>
             <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkPptSeriesGross" class="rounded text-sky-600" /><span class="text-slate-700">총출고매출</span></label>
             <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkPptSeriesRet" class="rounded text-rose-600" /><span class="text-slate-700">반품액</span></label>
@@ -1465,6 +1470,9 @@
 
   <!-- 통합 거래처명 자동완성 플로팅 드롭다운 -->
   <div id="unifiedClientAcDropdown" class="hidden fixed z-[80] bg-white rounded-xl border border-slate-300 shadow-2xl max-h-60 overflow-y-auto custom-scroll py-1 text-xs"></div>
+
+  <!-- 목표 게이지 스트랩 호버 상세 툴팁 -->
+  <div id="goalStrapTooltip" class="hidden fixed z-[75] pointer-events-none bg-slate-900/95 text-white rounded-xl border border-slate-700 shadow-2xl p-3.5 text-xs w-72 space-y-1.5 backdrop-blur-xs"></div>
 
   <!-- 공용 토스트 알림 & 확인 모달 -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
@@ -1549,10 +1557,11 @@
       compareYoy: false,
       showBarLabels: true,
       carryoverMode: 'EXCLUDE_ZERO',
+      goalStrapUnit: 'quarter',
       activeTab: 'dashboard',
       trendLineMode: 'net',
       timeGranularity: 'month',
-      seriesVisibility: { currNet: true, prevNet: true, grossSales: false, returnAmt: false },
+      seriesVisibility: { currNet: true, prevNet: true, normQty: false, grossSales: false, returnAmt: false },
       topClientVisibility: { currNet: true, prevNet: true },
       channels: [...DEFAULT_CHANNELS],
       channelColors: { ...DEFAULT_CHANNEL_COLORS },
@@ -1780,7 +1789,7 @@
         if (!currMeta?.data?.length) return;
 
         chart.data.datasets.forEach((ds, idx) => {
-          if (ds.seriesKey === 'grossSales' && chart.isDatasetVisible(idx)) {
+          if ((ds.seriesKey === 'grossSales' || ds.seriesKey === 'normQty') && chart.isDatasetVisible(idx)) {
             const lineMeta = chart.getDatasetMeta(idx);
             if (!lineMeta?.data?.length) return;
             lineMeta.data.forEach((pt, i) => {
@@ -1801,8 +1810,12 @@
         if (!(opt.enabled !== undefined ? opt.enabled : STATE.showBarLabels)) return;
         const scale = opt.scale || 1;
         const isHoriz = chart.options?.indexAxis === 'y';
-        const { ctx } = chart;
+        const { ctx, chartArea } = chart;
         ctx.save();
+
+        let currBarMeta = null;
+        let currBarHasYoy = false;
+
         chart.data.datasets.forEach((ds, dsIdx) => {
           if ((ds.type || chart.config.type) !== 'bar' || !chart.isDatasetVisible(dsIdx)) return;
           const meta = chart.getDatasetMeta(dsIdx);
@@ -1813,6 +1826,11 @@
           else if (String(ds.backgroundColor || '').includes('059669')) color = '#065f46';
 
           const hasYoy = ds.seriesKey === 'currNet' && Array.isArray(ds.yoyPrevData) && ds.yoyPrevData.length > 0;
+          if (ds.seriesKey === 'currNet') {
+            currBarMeta = meta;
+            currBarHasYoy = hasYoy;
+          }
+
           meta.data.forEach((bar, idx) => {
             const val = Number(ds.data[idx]) || 0;
             if (val === 0) return;
@@ -1855,6 +1873,68 @@
             }
           });
         });
+
+        // 출고수량(개) 꺾은선 포인트 위 청록색 알약 배지 상시 표기 (매출 막대 라벨과 겹침 자동 회피)
+        if (!isHoriz && chartArea) {
+          chart.data.datasets.forEach((ds, dsIdx) => {
+            if (ds.seriesKey !== 'normQty' || !chart.isDatasetVisible(dsIdx)) return;
+            const lineMeta = chart.getDatasetMeta(dsIdx);
+            if (!lineMeta?.data?.length) return;
+            const totalPts = lineMeta.data.length;
+            const step = totalPts > 16 ? Math.ceil(totalPts / 15) : 1;
+
+            ctx.font = `700 ${Math.round(9.5 * scale)}px Pretendard, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+
+            lineMeta.data.forEach((pt, idx) => {
+              if (step > 1 && idx % step !== 0 && idx !== totalPts - 1) return;
+              const val = Number(ds.data[idx]) || 0;
+              if (val === 0) return;
+
+              const labelTxt = `${fmtNum(val)}개`;
+              const textW = ctx.measureText(labelTxt).width;
+              const padX = 5 * scale;
+              const pillW = textW + padX * 2;
+              const pillH = 15 * scale;
+              const halfH = pillH / 2;
+
+              let pillY = pt.y - 14 * scale;
+              const currBar = currBarMeta?.data?.[idx];
+              const barLabelTop = currBar ? (currBar.y - (currBarHasYoy ? 27 : 15) * scale) : Infinity;
+              const barLabelBottom = currBar ? (currBar.y - 2 * scale) : -Infinity;
+
+              if (pillY - halfH < chartArea.top + 2 * scale) {
+                pillY = pt.y + 14 * scale;
+              } else if (currBar && pillY + halfH > barLabelTop && pillY - halfH < barLabelBottom) {
+                const belowY = pt.y + 14 * scale;
+                const belowFits = (belowY + halfH <= chartArea.bottom - 2 * scale) &&
+                  (belowY - halfH > barLabelBottom || belowY + halfH < barLabelTop);
+                pillY = belowFits ? belowY : Math.max(chartArea.top + halfH + 2 * scale, barLabelTop - halfH - 3 * scale);
+              }
+
+              const boxX = Math.max(chartArea.left + 1 * scale, Math.min(chartArea.right - pillW - 1 * scale, pt.x - pillW / 2));
+              const boxY = pillY - halfH;
+              const radius = 5 * scale;
+
+              ctx.beginPath();
+              if (typeof ctx.roundRect === 'function') {
+                ctx.roundRect(boxX, boxY, pillW, pillH, radius);
+              } else {
+                ctx.rect(boxX, boxY, pillW, pillH);
+              }
+              ctx.fillStyle = 'rgba(240, 253, 250, 0.95)';
+              ctx.fill();
+              ctx.lineWidth = 1 * scale;
+              ctx.strokeStyle = '#0d9488';
+              ctx.stroke();
+
+              ctx.fillStyle = '#0f766e';
+              ctx.fillText(labelTxt, boxX + pillW / 2, pillY + 0.5 * scale);
+            });
+          });
+        }
+
         ctx.restore();
       }
     };
@@ -2043,17 +2123,27 @@
         ds.push({
           type: 'bar', seriesKey: 'prevNet', label: `전년(${prevYear}) 순매출`, data: ts.prevNet,
           backgroundColor: 'rgba(129,140,248,0.75)', borderRadius: 4, maxBarThickness: barCap,
-          hidden: !vis.prevNet, order: 1, yAxisID: 'y'
+          hidden: !vis.prevNet, order: 2, yAxisID: 'y'
         });
       }
       ds.push({
         type: 'bar', seriesKey: 'currNet', label: '당기 순매출', data: ts.net,
         yoyPrevData: isYoyActive ? ts.prevNet : null, backgroundColor: 'rgba(37,99,235,0.9)',
-        borderRadius: 4, maxBarThickness: barCap, hidden: !vis.currNet, order: 2, yAxisID: 'y'
+        borderRadius: 4, maxBarThickness: barCap, hidden: !vis.currNet, order: 3, yAxisID: 'y'
       });
+      if (Array.isArray(ts.normQty)) {
+        ds.push({
+          type: 'line', seriesKey: 'normQty', label: '출고수량(개)', data: ts.normQty,
+          retQtyData: ts.retQty || [], netQtyData: ts.netQty || [],
+          borderColor: '#0d9488', backgroundColor: '#ffffff',
+          pointBackgroundColor: '#0d9488', pointBorderColor: '#ffffff', pointBorderWidth: 2,
+          borderWidth: 2.5, tension: 0.25, pointRadius: 4.5, pointHoverRadius: 6,
+          hidden: !vis.normQty, order: 0, yAxisID: 'y1'
+        });
+      }
       ds.push(
-        { type: 'line', seriesKey: 'grossSales', label: '총출고매출', data: ts.gross, borderColor: '#0284c7', backgroundColor: '#0284c7', borderWidth: 2, borderDash: [4,3], tension: 0.25, pointRadius: 3.5, hidden: !vis.grossSales, order: 0, yAxisID: 'y' },
-        { type: 'bar', seriesKey: 'returnAmt', label: '반품액', data: ts.ret, backgroundColor: 'rgba(244,63,94,0.75)', borderRadius: 4, maxBarThickness: Math.round(barCap * 0.75), hidden: !vis.returnAmt, order: 3, yAxisID: 'y' }
+        { type: 'line', seriesKey: 'grossSales', label: '총출고매출', data: ts.gross, borderColor: '#0284c7', backgroundColor: '#0284c7', borderWidth: 2, borderDash: [4,3], tension: 0.25, pointRadius: 3.5, hidden: !vis.grossSales, order: 1, yAxisID: 'y' },
+        { type: 'bar', seriesKey: 'returnAmt', label: '반품액', data: ts.ret, backgroundColor: 'rgba(244,63,94,0.75)', borderRadius: 4, maxBarThickness: Math.round(barCap * 0.75), hidden: !vis.returnAmt, order: 4, yAxisID: 'y' }
       );
       return ds;
     }
@@ -2074,6 +2164,7 @@
       const items = [
         ...(isYoyActive ? [{ key: 'prevNet', label: `전년(${prevYear}) 순매출`, dot: 'bg-indigo-400', activeCls: 'bg-indigo-50 text-indigo-800 border-indigo-300 font-bold' }] : []),
         { key: 'currNet', label: '당기 순매출', dot: 'bg-blue-600', activeCls: 'bg-blue-50 text-blue-800 border-blue-300 font-bold' },
+        { key: 'normQty', label: '출고수량(개)', dot: 'bg-teal-600', activeCls: 'bg-teal-50 text-teal-800 border-teal-300 font-bold' },
         { key: 'grossSales', label: '총출고매출', dot: 'bg-sky-600', activeCls: 'bg-sky-50 text-sky-800 border-sky-300 font-semibold' },
         { key: 'returnAmt', label: '반품액', dot: 'bg-rose-500', activeCls: 'bg-rose-50 text-rose-800 border-rose-300 font-semibold' }
       ];
@@ -2454,6 +2545,9 @@
             gross: days.map(d => calcMetrics(currRows.filter(r => r.day === d)).grossSales),
             ret: days.map(d => calcMetrics(currRows.filter(r => r.day === d)).returnAmt),
             net: days.map(d => calcMetrics(currRows.filter(r => r.day === d)).netSales),
+            normQty: days.map(d => calcMetrics(currRows.filter(r => r.day === d)).normQty),
+            retQty: days.map(d => calcMetrics(currRows.filter(r => r.day === d)).returnQty),
+            netQty: days.map(d => calcMetrics(currRows.filter(r => r.day === d)).netQty),
             retRate: days.map(d => Number(calcMetrics(currRows.filter(r => r.day === d)).retAmtRate.toFixed(2))),
             prevNet: isYoyActive ? days.map(d => calcMetrics(prevRows.filter(r => r.mm === targetMm && r.day === d)).netSales) : []
           };
@@ -2466,6 +2560,9 @@
             gross: dates.map(dt => calcMetrics(currRows.filter(r => r.date === dt)).grossSales),
             ret: dates.map(dt => calcMetrics(currRows.filter(r => r.date === dt)).returnAmt),
             net: dates.map(dt => calcMetrics(currRows.filter(r => r.date === dt)).netSales),
+            normQty: dates.map(dt => calcMetrics(currRows.filter(r => r.date === dt)).normQty),
+            retQty: dates.map(dt => calcMetrics(currRows.filter(r => r.date === dt)).returnQty),
+            netQty: dates.map(dt => calcMetrics(currRows.filter(r => r.date === dt)).netQty),
             retRate: dates.map(dt => Number(calcMetrics(currRows.filter(r => r.date === dt)).retAmtRate.toFixed(2))),
             prevNet: isYoyActive ? dates.map(dt => calcMetrics(prevRows.filter(r => r.mm === dt.slice(5,7) && r.day === dt.slice(8,10))).netSales) : []
           };
@@ -2477,6 +2574,9 @@
         gross: yms.map(ym => calcMetrics(currRows.filter(r => r.ym === ym)).grossSales),
         ret: yms.map(ym => calcMetrics(currRows.filter(r => r.ym === ym)).returnAmt),
         net: yms.map(ym => calcMetrics(currRows.filter(r => r.ym === ym)).netSales),
+        normQty: yms.map(ym => calcMetrics(currRows.filter(r => r.ym === ym)).normQty),
+        retQty: yms.map(ym => calcMetrics(currRows.filter(r => r.ym === ym)).returnQty),
+        netQty: yms.map(ym => calcMetrics(currRows.filter(r => r.ym === ym)).netQty),
         retRate: yms.map(ym => Number(calcMetrics(currRows.filter(r => r.ym === ym)).retAmtRate.toFixed(2))),
         prevNet: isYoyActive ? yms.map(ym => calcMetrics(prevRows.filter(r => r.mm === ym.slice(5,7))).netSales) : []
       };
@@ -2782,203 +2882,188 @@
       const targetYear = STATE.selectedYear !== 'ALL'
         ? STATE.selectedYear
         : (activeYms[activeYms.length - 1]?.slice(0, 4) || String(new Date().getFullYear()));
-      const periodLbl = formatActiveYmsLabel(activeYms);
+      const targetYearNum = Number(targetYear);
 
-      // 단일 월 선택 시: 3분할 심층 페이스 카드뷰
-      if (activeYms.length === 1) {
-        const ym = activeYms[0];
-        const yr = Number(ym.slice(0, 4));
-        const mo = Number(ym.slice(5, 7));
-        const goal = Number(STATE.monthlyGoals[ym]) || 0;
-        const m = calcMetrics(curr);
-        const pm = calcMetrics(prev);
+      const yearFilteredRows = applyCarryoverFilter(
+        applyGlobalClientFilter(combined.filter(r => r.year === targetYear))
+      );
+      const prevYearStr = String(targetYearNum - 1);
+      const prevYearFilteredRows = isYoyActive
+        ? applyCarryoverFilter(applyGlobalClientFilter(combined.filter(r => r.year === prevYearStr)))
+        : [];
 
-        if (goal <= 0) {
-          container.innerHTML = `
-            <div class="flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
-                  <i data-lucide="target" class="w-5 h-5"></i>
-                </div>
-                <div>
-                  <h3 class="text-sm font-bold text-slate-900">${yr}년 ${mo}월 목표 매출 달성률 & 마감 페이스</h3>
-                  <p class="text-xs text-slate-500">현재 ${yr}년 ${mo}월 목표 매출이 설정되지 않았습니다. 목표를 입력하면 달성률과 잔여 영업일 페이스를 자동 계산합니다.</p>
-                </div>
-              </div>
-              <button type="button" data-open-goal-year="${yr}" class="btn-quick-edit-goal btn-std btn-indigo !h-8 !px-3 !text-xs">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>${yr}년 ${mo}월 목표 매출 입력</span>
-              </button>
-            </div>`;
-          return;
+      const unitDefs = {
+        year: [{ key: 'Y', label: `${targetYear}년 연간 전체`, shortLabel: '연간 전체', months: ['01','02','03','04','05','06','07','08','09','10','11','12'] }],
+        half: [
+          { key: 'H1', label: '상반기 (1~6월)', shortLabel: '상반기', months: ['01','02','03','04','05','06'] },
+          { key: 'H2', label: '하반기 (7~12월)', shortLabel: '하반기', months: ['07','08','09','10','11','12'] }
+        ],
+        quarter: [
+          { key: 'Q1', label: '1분기 (1~3월)', shortLabel: '1Q', months: ['01','02','03'] },
+          { key: 'Q2', label: '2분기 (4~6월)', shortLabel: '2Q', months: ['04','05','06'] },
+          { key: 'Q3', label: '3분기 (7~9월)', shortLabel: '3Q', months: ['07','08','09'] },
+          { key: 'Q4', label: '4분기 (10~12월)', shortLabel: '4Q', months: ['10','11','12'] }
+        ],
+        month: ['01','02','03','04','05','06','07','08','09','10','11','12'].map(mm => ({
+          key: `M${mm}`, label: `${Number(mm)}월`, shortLabel: `${Number(mm)}월`, months: [mm]
+        }))
+      };
+
+      const activeUnit = unitDefs[STATE.goalStrapUnit] ? STATE.goalStrapUnit : 'quarter';
+      const segments = unitDefs[activeUnit];
+
+      // 선택 기간 또는 해당 연도 목표 달성률 전체 요약 산출
+      const summaryMonths = (STATE.selectedYear !== 'ALL' && STATE.selectedMonths.length > 0)
+        ? STATE.selectedMonths
+        : ['01','02','03','04','05','06','07','08','09','10','11','12'];
+      const configuredSummaryMonths = summaryMonths.filter(mm => (Number(STATE.monthlyGoals[`${targetYear}-${mm}`]) || 0) > 0);
+      const totalGoal = configuredSummaryMonths.reduce((s, mm) => s + (Number(STATE.monthlyGoals[`${targetYear}-${mm}`]) || 0), 0);
+      const totalAct = configuredSummaryMonths.reduce((s, mm) => {
+        return s + calcMetrics(yearFilteredRows.filter(r => r.mm === mm)).netSales;
+      }, 0);
+      const overallPct = totalGoal > 0 ? (totalAct / totalGoal) * 100 : 0;
+
+      const selectedMonthSet = new Set(STATE.selectedMonths);
+      const isYearMatched = STATE.selectedYear === targetYear;
+
+      const unitButtonsHtml = [
+        { id: 'year', label: '연간' },
+        { id: 'half', label: '반기' },
+        { id: 'quarter', label: '분기' },
+        { id: 'month', label: '월별' }
+      ].map(u => {
+        const isAct = activeUnit === u.id;
+        return `<button type="button" data-goal-unit="${u.id}" class="goal-unit-btn px-2 py-0.5 rounded text-[11px] transition-all ${
+          isAct ? 'font-bold bg-indigo-600 text-white shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900'
+        }">${u.label}</button>`;
+      }).join('');
+
+      const segmentsHtml = segments.map(seg => {
+        const goalMonths = seg.months.filter(mm => (Number(STATE.monthlyGoals[`${targetYear}-${mm}`]) || 0) > 0);
+        const segGoal = goalMonths.reduce((s, mm) => s + (Number(STATE.monthlyGoals[`${targetYear}-${mm}`]) || 0), 0);
+        const segAct = goalMonths.reduce((s, mm) => s + calcMetrics(yearFilteredRows.filter(r => r.mm === mm)).netSales, 0);
+        const segPrevAct = isYoyActive
+          ? goalMonths.reduce((s, mm) => s + calcMetrics(prevYearFilteredRows.filter(r => r.mm === mm)).netSales, 0)
+          : 0;
+
+        const isSelectedSeg = isYearMatched && STATE.selectedMonths.length > 0 &&
+          seg.months.length === STATE.selectedMonths.length &&
+          seg.months.every(m => selectedMonthSet.has(m));
+
+        // 잔여 영업일 페이스 정보 계산 (단일 월이거나 해당 월이 포함된 경우)
+        let paceNote = '';
+        if (seg.months.length === 1) {
+          const mo = Number(seg.months[0]);
+          const ym = `${targetYear}-${seg.months[0]}`;
+          const daysInMonth = new Date(targetYearNum, mo, 0).getDate();
+          let refDay = daysInMonth;
+          if (STATE.latestShipDate && STATE.latestShipDate.startsWith(ym)) {
+            refDay = Math.min(daysInMonth, Math.max(1, Number(STATE.latestShipDate.slice(8, 10)) || 1));
+          } else if (STATE.latestShipDate && STATE.latestShipDate < `${ym}-01`) {
+            refDay = 0;
+          }
+          const elapsedBiz = refDay > 0 ? countWeekdaysInRange(targetYearNum, mo, 1, refDay) : 0;
+          const remainBiz = refDay < daysInMonth ? countWeekdaysInRange(targetYearNum, mo, refDay + 1, daysInMonth) : 0;
+          const diff = segAct - segGoal;
+          const neededDaily = (remainBiz > 0 && diff < 0) ? Math.abs(diff) / remainBiz : 0;
+          if (segGoal > 0) {
+            paceNote = diff >= 0
+              ? `경과 ${elapsedBiz}일 · 목표 달성 완료`
+              : (remainBiz > 0 ? `경과 ${elapsedBiz}일 · 잔여 ${remainBiz}영업일 (일평균 ${fmtManWon(neededDaily)}원 필요)` : `경과 ${elapsedBiz}일 · 잔여 영업일 없음`);
+          }
         }
 
-        const rate = (m.netSales / goal) * 100;
-        const diff = m.netSales - goal;
-        const barPct = Math.min(100, Math.max(0, rate));
-        const daysInMonth = new Date(yr, mo, 0).getDate();
+        const partialNote = (goalMonths.length > 0 && goalMonths.length < seg.months.length)
+          ? `${goalMonths.map(m => `${Number(m)}월`).join('·')} 목표기준`
+          : '';
 
-        let refDay = daysInMonth;
-        if (STATE.latestShipDate && STATE.latestShipDate.startsWith(ym)) {
-          refDay = Math.min(daysInMonth, Math.max(1, Number(STATE.latestShipDate.slice(8, 10)) || 1));
-        } else if (STATE.latestShipDate && STATE.latestShipDate < `${ym}-01`) {
-          refDay = 0;
+        const tipPayload = escapeHtml(JSON.stringify({
+          title: `${targetYear}년 ${seg.label}`,
+          partialNote,
+          goal: segGoal,
+          act: segAct,
+          prevAct: segPrevAct,
+          isYoy: isYoyActive,
+          prevYear: prevYearStr,
+          paceNote
+        }));
+
+        if (segGoal <= 0) {
+          return `
+            <button type="button" data-seg-months="${seg.months.join(',')}" data-seg-has-goal="0" data-target-year="${targetYear}" data-tip="${tipPayload}"
+              class="goal-strap-seg group relative flex-1 min-w-[44px] h-10 rounded-lg border border-dashed border-slate-300 bg-slate-50/70 hover:border-indigo-400 hover:bg-indigo-50/30 px-2 flex items-center justify-between gap-1 transition-all overflow-hidden cursor-pointer">
+              <span class="text-[11px] font-bold text-slate-500 truncate">${seg.shortLabel}</span>
+              <span class="text-[10px] text-slate-400 shrink-0">${activeUnit === 'month' ? '-' : '미설정'}</span>
+            </button>`;
         }
 
-        const elapsedBizDays = refDay > 0 ? countWeekdaysInRange(yr, mo, 1, refDay) : 0;
-        const remainBizDays = refDay < daysInMonth ? countWeekdaysInRange(yr, mo, refDay + 1, daysInMonth) : 0;
-        const currDailyAvg = elapsedBizDays > 0 ? m.netSales / elapsedBizDays : 0;
-        const neededDailyAvg = (remainBizDays > 0 && diff < 0) ? Math.abs(diff) / remainBizDays : 0;
+        const rate = (segAct / segGoal) * 100;
+        const fillPct = Math.min(100, Math.max(0, rate));
+        let boxCls = 'border-amber-200 bg-white hover:border-amber-400';
+        let fillCls = 'bg-amber-400/25';
+        let pctCls = 'text-amber-700';
 
-        let statusBadge = '';
-        if (diff >= 0) {
-          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">목표 달성 완료</span>`;
-        } else if (remainBizDays === 0) {
-          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">월 마감 (미달)</span>`;
-        } else if (currDailyAvg >= neededDailyAvg) {
-          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800">달성 유력 페이스</span>`;
-        } else {
-          statusBadge = `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">페이스 상향 필요</span>`;
+        if (rate >= 100) {
+          boxCls = 'border-emerald-300 bg-white hover:border-emerald-500';
+          fillCls = 'bg-emerald-500/20';
+          pctCls = 'text-emerald-700';
+        } else if (rate >= 80) {
+          boxCls = 'border-blue-200 bg-white hover:border-blue-400';
+          fillCls = 'bg-blue-500/20';
+          pctCls = 'text-blue-700';
         }
 
-        container.innerHTML = `
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-            <div class="flex items-center gap-2">
-              <i data-lucide="target" class="w-4 h-4 text-indigo-600"></i>
-              <h3 class="text-sm font-bold text-slate-900">${yr}년 ${mo}월 목표 매출 달성률 & 마감 페이스 진단</h3>
-              ${statusBadge}
+        const activeRing = isSelectedSeg ? 'ring-2 ring-blue-600 border-blue-600' : '';
+
+        return `
+          <button type="button" data-seg-months="${seg.months.join(',')}" data-seg-has-goal="1" data-target-year="${targetYear}" data-tip="${tipPayload}"
+            class="goal-strap-seg relative flex-1 min-w-[46px] h-10 rounded-lg border ${boxCls} ${activeRing} px-2.5 flex items-center justify-between gap-1.5 transition-all overflow-hidden cursor-pointer tabular-nums">
+            <div class="absolute inset-y-0 left-0 ${fillCls} transition-all duration-300 pointer-events-none" style="width:${fillPct}%"></div>
+            <div class="relative z-10 flex items-center gap-1.5 min-w-0">
+              <span class="text-xs font-bold text-slate-800 truncate">${activeUnit === 'year' ? seg.label : seg.shortLabel}</span>
+              ${activeUnit !== 'month' ? `<span class="hidden xl:inline text-[11px] text-slate-500 truncate">${fmtManWon(segAct)}/${fmtManWon(segGoal)}</span>` : ''}
             </div>
-            <button type="button" data-open-goal-year="${yr}" class="btn-quick-edit-goal btn-std btn-secondary !h-8 !px-3 !text-xs">
-              <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>목표 매출 설정</span>
+            <span class="relative z-10 text-xs font-extrabold ${pctCls} shrink-0">${rate.toFixed(activeUnit === 'month' ? 0 : 1)}%</span>
+          </button>`;
+      }).join('');
+
+      const overallSummaryHtml = totalGoal > 0
+        ? `<div class="flex items-center gap-1.5 text-xs tabular-nums shrink-0">
+             <span class="font-extrabold ${overallPct >= 100 ? 'text-emerald-600' : 'text-indigo-700'}">${overallPct.toFixed(1)}%</span>
+             <span class="text-slate-400">·</span>
+             <span class="font-semibold text-slate-700">${fmtManWon(totalAct)} <span class="text-slate-400 font-normal">/ ${fmtManWon(totalGoal)}원</span></span>
+           </div>`
+        : `<span class="text-[11px] text-slate-400 shrink-0">목표 미설정</span>`;
+
+      container.innerHTML = `
+        <div class="flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-3.5">
+          <!-- 좌측: 타이틀 + 단위 전환 알약 탭 + 전체 달성률 요약 -->
+          <div class="flex items-center justify-between lg:justify-start gap-2.5 shrink-0 flex-wrap">
+            <div class="flex items-center gap-1.5">
+              <i data-lucide="target" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+              <span class="text-xs font-bold text-slate-900 whitespace-nowrap">${targetYear}년 목표</span>
+            </div>
+
+            <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">
+              ${unitButtonsHtml}
+            </div>
+
+            ${overallSummaryHtml}
+
+            <button type="button" data-open-goal-year="${targetYear}" class="btn-quick-edit-goal btn-std btn-secondary !h-7 !px-2 !text-[11px] lg:hidden">
+              <i data-lucide="sliders-horizontal" class="w-3 h-3"></i><span>설정</span>
             </button>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 tabular-nums">
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
-              <div>
-                <p class="text-xs font-bold text-slate-500">1. 목표 대비 순매출 (VAT별도)</p>
-                <p class="text-lg font-extrabold text-slate-900 mt-1">${fmtWon(m.netSales)} <span class="text-xs font-medium text-slate-400">/ ${fmtManWon(goal)}원</span></p>
-              </div>
-              <div class="mt-2.5 pt-2 border-t border-slate-200/70 flex justify-between text-xs">
-                <span class="text-slate-500">목표 대비 차액</span>
-                <strong class="${diff >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${diff >= 0 ? '+' : ''}${fmtWon(diff)}</strong>
-              </div>
-            </div>
-
-            <div class="p-4 rounded-xl bg-indigo-50/50 border border-indigo-200 flex flex-col justify-between">
-              <div>
-                <div class="flex items-center justify-between">
-                  <p class="text-xs font-bold text-indigo-800">2. 목표 달성률 게이지</p>
-                  ${isYoyActive ? `<span class="text-[11px] text-slate-600">전년비 ${renderYoyBadgeHtml(m.netSales, pm.netSales, true)}</span>` : ''}
-                </div>
-                <p class="text-2xl font-black ${rate >= 100 ? 'text-emerald-600' : 'text-indigo-700'} mt-1">${rate.toFixed(1)}%</p>
-              </div>
-              <div class="mt-2.5 space-y-1">
-                <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-indigo-100">
-                  <div class="h-full rounded-full transition-all ${rate >= 100 ? 'bg-emerald-500' : (rate >= 80 ? 'bg-indigo-600' : 'bg-amber-500')}" style="width:${barPct}%"></div>
-                </div>
-                <p class="text-[11px] text-slate-500 text-right">${rate >= 100 ? `목표 초과 달성 (+${(rate - 100).toFixed(1)}%p)` : `잔여 목표 ${(100 - rate).toFixed(1)}%`}</p>
-              </div>
-            </div>
-
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col justify-between">
-              <div>
-                <p class="text-xs font-bold text-slate-500">3. 잔여 영업일 마감 페이스</p>
-                <p class="text-lg font-extrabold text-slate-900 mt-1">
-                  ${diff >= 0 ? '목표 달성 완료' : (remainBizDays > 0 ? `일평균 ${fmtManWon(neededDailyAvg)}원 필요` : `잔여 영업일 없음`)}
-                </p>
-              </div>
-              <div class="mt-2.5 pt-2 border-t border-slate-200/70 flex justify-between text-xs text-slate-600">
-                <span>경과 ${elapsedBizDays}일 · 잔여 <strong>${remainBizDays}영업일</strong></span>
-                <span>현재 일평균 <strong>${fmtManWon(currDailyAvg)}원</strong></span>
-              </div>
-            </div>
-          </div>`;
-        return;
-      }
-
-      // 다중 월(2개월 이상·분기·전체) 선택 시: 월별 개별 카드 그리드
-      const totalGoal = activeYms.reduce((s, ym) => s + (Number(STATE.monthlyGoals[ym]) || 0), 0);
-      const totalNetInGoalMonths = activeYms.reduce((s, ym) => {
-        const g = Number(STATE.monthlyGoals[ym]) || 0;
-        if (g <= 0) return s;
-        return s + calcMetrics(curr.filter(r => r.ym === ym)).netSales;
-      }, 0);
-      const overallPctTxt = totalGoal > 0 ? ` · 목표 설정 월 합산 달성률 ${((totalNetInGoalMonths / totalGoal) * 100).toFixed(1)}%` : '';
-
-      container.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">
-          <div>
-            <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-              <i data-lucide="target" class="w-4 h-4 text-indigo-600"></i>
-              <span>월별 목표 매출 달성률 현황 (${periodLbl})</span>
-            </h3>
-            <p class="text-xs text-slate-500">월 카드를 클릭하면 해당 월의 일별 상세 현황으로 바로 전환됩니다${overallPctTxt}</p>
+          <!-- 우측: 1줄 통합 게이지 스트랩 -->
+          <div class="flex-1 min-w-0 flex items-stretch gap-1 overflow-x-auto custom-scroll">
+            ${segmentsHtml}
           </div>
-          <button type="button" data-open-goal-year="${targetYear}" class="btn-quick-edit-goal btn-std btn-secondary !h-8 !px-3 !text-xs">
-            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i><span>목표 매출 설정</span>
+
+          <!-- 데스크톱 우측 목표 설정 버튼 -->
+          <button type="button" data-open-goal-year="${targetYear}" class="btn-quick-edit-goal hidden lg:inline-flex btn-std btn-secondary !h-8 !px-2.5 !text-xs shrink-0" title="연·월별 목표 매출 입력 및 수정">
+            <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-slate-600"></i><span>목표 설정</span>
           </button>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 tabular-nums">
-          ${activeYms.map(ym => {
-            const yr = Number(ym.slice(0, 4));
-            const mo = Number(ym.slice(5, 7));
-            const goal = Number(STATE.monthlyGoals[ym]) || 0;
-            const actNet = calcMetrics(curr.filter(r => r.ym === ym)).netSales;
-
-            if (goal <= 0) {
-              return `
-                <div class="p-3.5 rounded-xl border border-dashed border-slate-300 bg-slate-50/60 flex flex-col justify-between gap-2">
-                  <div class="flex items-center justify-between">
-                    <span class="text-xs font-bold text-slate-700">${yr}년 ${mo}월</span>
-                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600 font-medium">목표 미설정</span>
-                  </div>
-                  <p class="text-sm font-extrabold text-slate-800">실적 ${fmtManWon(actNet)}원</p>
-                  <button type="button" data-open-goal-year="${yr}" class="btn-quick-edit-goal text-left text-[11px] font-bold text-indigo-600 hover:underline">+ 목표 입력하기</button>
-                </div>`;
-            }
-
-            const rate = (actNet / goal) * 100;
-            const diff = actNet - goal;
-            const barPct = Math.min(100, Math.max(0, rate));
-            let cardCls = 'border-slate-200 bg-white hover:border-blue-400';
-            let badgeHtml = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-700">순항중</span>`;
-            let barColor = 'bg-blue-600';
-            let rateColor = 'text-blue-700';
-
-            if (rate >= 100) {
-              cardCls = 'border-emerald-200 bg-emerald-50/30 hover:border-emerald-400';
-              badgeHtml = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">목표달성</span>`;
-              barColor = 'bg-emerald-500';
-              rateColor = 'text-emerald-700';
-            } else if (rate < 80) {
-              cardCls = 'border-amber-200 bg-amber-50/25 hover:border-amber-400';
-              badgeHtml = `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">주의</span>`;
-              barColor = 'bg-amber-500';
-              rateColor = 'text-amber-700';
-            }
-
-            return `
-              <div data-drill-ym="${ym}" class="goal-month-drill-card cursor-pointer p-3.5 rounded-xl border transition-all shadow-2xs flex flex-col justify-between gap-2 ${cardCls}" title="클릭 시 ${yr}년 ${mo}월 일별 상세 보기로 전환">
-                <div class="flex items-center justify-between gap-1">
-                  <span class="text-xs font-bold text-slate-800">${yr}년 ${mo}월</span>
-                  ${badgeHtml}
-                </div>
-                <div>
-                  <div class="flex items-baseline justify-between gap-1">
-                    <span class="text-xl font-black ${rateColor}">${rate.toFixed(1)}%</span>
-                    <span class="text-[11px] text-slate-500">${fmtManWon(actNet)} / ${fmtManWon(goal)}</span>
-                  </div>
-                  <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-1.5">
-                    <div class="h-full rounded-full ${barColor}" style="width:${barPct}%"></div>
-                  </div>
-                </div>
-                <div class="flex justify-between text-[11px] pt-1 border-t border-slate-100 text-slate-600">
-                  <span>목표 대비</span>
-                  <strong class="${diff >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${diff >= 0 ? '+' : ''}${fmtManWon(diff)}원</strong>
-                </div>
-              </div>`;
-          }).join('')}
         </div>`;
     }
 
@@ -3044,7 +3129,7 @@
       destroyChart('monthlyTrend');
       const ts = buildTimeSeries(curr, prev, activeYms, isYoyActive), isRet = STATE.trendLineMode === 'ret';
       document.getElementById('dashTrendTitle').innerHTML = `<i data-lucide="trending-up" class="w-4 h-4 text-blue-600"></i><span>${ts.granularity === 'day' ? `${formatActiveYmsLabel(activeYms)} 일별 순매출 추이` : '선택 기간 월별 순매출 추이'}</span>`;
-      document.getElementById('dashTrendCanvasBox').className = 'h-80 relative flex-1 min-w-0 overflow-hidden transition-all';
+      document.getElementById('dashTrendCanvasBox').className = 'h-80 relative flex-1 min-w-0 overflow-hidden transition-all cursor-zoom-in';
       renderHtmlLegendButtons('dashHtmlLegendBar', prevYear, isYoyActive, isRet);
 
       const side = document.getElementById('dashTrendSideSummary');
@@ -3077,22 +3162,45 @@
         : buildNetFocusedTrendDatasets(ts, prevYear, isYoyActive, STATE.seriesVisibility, 38);
 
       const useDualAxis = isYoyActive && !isRet && (STATE.seriesVisibility.currNet || STATE.seriesVisibility.prevNet);
+      const showDashQtyAxis = !isRet && STATE.seriesVisibility.normQty;
       STATE.charts.monthlyTrend = new Chart(document.getElementById('chartMonthlyTrend'), {
         data: { labels: ts.labels, datasets: ds },
         options: {
           responsive: true, maintainAspectRatio: false,
-          layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 28 : 18) : 6, bottom: useDualAxis ? 26 : 2 } },
+          layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 30 : 20) : 6, bottom: useDualAxis ? 26 : 2 } },
           interaction: { mode: 'index', intersect: false },
           plugins: {
             yoyDualAxisLabels: { enabled: useDualAxis, currYear: STATE.selectedYear, prevYear, granularity: ts.granularity },
             barValueLabel: { enabled: STATE.showBarLabels },
             legend: { display: false },
-            tooltip: { callbacks: { label: (c) => c.dataset.yAxisID === 'y1' ? `${c.dataset.label}: ${c.parsed.y}%` : `${c.dataset.label}: ${fmtWon(c.parsed.y)}` } }
+            tooltip: {
+              callbacks: {
+                label: (c) => {
+                  if (c.dataset.seriesKey === 'normQty') {
+                    const rQ = Number(c.dataset.retQtyData?.[c.dataIndex]) || 0;
+                    const nQ = Number(c.dataset.netQtyData?.[c.dataIndex]) || 0;
+                    return `출고수량(정상): ${fmtNum(c.parsed.y)}개 (반품 ${fmtNum(rQ)}개 · 순판매 ${fmtNum(nQ)}개)`;
+                  }
+                  return c.dataset.yAxisID === 'y1' ? `${c.dataset.label}: ${c.parsed.y}%` : `${c.dataset.label}: ${fmtWon(c.parsed.y)}`;
+                }
+              }
+            }
           },
           scales: {
             x: { ticks: { display: !useDualAxis, font: { size: 11 } } },
-            y: { beginAtZero: true, grace: '16%', ticks: { font: { size: 11 }, callback: fmtManWon } },
-            y1: { display: isRet, position: 'right', beginAtZero: true, grace: '16%', grid: { drawOnChartArea: false }, ticks: { font: { size: 11 }, callback: (v) => `${v}%` } }
+            y: { beginAtZero: true, grace: '18%', ticks: { font: { size: 11 }, callback: fmtManWon } },
+            y1: {
+              display: isRet || showDashQtyAxis,
+              position: 'right',
+              beginAtZero: true,
+              grace: '18%',
+              grid: { drawOnChartArea: false },
+              ticks: {
+                font: { size: 11, weight: showDashQtyAxis ? '600' : '400' },
+                color: showDashQtyAxis ? '#0f766e' : '#64748b',
+                callback: (v) => isRet ? `${v}%` : `${fmtNum(v)}개`
+              }
+            }
           }
         }
       });
@@ -3516,21 +3624,41 @@
         </div>
       `;
       const useCdDualAxis = isYoyActive && (STATE.seriesVisibility.currNet || STATE.seriesVisibility.prevNet);
+      const showCdQtyAxis = STATE.seriesVisibility.normQty;
       STATE.charts.clientDetailTrend = new Chart(document.getElementById('chartClientDetailTrend'), {
         data: { labels: ts.labels, datasets: buildNetFocusedTrendDatasets(ts, prevYear, isYoyActive, STATE.seriesVisibility, 36) },
         options: {
           responsive: true, maintainAspectRatio: false,
-          layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 28 : 18) : 6, bottom: useCdDualAxis ? 26 : 2 } },
+          layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 30 : 20) : 6, bottom: useCdDualAxis ? 26 : 2 } },
           interaction: { mode: 'index', intersect: false },
           plugins: {
             yoyDualAxisLabels: { enabled: useCdDualAxis, currYear: STATE.selectedYear, prevYear, granularity: ts.granularity },
             barValueLabel: { enabled: STATE.showBarLabels },
             legend: { display: false },
-            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmtWon(c.parsed.y)}` } }
+            tooltip: {
+              callbacks: {
+                label: (c) => {
+                  if (c.dataset.seriesKey === 'normQty') {
+                    const rQ = Number(c.dataset.retQtyData?.[c.dataIndex]) || 0;
+                    const nQ = Number(c.dataset.netQtyData?.[c.dataIndex]) || 0;
+                    return `출고수량(정상): ${fmtNum(c.parsed.y)}개 (반품 ${fmtNum(rQ)}개 · 순판매 ${fmtNum(nQ)}개)`;
+                  }
+                  return `${c.dataset.label}: ${fmtWon(c.parsed.y)}`;
+                }
+              }
+            }
           },
           scales: {
             x: { ticks: { display: !useCdDualAxis, font: { size: 11 } } },
-            y: { beginAtZero: true, grace: '16%', ticks: { font: { size: 11 }, callback: fmtManWon } }
+            y: { beginAtZero: true, grace: '18%', ticks: { font: { size: 11 }, callback: fmtManWon } },
+            y1: {
+              display: showCdQtyAxis,
+              position: 'right',
+              beginAtZero: true,
+              grace: '18%',
+              grid: { drawOnChartArea: false },
+              ticks: { font: { size: 11, weight: '600' }, color: '#0f766e', callback: (v) => `${fmtNum(v)}개` }
+            }
           }
         }
       });
@@ -3788,21 +3916,41 @@
         document.getElementById('gdTrendTitle').textContent = gTs.granularity === 'day' ? `${STATE.selectedGroup} - ${formatActiveYmsLabel(activeYms)} 일별 순매출 추이` : `${STATE.selectedGroup} - 월별 순매출 추이`;
         renderHtmlLegendButtons('gdHtmlLegendBar', prevYear, isYoyActive, false);
         const useGdDualAxis = isYoyActive && (STATE.seriesVisibility.currNet || STATE.seriesVisibility.prevNet);
+        const showGdQtyAxis = STATE.seriesVisibility.normQty;
         STATE.charts.groupTrend = new Chart(document.getElementById('chartGroupTrend'), {
           data: { labels: gTs.labels, datasets: buildNetFocusedTrendDatasets(gTs, prevYear, isYoyActive, STATE.seriesVisibility, 36) },
           options: {
             responsive: true, maintainAspectRatio: false,
-            layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 28 : 18) : 6, bottom: useGdDualAxis ? 26 : 2 } },
+            layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 30 : 20) : 6, bottom: useGdDualAxis ? 26 : 2 } },
             interaction: { mode: 'index', intersect: false },
             plugins: {
               yoyDualAxisLabels: { enabled: useGdDualAxis, currYear: STATE.selectedYear, prevYear, granularity: gTs.granularity },
               barValueLabel: { enabled: STATE.showBarLabels },
               legend: { display: false },
-              tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmtWon(c.parsed.y)}` } }
+              tooltip: {
+                callbacks: {
+                  label: (c) => {
+                    if (c.dataset.seriesKey === 'normQty') {
+                      const rQ = Number(c.dataset.retQtyData?.[c.dataIndex]) || 0;
+                      const nQ = Number(c.dataset.netQtyData?.[c.dataIndex]) || 0;
+                      return `출고수량(정상): ${fmtNum(c.parsed.y)}개 (반품 ${fmtNum(rQ)}개 · 순판매 ${fmtNum(nQ)}개)`;
+                    }
+                    return `${c.dataset.label}: ${fmtWon(c.parsed.y)}`;
+                  }
+                }
+              }
             },
             scales: {
               x: { ticks: { display: !useGdDualAxis, font: { size: 11 } } },
-              y: { beginAtZero: true, grace: '16%', ticks: { font: { size: 11 }, callback: fmtManWon } }
+              y: { beginAtZero: true, grace: '18%', ticks: { font: { size: 11 }, callback: fmtManWon } },
+              y1: {
+                display: showGdQtyAxis,
+                position: 'right',
+                beginAtZero: true,
+                grace: '18%',
+                grid: { drawOnChartArea: false },
+                ticks: { font: { size: 11, weight: '600' }, color: '#0f766e', callback: (v) => `${fmtNum(v)}개` }
+              }
             }
           }
         });
@@ -3899,21 +4047,41 @@
       document.getElementById('pmChartTitle').textContent = pTs.granularity === 'day' ? `${formatActiveYmsLabel(activeYms)} 일별 순매출 추이` : '선택 기간 월별 순매출 추이';
       renderHtmlLegendButtons('pmHtmlLegendBar', prevYear, isYoyActive, false);
       const usePmDualAxis = isYoyActive && (STATE.seriesVisibility.currNet || STATE.seriesVisibility.prevNet);
+      const showPmQtyAxis = STATE.seriesVisibility.normQty;
       STATE.charts.productModalTrend = new Chart(document.getElementById('chartProductModalTrend'), {
         data: { labels: pTs.labels, datasets: buildNetFocusedTrendDatasets(pTs, prevYear, isYoyActive, STATE.seriesVisibility, 36) },
         options: {
           responsive: true, maintainAspectRatio: false,
-          layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 28 : 18) : 6, bottom: usePmDualAxis ? 26 : 2 } },
+          layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 30 : 20) : 6, bottom: usePmDualAxis ? 26 : 2 } },
           interaction: { mode: 'index', intersect: false },
           plugins: {
             yoyDualAxisLabels: { enabled: usePmDualAxis, currYear: STATE.selectedYear, prevYear, granularity: pTs.granularity },
             barValueLabel: { enabled: STATE.showBarLabels },
             legend: { display: false },
-            tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${fmtWon(c.parsed.y)}` } }
+            tooltip: {
+              callbacks: {
+                label: (c) => {
+                  if (c.dataset.seriesKey === 'normQty') {
+                    const rQ = Number(c.dataset.retQtyData?.[c.dataIndex]) || 0;
+                    const nQ = Number(c.dataset.netQtyData?.[c.dataIndex]) || 0;
+                    return `출고수량(정상): ${fmtNum(c.parsed.y)}개 (반품 ${fmtNum(rQ)}개 · 순판매 ${fmtNum(nQ)}개)`;
+                  }
+                  return `${c.dataset.label}: ${fmtWon(c.parsed.y)}`;
+                }
+              }
+            }
           },
           scales: {
             x: { ticks: { display: !usePmDualAxis, font: { size: 11 } } },
-            y: { beginAtZero: true, grace: '16%', ticks: { font: { size: 11 }, callback: fmtManWon } }
+            y: { beginAtZero: true, grace: '18%', ticks: { font: { size: 11 }, callback: fmtManWon } },
+            y1: {
+              display: showPmQtyAxis,
+              position: 'right',
+              beginAtZero: true,
+              grace: '18%',
+              grid: { drawOnChartArea: false },
+              ticks: { font: { size: 11, weight: '600' }, color: '#0f766e', callback: (v) => `${fmtNum(v)}개` }
+            }
           }
         }
       });
@@ -3992,22 +4160,45 @@
         : buildNetFocusedTrendDatasets(ts, prevYear, isYoyActive, STATE.seriesVisibility, 48);
 
       const useDualAxis = isYoyActive && !isRet && (STATE.seriesVisibility.currNet || STATE.seriesVisibility.prevNet);
+      const showExpQtyAxis = !isRet && STATE.seriesVisibility.normQty;
       STATE.charts.expandedChart = new Chart(document.getElementById('canvasExpandedChart'), {
         data: { labels: ts.labels, datasets: ds },
         options: {
           responsive: true, maintainAspectRatio: false,
-          layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 32 : 20) : 8, bottom: useDualAxis ? 28 : 4 } },
+          layout: { padding: { top: STATE.showBarLabels ? (isYoyActive ? 34 : 22) : 8, bottom: useDualAxis ? 28 : 4 } },
           interaction: { mode: 'index', intersect: false },
           plugins: {
             yoyDualAxisLabels: { enabled: useDualAxis, currYear: STATE.selectedYear, prevYear, granularity: ts.granularity },
             barValueLabel: { enabled: STATE.showBarLabels },
             legend: { display: false },
-            tooltip: { callbacks: { label: (c) => c.dataset.yAxisID === 'y1' ? `${c.dataset.label}: ${c.parsed.y}%` : `${c.dataset.label}: ${fmtWon(c.parsed.y)}` } }
+            tooltip: {
+              callbacks: {
+                label: (c) => {
+                  if (c.dataset.seriesKey === 'normQty') {
+                    const rQ = Number(c.dataset.retQtyData?.[c.dataIndex]) || 0;
+                    const nQ = Number(c.dataset.netQtyData?.[c.dataIndex]) || 0;
+                    return `출고수량(정상): ${fmtNum(c.parsed.y)}개 (반품 ${fmtNum(rQ)}개 · 순판매 ${fmtNum(nQ)}개)`;
+                  }
+                  return c.dataset.yAxisID === 'y1' ? `${c.dataset.label}: ${c.parsed.y}%` : `${c.dataset.label}: ${fmtWon(c.parsed.y)}`;
+                }
+              }
+            }
           },
           scales: {
             x: { ticks: { display: !useDualAxis, font: { size: 12 } } },
-            y: { beginAtZero: true, grace: '16%', ticks: { font: { size: 12 }, callback: fmtManWon } },
-            y1: { display: isRet, position: 'right', beginAtZero: true, grace: '16%', grid: { drawOnChartArea: false }, ticks: { font: { size: 12 }, callback: (v) => `${v}%` } }
+            y: { beginAtZero: true, grace: '18%', ticks: { font: { size: 12 }, callback: fmtManWon } },
+            y1: {
+              display: isRet || showExpQtyAxis,
+              position: 'right',
+              beginAtZero: true,
+              grace: '18%',
+              grid: { drawOnChartArea: false },
+              ticks: {
+                font: { size: 12, weight: showExpQtyAxis ? '600' : '400' },
+                color: showExpQtyAxis ? '#0f766e' : '#64748b',
+                callback: (v) => isRet ? `${v}%` : `${fmtNum(v)}개`
+              }
+            }
           }
         }
       });
@@ -4708,6 +4899,7 @@
       document.getElementById('pptActivePeriodText').textContent = formatActiveYmsLabel(activeYms);
       document.getElementById('pptYoyNote').textContent = isYoyActive ? `전년(${prevYear}) 동기간 비교 포함` : '';
       document.getElementById('chkPptSeriesCurrNet').checked = STATE.seriesVisibility.currNet;
+      document.getElementById('chkPptSeriesNormQty').checked = STATE.seriesVisibility.normQty;
       document.getElementById('chkPptSeriesPrevNet').checked = isYoyActive && STATE.seriesVisibility.prevNet;
       document.getElementById('chkPptSeriesPrevNet').disabled = !isYoyActive;
       document.getElementById('chkPptSeriesGross').checked = STATE.seriesVisibility.grossSales;
@@ -4799,7 +4991,13 @@
         const scope = document.getElementById('pptScopeType').value;
         const target = document.getElementById('pptScopeTargetSelect').value;
         const rawVal = document.getElementById('pptScopeRawAccountSelect').value || 'ALL';
-        const vis = { currNet: document.getElementById('chkPptSeriesCurrNet').checked, prevNet: document.getElementById('chkPptSeriesPrevNet').checked, grossSales: document.getElementById('chkPptSeriesGross').checked, returnAmt: document.getElementById('chkPptSeriesRet').checked };
+        const vis = {
+          currNet: document.getElementById('chkPptSeriesCurrNet').checked,
+          normQty: document.getElementById('chkPptSeriesNormQty').checked,
+          prevNet: document.getElementById('chkPptSeriesPrevNet').checked,
+          grossSales: document.getElementById('chkPptSeriesGross').checked,
+          returnAmt: document.getElementById('chkPptSeriesRet').checked
+        };
         const showLbl = document.getElementById('chkPptShowBarLabels').checked;
 
         let sC = curr, sP = prev, title = '잘넷 종합 매출 실적 보고서 (VAT별도)';
@@ -4920,14 +5118,15 @@
             widthIn: 9.2, heightIn: 4.15,
             configBuilder: (S) => {
               const ds = [];
-              if (isYoyActive && vis.prevNet && ts.prevNet.length) ds.push({ type: 'bar', seriesKey: 'prevNet', label: `전년(${prevYear}) 순매출`, data: ts.prevNet, backgroundColor: 'rgba(129,140,248,0.75)', borderRadius: 4*S, maxBarThickness: 36*S });
-              if (vis.currNet) ds.push({ type: 'bar', seriesKey: 'currNet', label: '당기 순매출(VAT별도)', data: ts.net, yoyPrevData: isYoyActive ? ts.prevNet : null, backgroundColor: 'rgba(37,99,235,0.9)', borderRadius: 4*S, maxBarThickness: 36*S });
-              if (vis.grossSales) ds.push({ type: 'line', seriesKey: 'grossSales', label: '총출고매출(VAT별도)', data: ts.gross, borderColor: '#0284c7', borderWidth: 2.5*S, borderDash: [5*S,4*S], pointRadius: 3.5*S });
-              if (vis.returnAmt) ds.push({ type: 'bar', seriesKey: 'returnAmt', label: '반품액(VAT별도)', data: ts.ret, backgroundColor: 'rgba(244,63,94,0.78)', borderRadius: 4*S, maxBarThickness: 28*S });
+              if (isYoyActive && vis.prevNet && ts.prevNet.length) ds.push({ type: 'bar', seriesKey: 'prevNet', label: `전년(${prevYear}) 순매출`, data: ts.prevNet, backgroundColor: 'rgba(129,140,248,0.75)', borderRadius: 4*S, maxBarThickness: 36*S, order: 2, yAxisID: 'y' });
+              if (vis.currNet) ds.push({ type: 'bar', seriesKey: 'currNet', label: '당기 순매출(VAT별도)', data: ts.net, yoyPrevData: isYoyActive ? ts.prevNet : null, backgroundColor: 'rgba(37,99,235,0.9)', borderRadius: 4*S, maxBarThickness: 36*S, order: 3, yAxisID: 'y' });
+              if (vis.normQty && Array.isArray(ts.normQty)) ds.push({ type: 'line', seriesKey: 'normQty', label: '출고수량(개)', data: ts.normQty, borderColor: '#0d9488', backgroundColor: '#ffffff', pointBackgroundColor: '#0d9488', pointBorderColor: '#ffffff', pointBorderWidth: 2*S, borderWidth: 2.5*S, tension: 0.25, pointRadius: 4.5*S, order: 0, yAxisID: 'y1' });
+              if (vis.grossSales) ds.push({ type: 'line', seriesKey: 'grossSales', label: '총출고매출(VAT별도)', data: ts.gross, borderColor: '#0284c7', borderWidth: 2.5*S, borderDash: [5*S,4*S], pointRadius: 3.5*S, order: 1, yAxisID: 'y' });
+              if (vis.returnAmt) ds.push({ type: 'bar', seriesKey: 'returnAmt', label: '반품액(VAT별도)', data: ts.ret, backgroundColor: 'rgba(244,63,94,0.78)', borderRadius: 4*S, maxBarThickness: 28*S, order: 4, yAxisID: 'y' });
               return {
                 data: { labels: ts.labels, datasets: ds },
                 options: {
-                  layout: { padding: { top: (showLbl ? (isYoyActive ? 32 : 20) : 8)*S, bottom: (usePptDualAxis ? 22 : 6)*S, right: 14*S, left: 8*S } },
+                  layout: { padding: { top: (showLbl ? (isYoyActive ? 34 : 22) : 8)*S, bottom: (usePptDualAxis ? 22 : 6)*S, right: 14*S, left: 8*S } },
                   plugins: {
                     yoyDualAxisLabels: { enabled: usePptDualAxis, currYear: STATE.selectedYear, prevYear, granularity: ts.granularity, scale: S },
                     barValueLabel: { enabled: showLbl, scale: S },
@@ -4936,7 +5135,8 @@
                   },
                   scales: {
                     x: { ticks: { display: !usePptDualAxis, font: { size: 10.5*S } } },
-                    y: { beginAtZero: true, grace: '18%', ticks: { font: { size: 10.5*S }, callback: fmtManWon } }
+                    y: { beginAtZero: true, grace: '18%', ticks: { font: { size: 10.5*S }, callback: fmtManWon } },
+                    y1: { display: !!vis.normQty, position: 'right', beginAtZero: true, grace: '18%', grid: { drawOnChartArea: false }, ticks: { font: { size: 10*S, weight: '600' }, color: '#0f766e', callback: (v) => `${fmtNum(v)}개` } }
                   }
                 }
               };
@@ -5715,7 +5915,7 @@
       document.getElementById('btnHeaderResetSales').addEventListener('click', resetAllSalesData);
       document.getElementById('inputHeroJson').addEventListener('change', (e) => { importJsonBackup(e.target.files[0]); e.target.value = ''; });
       document.getElementById('inputJsonRestore').addEventListener('change', (e) => { importJsonBackup(e.target.files[0]); e.target.value = ''; document.getElementById('modalSettingsData').classList.add('hidden'); });
-
+      document.getElementById('btnLoadSampleData').addEventListener('click', loadDemoSampleData);
       // 메인 탭 네비게이션 및 다중 거래처 필터 해제 배너 바인딩
       document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
       document.getElementById('btnClearGlobalClientBanner').addEventListener('click', () => {
@@ -5830,6 +6030,108 @@
         }
       });
 
+      // 1줄 목표 매출 게이지 스트랩: 단위 전환 탭, 설정 버튼, 구간 클릭 드릴다운 및 호버 툴팁
+      const goalCardEl = document.getElementById('dashboardGoalPaceCard');
+      const goalTipEl = document.getElementById('goalStrapTooltip');
+
+      goalCardEl.addEventListener('click', (e) => {
+        const unitBtn = e.target.closest('.goal-unit-btn');
+        if (unitBtn) {
+          STATE.goalStrapUnit = unitBtn.dataset.goalUnit;
+          renderDashboard();
+          lucide.createIcons();
+          return;
+        }
+        const editGoalBtn = e.target.closest('.btn-quick-edit-goal');
+        if (editGoalBtn) {
+          e.stopPropagation();
+          openMonthlyGoalModal(editGoalBtn.dataset.openGoalYear || null);
+          return;
+        }
+        const segBtn = e.target.closest('.goal-strap-seg');
+        if (segBtn) {
+          goalTipEl.classList.add('hidden');
+          const tYear = segBtn.dataset.targetYear;
+          const hasGoal = segBtn.dataset.segHasGoal === '1';
+          if (!hasGoal) {
+            openMonthlyGoalModal(tYear);
+            return;
+          }
+          const months = (segBtn.dataset.segMonths || '').split(',').filter(Boolean);
+          if (months.length === 12) {
+            STATE.selectedYear = tYear;
+            STATE.selectedMonths = [];
+            STATE.lastClickedMonth = null;
+          } else {
+            const isSame = STATE.selectedYear === tYear &&
+              STATE.selectedMonths.length === months.length &&
+              months.every(m => STATE.selectedMonths.includes(m));
+            STATE.selectedYear = tYear;
+            STATE.selectedMonths = isSame ? [] : months;
+            STATE.lastClickedMonth = isSame ? null : months[months.length - 1];
+          }
+          document.getElementById('quickPeriodSelect').value = '';
+          refreshAllViews();
+        }
+      });
+
+      function positionGoalStrapTooltip(e) {
+        if (!goalTipEl || goalTipEl.classList.contains('hidden')) return;
+        const pad = 14;
+        const rect = goalTipEl.getBoundingClientRect();
+        let left = e.clientX + pad;
+        let top = e.clientY + pad;
+        if (left + rect.width > window.innerWidth - 10) left = e.clientX - rect.width - pad;
+        if (top + rect.height > window.innerHeight - 10) top = e.clientY - rect.height - pad;
+        goalTipEl.style.left = `${Math.max(8, left)}px`;
+        goalTipEl.style.top = `${Math.max(8, top)}px`;
+      }
+
+      goalCardEl.addEventListener('mouseover', (e) => {
+        const segBtn = e.target.closest('.goal-strap-seg');
+        if (!segBtn || !goalTipEl) return;
+        try {
+          const d = JSON.parse(segBtn.dataset.tip || '{}');
+          if (!d.goal || d.goal <= 0) {
+            goalTipEl.innerHTML = `
+              <div class="font-bold text-slate-100">${escapeHtml(d.title || '')}</div>
+              <p class="text-[11px] text-slate-300">목표 매출이 아직 설정되지 않았습니다. 클릭 시 목표 입력창이 열립니다.</p>`;
+          } else {
+            const rate = (d.act / d.goal) * 100;
+            const diff = d.act - d.goal;
+            const yoyLine = d.isYoy
+              ? `<div class="flex justify-between text-[11px]"><span class="text-slate-400">전년(${escapeHtml(d.prevYear)}) 실적</span><span class="font-semibold text-indigo-300">${fmtWon(d.prevAct)}</span></div>`
+              : '';
+            const paceLine = d.paceNote
+              ? `<div class="pt-1.5 border-t border-slate-700 text-[11px] text-amber-300 font-medium">${escapeHtml(d.paceNote)}</div>`
+              : '';
+            goalTipEl.innerHTML = `
+              <div class="flex items-center justify-between gap-2 pb-1 border-b border-slate-700">
+                <span class="font-bold text-white">${escapeHtml(d.title)}</span>
+                <span class="font-extrabold ${rate >= 100 ? 'text-emerald-400' : 'text-sky-400'}">${rate.toFixed(1)}%</span>
+              </div>
+              ${d.partialNote ? `<div class="text-[10px] text-amber-300">※ ${escapeHtml(d.partialNote)} 합산</div>` : ''}
+              <div class="space-y-1 tabular-nums text-[11px]">
+                <div class="flex justify-between"><span class="text-slate-400">목표 매출</span><span class="font-semibold text-slate-200">${fmtWon(d.goal)}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">순매출 실적</span><span class="font-bold text-white">${fmtWon(d.act)}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">목표 대비 차액</span><span class="font-bold ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${diff >= 0 ? '+' : ''}${fmtWon(diff)}</span></div>
+                ${yoyLine}
+              </div>
+              ${paceLine}`;
+          }
+          goalTipEl.classList.remove('hidden');
+          positionGoalStrapTooltip(e);
+        } catch {}
+      });
+
+      goalCardEl.addEventListener('mousemove', positionGoalStrapTooltip);
+      goalCardEl.addEventListener('mouseout', (e) => {
+        const segBtn = e.target.closest('.goal-strap-seg');
+        if (segBtn && (!e.relatedTarget || !segBtn.contains(e.relatedTarget))) {
+          goalTipEl.classList.add('hidden');
+        }
+      });
+
       document.getElementById('btnAutoAssignChannelColors').addEventListener('click', () => {
         assignDistinctColorsToAllChannels();
         const nextHex = pickDistinctRandomColor(STATE.channels.map(c => getChannelColor(c)));
@@ -5939,26 +6241,6 @@
           if (STATE.editingForecastId === delBtn.dataset.fcId) STATE.editingForecastId = null;
           saveForecastItemsToStorage();
           showToast('예상매출 항목이 삭제되었습니다.', 'info');
-        }
-      });
-
-      // 대시보드 목표 카드뷰 내 [목표 매출 설정] 버튼 및 월별 카드 클릭 드릴다운 연동
-      document.getElementById('dashboardGoalPaceCard').addEventListener('click', (e) => {
-        const editGoalBtn = e.target.closest('.btn-quick-edit-goal');
-        if (editGoalBtn) {
-          e.stopPropagation();
-          openMonthlyGoalModal(editGoalBtn.dataset.openGoalYear || null);
-          return;
-        }
-        const drillCard = e.target.closest('.goal-month-drill-card');
-        if (drillCard && drillCard.dataset.drillYm) {
-          const ym = drillCard.dataset.drillYm;
-          STATE.selectedYear = ym.slice(0, 4);
-          STATE.selectedMonths = [ym.slice(5, 7)];
-          STATE.lastClickedMonth = ym.slice(5, 7);
-          document.getElementById('quickPeriodSelect').value = '';
-          refreshAllViews();
-          showToast(`${ym.slice(0, 4)}년 ${Number(ym.slice(5, 7))}월 상세 현황으로 전환되었습니다.`, 'info');
         }
       });
 
@@ -6123,6 +6405,7 @@
           STATE.selectedMonths = STATE.selectedMonths.includes(mm) ? STATE.selectedMonths.filter(x => x !== mm) : [...STATE.selectedMonths, mm].sort();
           STATE.lastClickedMonth = mm;
         }
+        if (STATE.selectedMonths.length === 1) STATE.goalStrapUnit = 'month';
         document.getElementById('quickPeriodSelect').value = ''; refreshAllViews();
       });
 
@@ -6131,7 +6414,11 @@
         const yRows = STATE.selectedYear === 'ALL' ? STATE.allRows : STATE.allRows.filter(r => r.year === STATE.selectedYear);
         const vMM = [...new Set(yRows.map(r => r.mm))].sort();
         const map = { ALL: [], LAST3: vMM.slice(-3), H1: vMM.filter(m => +m <= 6), H2: vMM.filter(m => +m >= 7), Q1: vMM.filter(m => +m <= 3), Q2: vMM.filter(m => +m >= 4 && +m <= 6), Q3: vMM.filter(m => +m >= 7 && +m <= 9), Q4: vMM.filter(m => +m >= 10) };
-        STATE.selectedMonths = map[v] || []; refreshAllViews();
+        STATE.selectedMonths = map[v] || [];
+        if (['Q1','Q2','Q3','Q4'].includes(v)) STATE.goalStrapUnit = 'quarter';
+        else if (['H1','H2'].includes(v)) STATE.goalStrapUnit = 'half';
+        else if (v === 'ALL') STATE.goalStrapUnit = 'year';
+        refreshAllViews();
       });
 
       // 이월·반출 팝오버
@@ -6249,6 +6536,10 @@
 
       // 반품 사유 팝업 이벤트
       document.getElementById('btnOpenCdReturnSummaryPopup').addEventListener('click', () => openClientReturnReasonModal(null, 'ALL'));
+      document.getElementById('btnCrmExportExcel').addEventListener('click', exportCrmModalExcel);
+      document.getElementById('btnCloseCrmModal').addEventListener('click', () => {
+        document.getElementById('clientReturnReasonModal').classList.add('hidden');
+      });
       document.getElementById('cdReturnTbody').addEventListener('click', (e) => {
         if (e.target.closest('.open-product-modal')) return;
         const rowOrBtn = e.target.closest('.btn-open-prod-ret-reason, .cd-return-row');
@@ -6713,6 +7004,66 @@
       document.getElementById('btnExportProductsExcel').addEventListener('click', exportProductsOnlyExcel);
       document.getElementById('btnProductModalExcel').addEventListener('click', exportProductDetailExcel);
     });
+
+    async function loadDemoSampleData() {
+      const sampleClients = [
+        { raw: '쿠팡(주)', group: '생활가전', code: 'JN-101', name: '잘넷 초음파 가습기 프로', price: 68000 },
+        { raw: '네이버(주)', group: '주방가전', code: 'JN-204', name: '잘넷 올스텐 에어프라이어 6L', price: 119000 },
+        { raw: '주식회사 카카오*', group: '계절가전', code: 'JN-309', name: '잘넷 카본 온열매트 더블', price: 145000 },
+        { raw: '삼성카드주식회사', group: '이미용기기', code: 'JN-412', name: '잘넷 BLDC 항공모터 드라이어', price: 89000 },
+        { raw: '주식회사 폴가든리빙', group: '생활가전', code: 'JN-115', name: '잘넷 무선 핸디 스팀다리미', price: 49000 },
+        { raw: '십일번가주식회사', group: '주방가전', code: 'JN-218', name: '잘넷 진공 블렌더 믹서기', price: 95000 }
+      ];
+      const rows = [];
+      let seq = 1;
+      for (const yr of ['2025', '2026']) {
+        const maxMo = yr === '2025' ? 12 : 11;
+        for (let m = 1; m <= maxMo; m++) {
+          const mm = String(m).padStart(2, '0');
+          const ym = `${yr}-${mm}`;
+          sampleClients.forEach((sc, idx) => {
+            const mult = yr === '2026' ? 1.18 : 1.0;
+            const qty = Math.round((45 + ((m * 7 + idx * 11) % 55)) * mult);
+            const day = String(Math.min(28, 3 + idx * 4 + (m % 5))).padStart(2, '0');
+            const supplyAmt = qty * sc.price;
+            rows.push({
+              date: `${ym}-${day}`, ym, year: yr, mm, day,
+              group: sc.group, outNo: `${yr}${mm}${String(seq++).padStart(4, '0')}`,
+              rawClient: sc.raw, code: sc.code, name: sc.name,
+              deliveryType: '정상', isReturn: false, qty, unitPrice: sc.price,
+              supplyAmt, vatAmt: Math.round(supplyAmt * 1.1), note: '', carryType: 'NORMAL'
+            });
+            if ((m + idx) % 3 === 0) {
+              const rQty = Math.max(1, Math.round(qty * (idx === 0 ? 0.13 : 0.04)));
+              const rAmt = rQty * sc.price;
+              rows.push({
+                date: `${ym}-${day}`, ym, year: yr, mm, day,
+                group: sc.group, outNo: `${yr}${mm}${String(seq++).padStart(4, '0')}`,
+                rawClient: sc.raw, code: sc.code, name: sc.name,
+                deliveryType: '반품', isReturn: true, qty: -rQty, unitPrice: sc.price,
+                supplyAmt: -rAmt, vatAmt: -Math.round(rAmt * 1.1),
+                note: idx === 0 ? '단순변심 반품입고' : '박스파손 교환반품', carryType: 'NORMAL'
+              });
+            }
+          });
+        }
+      }
+      for (let m = 1; m <= 12; m++) {
+        const mm = String(m).padStart(2, '0');
+        STATE.monthlyGoals[`2026-${mm}`] = (14500 + (m >= 10 ? 3500 : m * 300)) * 10000;
+      }
+      localStorage.setItem(STORAGE_KEY_GOALS, JSON.stringify(STATE.monthlyGoals));
+
+      STATE.allRows = rows;
+      STATE.latestShipDate = computeLatestShipDate(rows);
+      STATE.lastUpdatedAt = formatNowTimestamp();
+      STATE.compareYoy = true;
+      rebuildUniqueRawClientsCache();
+      await saveStateToIndexedDB(STATE.allRows, { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt });
+      syncYearsState('2026');
+      refreshAllViews();
+      showToast('샘플 ERP 데이터(2025~2026년)와 2026년 월별 목표 매출이 로드되었습니다.', 'success');
+    }
   </script>
 </body>
 </html>
