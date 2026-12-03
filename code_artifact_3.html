@@ -95,7 +95,7 @@
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-lg font-bold tracking-tight text-slate-900">잘넷 매출분석기</h1>
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">VAT별도 기준</span>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v4.4</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v4.5</span>
               <span id="headerRefDateBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 tabular-nums"></span>
             </div>
             <p id="headerDatasetStatus" class="text-xs text-slate-500 truncate">ERP 납품출고처리현황 엑셀 파일을 업로드해 주세요. (브라우저 자동 저장)</p>
@@ -284,7 +284,7 @@
       </div>
 
       <!-- 1줄 통합 목표 매출 게이지 스트랩 바 -->
-      <div id="dashboardGoalPaceCard" class="hidden bg-white rounded-xl border border-indigo-200 px-4 py-2.5 shadow-sm"></div>
+      <div id="dashboardGoalPaceCard" class="hidden bg-white rounded-xl border border-indigo-200 px-4 py-2 shadow-sm"></div>
 
       <!-- 5대 핵심 KPI 카드 그리드 -->
       <div id="dashboardKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
@@ -1618,6 +1618,7 @@
     ];
 
     const CHART_COLORS = ['#2563eb','#4f46e5','#059669','#d97706','#dc2626','#7c3aed','#0891b2','#db2777','#65a30d','#475569'];
+    const GROUP_DISTINCT_COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#0891b2', '#db2777', '#65a30d', '#dc2626', '#4f46e5', '#475569'];
 
     /* ===== [SEC-02] 전역 상태(STATE), 지연 로더, 사전 캐시 & IndexedDB 저장소 ===== */
     const STATE = {
@@ -1984,6 +1985,15 @@
     }
 
     const getChannelColor = (ch) => STATE.channelColors[ch] || DEFAULT_CHANNEL_COLORS[ch] || '#64748b';
+    function getProductGroupColor(groupName) {
+      if (groupName === '마감예상') return '#0284c7';
+      const names = getTargetGroupNames();
+      const idx = names.indexOf(groupName);
+      if (idx >= 0) return GROUP_DISTINCT_COLORS[idx % GROUP_DISTINCT_COLORS.length];
+      let hash = 0;
+      for (let i = 0; i < String(groupName || '').length; i++) hash = (hash * 31 + groupName.charCodeAt(i)) >>> 0;
+      return GROUP_DISTINCT_COLORS[hash % GROUP_DISTINCT_COLORS.length];
+    }
     function renderChannelBadgeHtml(ch, fixedWidth = true) {
       const hex = getChannelColor(ch), { r, g, b } = hexToRgb(hex);
       const sizeCls = fixedWidth ? 'w-[78px] justify-center px-1.5' : 'px-2';
@@ -2996,7 +3006,7 @@
         ? `<div class="flex items-center gap-1.5 text-xs tabular-nums shrink-0"><span class="font-extrabold ${overallPct >= 100 ? 'text-emerald-600' : 'text-indigo-700'}">${overallPct.toFixed(1)}%</span><span class="text-slate-400">·</span><span class="font-semibold text-slate-700">${fmtManWon(totalAct)} <span class="text-slate-400 font-normal">/ ${fmtManWon(totalGoal)}원</span></span></div>`
         : `<span class="text-[11px] text-slate-400 shrink-0">목표 미설정</span>`;
 
-      /* 품목그룹별 요약 미니 스트립 (그룹별 목표가 1개라도 설정된 연도일 때 표시) */
+      /* 품목그룹별 1줄 게이지 스트랩 바 (그룹별 목표가 1개라도 설정된 연도일 때 표시) */
       let groupMiniStripHtml = '';
       if (hasAnyGroupGoalForYear(targetYear)) {
         const cards = targetGrpNames.map(g => {
@@ -3005,12 +3015,24 @@
           const gmMap = byGroupMonthCurr.get(g) || new Map();
           const gAct = gCfgMonths.reduce((s, mm) => s + (gmMap.get(mm) || 0), 0);
           const gRate = gGoal > 0 ? (gAct / gGoal) * 100 : 0;
+          const fillPct = gGoal > 0 ? Math.min(100, Math.max(0, gRate)) : 0;
           const isSelG = activeGoalGrp === g;
-          const rateColor = gRate >= 100 ? 'text-emerald-600' : (gRate >= 80 ? 'text-blue-700' : 'text-amber-600');
-          return `<button type="button" data-goal-grp="${escapeHtml(g)}" class="goal-grp-btn text-left px-2.5 py-1.5 rounded-lg border transition-all tabular-nums ${isSelG ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500' : 'border-slate-200 bg-slate-50/60 hover:bg-slate-100/80'}"><div class="flex items-center justify-between gap-1 text-[11px]"><span class="font-bold text-slate-800 truncate">${escapeHtml(g)}</span><span class="font-extrabold ${rateColor} shrink-0">${gGoal > 0 ? `${gRate.toFixed(1)}%` : '-'}</span></div><div class="text-[10px] text-slate-500 mt-0.5 truncate">${fmtManWon(gAct)} / ${gGoal > 0 ? `${fmtManWon(gGoal)}원` : '미설정'}</div></button>`;
+          const hex = getProductGroupColor(g);
+          const { r, g: gr, b } = hexToRgb(hex);
+
+          if (gGoal <= 0) {
+            return `<button type="button" data-goal-grp="${escapeHtml(g)}" title="${escapeHtml(g)}: 목표 미설정" class="goal-grp-btn h-8 rounded-lg border border-dashed border-slate-300 bg-slate-50/70 hover:border-slate-400 px-2.5 flex items-center justify-between gap-1.5 transition-all cursor-pointer tabular-nums"><span class="flex items-center gap-1.5 min-w-0"><span class="w-2 h-2 rounded-full shrink-0" style="background-color:${hex};"></span><span class="text-[11px] font-bold text-slate-600 truncate">${escapeHtml(g)}</span></span><span class="text-[11px] text-slate-400 shrink-0">-</span></button>`;
+          }
+
+          const btnStyle = isSelG
+            ? `border-color:${hex}; box-shadow:0 0 0 1.5px ${hex}; background-color:rgba(${r},${gr},${b},0.06);`
+            : `border-color:rgba(${r},${gr},${b},0.35); background-color:#ffffff;`;
+          const fillStyle = `width:${fillPct}%; background-color:rgba(${r},${gr},${b},${isSelG ? 0.22 : 0.14});`;
+
+          return `<button type="button" data-goal-grp="${escapeHtml(g)}" title="${escapeHtml(g)}: ${fmtWon(gAct)} / ${fmtWon(gGoal)} (${gRate.toFixed(1)}%)" style="${btnStyle}" class="goal-grp-btn relative h-8 rounded-lg border px-2.5 flex items-center justify-between gap-1.5 transition-all overflow-hidden cursor-pointer tabular-nums hover:brightness-[0.98]"><div class="absolute inset-y-0 left-0 pointer-events-none transition-all duration-300" style="${fillStyle}"></div><div class="relative z-10 flex items-center gap-1.5 min-w-0"><span class="w-2 h-2 rounded-full shrink-0" style="background-color:${hex};"></span><span class="text-[11px] font-bold text-slate-800 truncate">${escapeHtml(g)}</span><span class="hidden xl:inline text-[11px] text-slate-500 truncate">${fmtManWon(gAct)}/${fmtManWon(gGoal)}</span></div><span class="relative z-10 text-xs font-extrabold shrink-0" style="color:${hex};">${gRate.toFixed(1)}%</span></button>`;
         }).join('');
         const gridColsCls = targetGrpNames.length <= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-5';
-        groupMiniStripHtml = `<div class="pt-2 border-t border-slate-100 grid grid-cols-2 ${gridColsCls} gap-1.5">${cards}</div>`;
+        groupMiniStripHtml = `<div class="pt-1.5 border-t border-slate-100 grid grid-cols-2 ${gridColsCls} gap-1.5">${cards}</div>`;
       }
 
       if (activeUnit === 'month') {
@@ -3134,7 +3156,7 @@
       const grps = groupsAll.filter(g => g.netSales > 0);
       upsertChart('groupShare', 'chartGroupShare', {
         type: 'doughnut',
-        data: { labels: grps.map(g => g.group), datasets: [{ data: grps.map(g => g.netSales), backgroundColor: grps.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]), borderWidth: 2, borderColor: '#fff' }] },
+        data: { labels: grps.map(g => g.group), datasets: [{ data: grps.map(g => g.netSales), backgroundColor: grps.map(g => getProductGroupColor(g.group)), borderWidth: 2, borderColor: '#fff' }] },
         options: {
           responsive: true, maintainAspectRatio: false, cutout: '56%',
           onClick: (_, el) => { if (el.length && grps[el[0].index]) { STATE.selectedGroup = grps[el[0].index].group; STATE.productRenderLimit = TABLE_PAGE_SIZE; switchTab('products'); } },
@@ -4194,7 +4216,7 @@
     }
 
     function exportJsonBackup() {
-      const payload = { version: '4.4', exportedAt: new Date().toISOString(), meta: { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt }, allRows: STATE.allRows, aliasRules: STATE.aliasRules, channels: STATE.channels, channelColors: STATE.channelColors, targetGroupConfigs: STATE.targetGroupConfigs, monthlyGoals: STATE.monthlyGoals, forecastItems: STATE.forecastItems };
+      const payload = { version: '4.5', exportedAt: new Date().toISOString(), meta: { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt }, allRows: STATE.allRows, aliasRules: STATE.aliasRules, channels: STATE.channels, channelColors: STATE.channelColors, targetGroupConfigs: STATE.targetGroupConfigs, monthlyGoals: STATE.monthlyGoals, forecastItems: STATE.forecastItems };
       const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' })), a = document.createElement('a');
       a.href = url; a.download = `잘넷_매출분석기_백업_${new Date().toISOString().slice(0,10)}.json`;
       document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
@@ -4769,7 +4791,7 @@
               const sD = pptx.addSlide();
               sD.addText(`${title} - 품목그룹별 & 유통채널별 매출 비중`, { x: 0.4, y: 0.28, w: 9.2, h: 0.38, fontSize: 15, bold: true });
               if (grps.length) {
-                const dImg1 = await renderHiDpiChartImage({ widthIn: 4.4, heightIn: 2.35, configBuilder: (S) => ({ type: 'doughnut', data: { labels: grps.map(g => `${g.group} (${g.sharePct.toFixed(1)}%)`), datasets: [{ data: grps.map(g => g.netSales), backgroundColor: grps.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]), borderWidth: 2*S, borderColor: '#fff' }] }, options: { cutout: '52%', plugins: { title: { display: true, text: '품목그룹별 비중', font: { size: 12*S, weight: 'bold' } }, legend: { position: 'right', labels: { font: { size: 9.5*S }, boxWidth: 10*S } } } } }) });
+                const dImg1 = await renderHiDpiChartImage({ widthIn: 4.4, heightIn: 2.35, configBuilder: (S) => ({ type: 'doughnut', data: { labels: grps.map(g => `${g.group} (${g.sharePct.toFixed(1)}%)`), datasets: [{ data: grps.map(g => g.netSales), backgroundColor: grps.map(g => getProductGroupColor(g.group)), borderWidth: 2*S, borderColor: '#fff' }] }, options: { cutout: '52%', plugins: { title: { display: true, text: '품목그룹별 비중', font: { size: 12*S, weight: 'bold' } }, legend: { position: 'right', labels: { font: { size: 9.5*S }, boxWidth: 10*S } } } } }) });
                 sD.addImage({ data: dImg1, x: 0.4, y: 0.82, w: 4.4, h: 2.35 });
                 const gH = [{ text: '품목그룹', options: { bold: true, fill: '1E293B', color: 'FFFFFF' } }, { text: '순매출(VAT별도)', options: { bold: true, fill: '1E293B', color: 'FFFFFF', align: 'right' } }, { text: '비중', options: { bold: true, fill: '1E293B', color: 'FFFFFF', align: 'right' } }, { text: '반품률', options: { bold: true, fill: '1E293B', color: 'FFFFFF', align: 'right' } }];
                 const gR = grps.slice(0, 6).map(g => [truncateLabel(g.group, 12), { text: fmtNum(g.netSales), options: { align: 'right', bold: true } }, { text: `${g.sharePct.toFixed(1)}%`, options: { align: 'right' } }, { text: `${g.retAmtRate.toFixed(1)}%`, options: { align: 'right' } }]);
