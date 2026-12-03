@@ -1220,29 +1220,93 @@
 
     <!-- ===== 전용 설정 팝업 모달 4: 월별 목표 매출 설정 ===== -->
     <div id="modalSettingsGoal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div class="flex items-center gap-2">
             <i data-lucide="target" class="w-5 h-5 text-emerald-600"></i>
-            <h3 class="text-base font-bold text-slate-900">연·월별 목표 매출 설정 (VAT별도 · 만원 단위)</h3>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">품목그룹별 · 월별 목표 매출 설정 (VAT별도 · 만원 단위)</h3>
+              <p id="goalModalSubtitle" class="text-[11px] text-slate-500">베이커리(로앤오일 포함) · 월드크래프트 · 벤타/보네이도/UVH(기타 품목 통합) · 보이러 그룹별 월 목표 관리</p>
+            </div>
           </div>
-          <button type="button" data-close-modal="modalSettingsGoal" class="btn-std btn-secondary !h-8 !px-2.5"><i data-lucide="x" class="w-4 h-4"></i></button>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnToggleGoalGroupEditor" class="btn-std btn-secondary !h-8 !px-3 !text-xs !border-indigo-300 !text-indigo-700 hover:!bg-indigo-50">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i><span>품목그룹 편집</span>
+            </button>
+            <button type="button" data-close-modal="modalSettingsGoal" class="btn-std btn-secondary !h-8 !px-2.5"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
         </div>
-        <div class="p-6 space-y-4">
+        <div class="p-6 overflow-y-auto space-y-4 custom-scroll">
+          <!-- 품목그룹 편집 인라인 패널 (토글식) -->
+          <div id="goalGroupEditorPanel" class="hidden p-4 bg-slate-50 rounded-xl border border-indigo-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+              <div>
+                <h4 class="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                  <i data-lucide="folder-git-2" class="w-4 h-4 text-indigo-600"></i>
+                  <span>목표 품목그룹 및 ERP 원본 품목그룹 연결 규칙 편집</span>
+                </h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">새 품목그룹을 추가하거나 기존 그룹명을 수정하면 기존 입력된 목표액과 업로드된 ERP 데이터가 재업로드 없이 즉시 재분류됩니다.</p>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btnResetGoalGroupsDefault" class="btn-std btn-secondary !h-7 !px-2.5 !text-[11px]">
+                  <i data-lucide="rotate-ccw" class="w-3 h-3"></i><span>기본 4개 그룹 복원</span>
+                </button>
+                <button type="button" id="btnCloseGoalGroupEditor" class="btn-std btn-secondary !h-7 !px-2.5 !text-[11px]">접기</button>
+              </div>
+            </div>
+
+            <!-- 새 품목그룹 추가 폼 -->
+            <form id="formAddTargetGroup" class="flex flex-wrap items-center gap-2 p-2.5 bg-white rounded-lg border border-slate-200">
+              <input type="text" id="inputNewTargetGroupName" placeholder="새 목표 품목그룹명 (예: 샤퍼이미지, 신규사업)" required class="h-8 px-2.5 text-xs font-bold border border-slate-300 rounded-lg bg-white w-48 focus:outline-none focus:border-indigo-500" />
+              <input type="text" id="inputNewTargetGroupRawMaps" placeholder="연결할 ERP 원본 품목그룹 (쉼표 구분, 예: 샤퍼이미지, 펄러비즈)" class="h-8 px-2.5 text-xs border border-slate-300 rounded-lg bg-white flex-1 min-w-[200px] focus:outline-none focus:border-indigo-500" />
+              <button type="submit" class="btn-std btn-indigo !h-8 !px-3 !text-xs">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>그룹 추가</span>
+              </button>
+            </form>
+
+            <!-- ERP 데이터 내 미연결(기본 통합 그룹 소속) 원본 품목그룹 빠른 선택 칩 -->
+            <div id="unassignedRawGroupsBox" class="hidden space-y-1.5">
+              <span class="text-[11px] font-semibold text-slate-600 block">※ 업로드된 ERP 데이터 중 현재 '기본 통합 그룹'으로 합산 중인 원본 품목그룹 (클릭 시 위 입력칸에 추가):</span>
+              <div id="unassignedRawGroupsChips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- 현재 목표 품목그룹 목록 테이블 -->
+            <div class="overflow-x-auto border border-slate-200 rounded-lg bg-white">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2 px-3 font-semibold w-44">목표 품목그룹명</th>
+                    <th class="py-2 px-3 font-semibold">연결된 ERP 원본 품목그룹 (매핑 규칙)</th>
+                    <th class="py-2 px-3 font-semibold text-right w-28">관리</th>
+                  </tr>
+                </thead>
+                <tbody id="targetGroupEditorTbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
           <div class="flex flex-wrap items-center justify-between gap-2 p-3 bg-emerald-50/60 rounded-xl border border-emerald-200">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 flex-wrap">
               <span class="text-xs font-bold text-emerald-900">대상 연도:</span>
               <select id="selectGoalYear" class="h-8 px-3 text-xs font-bold border border-emerald-300 rounded-lg bg-white"></select>
+              <label class="btn-std btn-secondary !h-8 !px-2.5 !text-xs !border-emerald-300 !text-emerald-800" title="잘넷 월별 매출 목표 엑셀(.xlsx, .xls) 파일을 불러옵니다">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i><span>목표 엑셀 불러오기</span>
+                <input type="file" id="inputGoalExcel" accept=".xls,.xlsx" class="hidden" />
+              </label>
+              <button type="button" id="btnLoad2026DefaultGoals" class="btn-std btn-secondary !h-8 !px-2.5 !text-xs !border-indigo-300 !text-indigo-700">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>2026년 기본 목표 채우기</span>
+              </button>
             </div>
-            <div class="flex items-center gap-1.5">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <select id="selectBulkGoalGroup" class="h-8 px-2 text-xs font-semibold border border-emerald-300 rounded-lg bg-white text-slate-700"></select>
               <input type="number" id="inputBulkGoalManwon" placeholder="월 일괄 입력(만원)" class="h-8 px-2.5 text-xs border border-emerald-300 rounded-lg bg-white w-36" />
               <button type="button" id="btnApplyBulkGoal" class="btn-std btn-secondary !h-8 !px-2.5 !text-xs">12개월 일괄 적용</button>
             </div>
           </div>
 
-          <div id="goalMonthsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 tabular-nums"></div>
+          <div id="goalMonthsGrid" class="overflow-x-auto border border-slate-200 rounded-xl tabular-nums"></div>
 
-          <div class="flex items-center justify-between pt-2 border-t border-slate-100">
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
             <span id="goalModalYearTotalText" class="text-xs font-bold text-slate-700 tabular-nums">연간 목표 합계: 0원</span>
             <div class="flex items-center gap-2">
               <button type="button" data-close-modal="modalSettingsGoal" class="btn-std btn-secondary">닫기</button>
@@ -1494,6 +1558,7 @@
     const STORAGE_KEY_CHANNELS = 'jalnet_sales_analyzer_channels_v4';
     const STORAGE_KEY_CHANNEL_COLORS = 'jalnet_sales_analyzer_channel_colors_v4';
     const STORAGE_KEY_GOALS = 'jalnet_sales_analyzer_goals_v4';
+    const STORAGE_KEY_TARGET_GROUPS = 'jalnet_sales_analyzer_target_groups_v4';
     const STORAGE_KEY_FORECASTS = 'jalnet_sales_analyzer_forecasts_v4';
     const IDB_NAME = 'JalnetSalesAnalyzerDB_v4';
     const IDB_STORE = 'salesRowsStore';
@@ -1501,6 +1566,28 @@
     const HIGH_RETURN_THRESHOLD = 15.0;
     const ABC_A_WARN_RETURN_THRESHOLD = 10.0;
     const TABLE_PAGE_SIZE = 100;
+
+    /* 기본 목표 품목그룹 프리셋 및 2026년 기본 목표 (VAT별도 · 원 단위) */
+    const DEFAULT_TARGET_GROUP_CONFIGS = [
+      { id: 'tg_bakery', name: '베이커리', rawGroups: ['베이커리', '로앤오일'], isFallback: false },
+      { id: 'tg_worldcraft', name: '월드크래프트', rawGroups: ['월드크래프트'], isFallback: false },
+      { id: 'tg_venta_etc', name: '벤타/보네이도/UVH', rawGroups: [], isFallback: true },
+      { id: 'tg_beurer', name: '보이러', rawGroups: ['보이러'], isFallback: false }
+    ];
+    const DEFAULT_2026_GROUP_GOALS = {
+      '2026-01': { '베이커리': 100000000, '월드크래프트': 6000000,  '벤타/보네이도/UVH': 20000000,  '보이러': 250000000 },
+      '2026-02': { '베이커리': 80000000,  '월드크래프트': 6000000,  '벤타/보네이도/UVH': 15000000,  '보이러': 80000000 },
+      '2026-03': { '베이커리': 120000000, '월드크래프트': 6000000,  '벤타/보네이도/UVH': 10000000,  '보이러': 50000000 },
+      '2026-04': { '베이커리': 100000000, '월드크래프트': 8000000,  '벤타/보네이도/UVH': 10000000,  '보이러': 30000000 },
+      '2026-05': { '베이커리': 110000000, '월드크래프트': 8000000,  '벤타/보네이도/UVH': 10000000,  '보이러': 20000000 },
+      '2026-06': { '베이커리': 80000000,  '월드크래프트': 8000000,  '벤타/보네이도/UVH': 10000000,  '보이러': 10000000 },
+      '2026-07': { '베이커리': 100000000, '월드크래프트': 10000000, '벤타/보네이도/UVH': 10000000,  '보이러': 12500000 },
+      '2026-08': { '베이커리': 100000000, '월드크래프트': 10000000, '벤타/보네이도/UVH': 10000000,  '보이러': 12500000 },
+      '2026-09': { '베이커리': 100000000, '월드크래프트': 10000000, '벤타/보네이도/UVH': 15000000,  '보이러': 190000000 },
+      '2026-10': { '베이커리': 110000000, '월드크래프트': 10000000, '벤타/보네이도/UVH': 174000000, '보이러': 670000000 },
+      '2026-11': { '베이커리': 130000000, '월드크래프트': 10000000, '벤타/보네이도/UVH': 180000000, '보이러': 725000000 },
+      '2026-12': { '베이커리': 130000000, '월드크래프트': 10000000, '벤타/보네이도/UVH': 174000000, '보이러': 550000000 }
+    };
 
     const DEFAULT_CHANNELS = ['이커머스', '공동구매', '폐쇄몰', '특판', '기타'];
     const DEFAULT_CHANNEL_COLORS = {
@@ -1548,6 +1635,7 @@
       showBarLabels: true,
       carryoverMode: 'EXCLUDE_ZERO',
       goalStrapUnit: 'quarter',
+      goalGroupFilter: 'ALL',
       activeTab: 'dashboard',
       dirtyTabs: { dashboard: true, clients: true, products: true, settings: true },
       trendLineMode: 'net',
@@ -1562,6 +1650,8 @@
       aliasDirty: false,
       uniqueRawClientsCache: [],
       selectedUnmappedRaws: new Set(),
+      targetGroupConfigs: JSON.parse(JSON.stringify(DEFAULT_TARGET_GROUP_CONFIGS)),
+      editingTargetGroupId: null,
       monthlyGoals: {},
       forecastItems: [],
       includeForecast: true,
@@ -2072,7 +2162,136 @@
       return m ? `${m[1]}-${m[2].padStart(2,'0')}-${m[3].padStart(2,'0')}` : null;
     }
     const cleanStr = (v) => (v === null || v === undefined || String(v).trim() === '') ? null : String(v).trim();
-    const normalizeGroupName = (rawGroup) => { const s = cleanStr(rawGroup); return s ? (s.replace(/\s*상품$/, '').trim() || '미분류') : '미분류'; };
+    const getTargetGroupNames = () => (Array.isArray(STATE.targetGroupConfigs) && STATE.targetGroupConfigs.length
+      ? STATE.targetGroupConfigs.map(g => g.name)
+      : DEFAULT_TARGET_GROUP_CONFIGS.map(g => g.name));
+
+    /* 동적 품목그룹 매핑 규칙:
+       - 사용자 설정(STATE.targetGroupConfigs)의 rawGroups에 명시된 원본 품목그룹은 해당 그룹명으로 매핑
+       - 미지정(미분류 포함) 나머지 전체는 isFallback 그룹(기본: 벤타/보네이도/UVH)으로 통합 */
+    function normalizeGroupName(rawGroup) {
+      const s = cleanStr(rawGroup);
+      const cfgs = Array.isArray(STATE.targetGroupConfigs) && STATE.targetGroupConfigs.length
+        ? STATE.targetGroupConfigs
+        : DEFAULT_TARGET_GROUP_CONFIGS;
+      const fallbackCfg = cfgs.find(c => c.isFallback) || cfgs[cfgs.length - 1];
+      const fallbackName = fallbackCfg ? fallbackCfg.name : '벤타/보네이도/UVH';
+
+      if (!s || s === '미분류') return fallbackName;
+      if (s === '마감예상') return '마감예상';
+
+      const compact = s.replace(/\s+/g, '');
+      for (const cfg of cfgs) {
+        if (cfg.name.replace(/\s+/g, '') === compact) return cfg.name;
+        if (Array.isArray(cfg.rawGroups) && cfg.rawGroups.some(rg => String(rg || '').replace(/\s+/g, '') === compact)) {
+          return cfg.name;
+        }
+      }
+      return fallbackName;
+    }
+
+    function recomputeProductGroups() {
+      for (const r of STATE.allRows) {
+        if (r.isForecast && r.group === '마감예상') continue;
+        const rawG = r.rawGroup || r.group;
+        r.group = normalizeGroupName(rawG);
+      }
+      STATE.dataRev++;
+      FILTER_CACHE.key = '';
+      COMBINED_ROWS_CACHE.key = '';
+    }
+
+    function getGoalAmount(ym, group = 'ALL') {
+      const entry = STATE.monthlyGoals?.[ym];
+      if (!entry) return 0;
+      if (typeof entry === 'number') {
+        return group === 'ALL' ? (Number(entry) || 0) : 0;
+      }
+      if (typeof entry === 'object') {
+        if (group === 'ALL') {
+          return getTargetGroupNames().reduce((sum, g) => sum + (Number(entry[g]) || 0), 0);
+        }
+        return Number(entry[group]) || 0;
+      }
+      return 0;
+    }
+
+    function hasAnyGroupGoalForYear(yearStr) {
+      const grpNames = getTargetGroupNames();
+      return ['01','02','03','04','05','06','07','08','09','10','11','12'].some(mm => {
+        const entry = STATE.monthlyGoals?.[`${yearStr}-${mm}`];
+        return entry && typeof entry === 'object' && grpNames.some(g => (Number(entry[g]) || 0) > 0);
+      });
+    }
+
+    /* 현재 화면에 선택된 연월(activeYms) 범위 내에서만 분기·반기·연간(선택기간 누계) 목표 및 실적 산출 */
+    function buildScopedPeriodGoalStats(activeYms, rowsInScope, group = 'ALL') {
+      const sortedYms = [...new Set(activeYms || [])].sort();
+      if (!sortedYms.length) return { months: [], quarters: [], halves: [], years: [], grand: { goal: 0, act: 0, rate: 0, diff: 0, hasGoal: false } };
+
+      const rowsByYm = new Map();
+      for (const r of (rowsInScope || [])) {
+        if (group !== 'ALL' && r.group !== group) continue;
+        const net = r.isReturn ? -Math.abs(r.supplyAmt) : r.supplyAmt;
+        rowsByYm.set(r.ym, (rowsByYm.get(r.ym) || 0) + net);
+      }
+
+      const monthItems = sortedYms.map(ym => {
+        const goal = getGoalAmount(ym, group);
+        const act = rowsByYm.get(ym) || 0;
+        const rate = goal > 0 ? (act / goal) * 100 : 0;
+        return { ym, year: ym.slice(0, 4), mm: ym.slice(5, 7), goal, act, rate, diff: act - goal, hasGoal: goal > 0 };
+      });
+
+      const groupBuckets = (items, keyFn) => {
+        const map = new Map();
+        for (const it of items) {
+          const meta = keyFn(it);
+          let b = map.get(meta.key);
+          if (!b) { b = { ...meta, months: [], goal: 0, act: 0, goalMonthCount: 0 }; map.set(meta.key, b); }
+          b.months.push(it.ym);
+          b.goal += it.goal;
+          b.act += it.act;
+          if (it.hasGoal) b.goalMonthCount++;
+        }
+        return [...map.values()].map(b => ({
+          ...b,
+          rate: b.goal > 0 ? (b.act / b.goal) * 100 : 0,
+          diff: b.act - b.goal,
+          hasGoal: b.goal > 0
+        }));
+      };
+
+      const quarters = groupBuckets(monthItems, it => {
+        const q = Math.ceil(Number(it.mm) / 3);
+        return { key: `${it.year}-Q${q}`, year: it.year, q, label: `${it.year}년 ${q}분기 (${q}Q)`, shortLabel: `${q}분기 (${q}Q)` };
+      });
+
+      const halves = groupBuckets(monthItems, it => {
+        const h = Number(it.mm) <= 6 ? 1 : 2;
+        return { key: `${it.year}-H${h}`, year: it.year, h, label: `${it.year}년 ${h === 1 ? '상반기 (1~6월)' : '하반기 (7~12월)'}`, shortLabel: h === 1 ? '상반기' : '하반기' };
+      });
+
+      const years = groupBuckets(monthItems, it => ({
+        key: it.year, year: it.year, label: `${it.year}년 선택기간 누계`, shortLabel: `${it.year}년`
+      }));
+
+      const grandGoal = monthItems.reduce((s, x) => s + x.goal, 0);
+      const grandAct = monthItems.reduce((s, x) => s + x.act, 0);
+      return {
+        months: monthItems,
+        quarters,
+        halves,
+        years,
+        grand: {
+          goal: grandGoal,
+          act: grandAct,
+          rate: grandGoal > 0 ? (grandAct / grandGoal) * 100 : 0,
+          diff: grandAct - grandGoal,
+          hasGoal: grandGoal > 0
+        }
+      };
+    }
 
     function classifyCarryoverRow(r) {
       const note = String(r.note || ''), hasKw = /이월|반출/.test(note);
@@ -2105,9 +2324,10 @@
         if (!dateStr) continue;
         const qty = Number(row[col['출고수량']]) || 0, supplyAmt = Number(row[col['금액(공급가)']]) || 0;
         const deliveryType = cleanStr(row[col['납기']]) || '';
+        const rawGrp = cleanStr(row[col['품목그룹']]) || '미분류';
         const rec = {
           date: dateStr, ym: dateStr.slice(0, 7), year: dateStr.slice(0, 4), mm: dateStr.slice(5, 7), day: dateStr.slice(8, 10),
-          group: normalizeGroupName(row[col['품목그룹']]), outNo: cleanStr(row[col['출고번호']]) || '',
+          rawGroup: rawGrp, group: normalizeGroupName(rawGrp), outNo: cleanStr(row[col['출고번호']]) || '',
           rawClient: cleanStr(row[col['거래처']]) || '(미지정)', code: cleanStr(row[col['품목코드']]) || '(코드없음)',
           name: cleanStr(row[col['품명']]) || '(품명없음)', deliveryType,
           isReturn: (deliveryType === '반품') || (qty < 0) || (supplyAmt < 0),
@@ -2290,7 +2510,8 @@
       const map = new Map();
       for (const r of currRows) {
         let it = map.get(r.code);
-        if (!it) { it = { code: r.code, name: r.name, group: r.group, currRows: [], prevRows: [] }; map.set(r.code, it); }
+        if (!it) { it = { code: r.code, name: r.name, group: r.group, rawGroups: new Set(), currRows: [], prevRows: [] }; map.set(r.code, it); }
+        if (r.rawGroup) it.rawGroups.add(r.rawGroup);
         it.currRows.push(r);
       }
       for (const r of prevRows) { const it = map.get(r.code); if (it) it.prevRows.push(r); }
@@ -2298,7 +2519,7 @@
         const m = calcMetrics(it.currRows), pm = calcMetrics(it.prevRows);
         const abcGrade = (effectiveAbcMap.get(it.code) || { grade: 'C' }).grade;
         return {
-          code: it.code, name: it.name, group: it.group, abcGrade,
+          code: it.code, name: it.name, group: it.group, rawGroup: [...it.rawGroups].join(', '), abcGrade,
           isHighReturnWarn: abcGrade === 'A' && (m.retAmtRate > ABC_A_WARN_RETURN_THRESHOLD || m.retQtyRate > ABC_A_WARN_RETURN_THRESHOLD),
           ...m, prevNetSales: pm.netSales, yoyDiff: m.netSales - pm.netSales,
           sharePct: totalNet > 0 ? (m.netSales / totalNet) * 100 : 0,
@@ -2688,11 +2909,23 @@
 
       const targetYear = STATE.selectedYear !== 'ALL' ? STATE.selectedYear : (activeYms[activeYms.length - 1]?.slice(0, 4) || String(new Date().getFullYear()));
       const targetYearNum = Number(targetYear);
-      const yearRows = applyCarryoverFilter(combined.filter(r => r.year === targetYear));
+      const targetGrpNames = getTargetGroupNames();
+      const activeGoalGrp = targetGrpNames.includes(STATE.goalGroupFilter) ? STATE.goalGroupFilter : 'ALL';
+      const allYearRows = applyCarryoverFilter(combined.filter(r => r.year === targetYear));
+      const yearRows = activeGoalGrp === 'ALL' ? allYearRows : allYearRows.filter(r => r.group === activeGoalGrp);
       const prevYearStr = String(targetYearNum - 1);
-      const prevYearRows = isYoyActive ? applyCarryoverFilter(combined.filter(r => r.year === prevYearStr)) : [];
+      const allPrevYearRows = isYoyActive ? applyCarryoverFilter(combined.filter(r => r.year === prevYearStr)) : [];
+      const prevYearRows = activeGoalGrp === 'ALL' ? allPrevYearRows : allPrevYearRows.filter(r => r.group === activeGoalGrp);
 
       const byMonthCurr = new Map(), byMonthPrev = new Map();
+      const byGroupMonthCurr = new Map(targetGrpNames.map(g => [g, new Map()]));
+      for (const r of allYearRows) {
+        const netV = r.isReturn ? -Math.abs(r.supplyAmt) : r.supplyAmt;
+        if (byGroupMonthCurr.has(r.group)) {
+          const gm = byGroupMonthCurr.get(r.group);
+          gm.set(r.mm, (gm.get(r.mm) || 0) + netV);
+        }
+      }
       for (const r of yearRows) byMonthCurr.set(r.mm, (byMonthCurr.get(r.mm) || 0) + (r.isReturn ? -Math.abs(r.supplyAmt) : r.supplyAmt));
       for (const r of prevYearRows) byMonthPrev.set(r.mm, (byMonthPrev.get(r.mm) || 0) + (r.isReturn ? -Math.abs(r.supplyAmt) : r.supplyAmt));
 
@@ -2706,8 +2939,8 @@
       const segments = unitDefs[activeUnit];
 
       const summaryMonths = (STATE.selectedYear !== 'ALL' && STATE.selectedMonths.length > 0) ? STATE.selectedMonths : ['01','02','03','04','05','06','07','08','09','10','11','12'];
-      const cfgMonths = summaryMonths.filter(mm => (Number(STATE.monthlyGoals[`${targetYear}-${mm}`]) || 0) > 0);
-      const totalGoal = cfgMonths.reduce((s, mm) => s + (Number(STATE.monthlyGoals[`${targetYear}-${mm}`]) || 0), 0);
+      const cfgMonths = summaryMonths.filter(mm => getGoalAmount(`${targetYear}-${mm}`, activeGoalGrp) > 0);
+      const totalGoal = cfgMonths.reduce((s, mm) => s + getGoalAmount(`${targetYear}-${mm}`, activeGoalGrp), 0);
       const totalAct = cfgMonths.reduce((s, mm) => s + (byMonthCurr.get(mm) || 0), 0);
       const overallPct = totalGoal > 0 ? (totalAct / totalGoal) * 100 : 0;
 
@@ -2715,9 +2948,15 @@
       const unitBtns = [{ id: 'year', label: '연간' }, { id: 'half', label: '반기' }, { id: 'quarter', label: '분기' }, { id: 'month', label: '월별' }]
         .map(u => `<button type="button" data-goal-unit="${u.id}" class="goal-unit-btn px-2 py-0.5 rounded text-[11px] transition-all ${activeUnit === u.id ? 'font-bold bg-indigo-600 text-white shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900'}">${u.label}</button>`).join('');
 
+      const grpTabsHtml = ['ALL', ...targetGrpNames].map(g => {
+        const isAct = activeGoalGrp === g;
+        const lbl = g === 'ALL' ? '전체' : g;
+        return `<button type="button" data-goal-grp="${escapeHtml(g)}" class="goal-grp-btn px-2 py-0.5 rounded text-[11px] transition-all whitespace-nowrap ${isAct ? 'font-bold bg-blue-600 text-white shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900'}">${escapeHtml(lbl)}</button>`;
+      }).join('');
+
       const segHtml = segments.map(seg => {
-        const goalMonths = seg.months.filter(mm => (Number(STATE.monthlyGoals[`${targetYear}-${mm}`]) || 0) > 0);
-        const segGoal = goalMonths.reduce((s, mm) => s + (Number(STATE.monthlyGoals[`${targetYear}-${mm}`]) || 0), 0);
+        const goalMonths = seg.months.filter(mm => getGoalAmount(`${targetYear}-${mm}`, activeGoalGrp) > 0);
+        const segGoal = goalMonths.reduce((s, mm) => s + getGoalAmount(`${targetYear}-${mm}`, activeGoalGrp), 0);
         const segAct = goalMonths.reduce((s, mm) => s + (byMonthCurr.get(mm) || 0), 0);
         const segPrevAct = isYoyActive ? goalMonths.reduce((s, mm) => s + (byMonthPrev.get(mm) || 0), 0) : 0;
         const isSelSeg = isYearMatched && STATE.selectedMonths.length > 0 && seg.months.length === STATE.selectedMonths.length && seg.months.every(m => selSet.has(m));
@@ -2732,8 +2971,9 @@
           paceNote = diff >= 0 ? `경과 ${eBiz}일 · 목표 달성 완료` : (rBiz > 0 ? `경과 ${eBiz}일 · 잔여 ${rBiz}영업일 (일평균 ${fmtManWon(Math.abs(diff) / rBiz)}원 필요)` : `경과 ${eBiz}일 · 잔여 영업일 없음`);
         }
 
+        const grpLabel = activeGoalGrp === 'ALL' ? '' : ` [${activeGoalGrp}]`;
         const partialNote = (goalMonths.length > 0 && goalMonths.length < seg.months.length) ? `${goalMonths.map(m => `${Number(m)}월`).join('·')} 목표기준` : '';
-        const tipPayload = escapeHtml(JSON.stringify({ title: `${targetYear}년 ${seg.label}`, partialNote, goal: segGoal, act: segAct, prevAct: segPrevAct, isYoy: isYoyActive, prevYear: prevYearStr, paceNote }));
+        const tipPayload = escapeHtml(JSON.stringify({ title: `${targetYear}년 ${seg.label}${grpLabel}`, partialNote, goal: segGoal, act: segAct, prevAct: segPrevAct, isYoy: isYoyActive, prevYear: prevYearStr, paceNote }));
 
         if (activeUnit === 'month') {
           if (segGoal <= 0) {
@@ -2756,10 +2996,27 @@
         ? `<div class="flex items-center gap-1.5 text-xs tabular-nums shrink-0"><span class="font-extrabold ${overallPct >= 100 ? 'text-emerald-600' : 'text-indigo-700'}">${overallPct.toFixed(1)}%</span><span class="text-slate-400">·</span><span class="font-semibold text-slate-700">${fmtManWon(totalAct)} <span class="text-slate-400 font-normal">/ ${fmtManWon(totalGoal)}원</span></span></div>`
         : `<span class="text-[11px] text-slate-400 shrink-0">목표 미설정</span>`;
 
+      /* 품목그룹별 요약 미니 스트립 (그룹별 목표가 1개라도 설정된 연도일 때 표시) */
+      let groupMiniStripHtml = '';
+      if (hasAnyGroupGoalForYear(targetYear)) {
+        const cards = targetGrpNames.map(g => {
+          const gCfgMonths = summaryMonths.filter(mm => getGoalAmount(`${targetYear}-${mm}`, g) > 0);
+          const gGoal = gCfgMonths.reduce((s, mm) => s + getGoalAmount(`${targetYear}-${mm}`, g), 0);
+          const gmMap = byGroupMonthCurr.get(g) || new Map();
+          const gAct = gCfgMonths.reduce((s, mm) => s + (gmMap.get(mm) || 0), 0);
+          const gRate = gGoal > 0 ? (gAct / gGoal) * 100 : 0;
+          const isSelG = activeGoalGrp === g;
+          const rateColor = gRate >= 100 ? 'text-emerald-600' : (gRate >= 80 ? 'text-blue-700' : 'text-amber-600');
+          return `<button type="button" data-goal-grp="${escapeHtml(g)}" class="goal-grp-btn text-left px-2.5 py-1.5 rounded-lg border transition-all tabular-nums ${isSelG ? 'border-blue-500 bg-blue-50/70 ring-1 ring-blue-500' : 'border-slate-200 bg-slate-50/60 hover:bg-slate-100/80'}"><div class="flex items-center justify-between gap-1 text-[11px]"><span class="font-bold text-slate-800 truncate">${escapeHtml(g)}</span><span class="font-extrabold ${rateColor} shrink-0">${gGoal > 0 ? `${gRate.toFixed(1)}%` : '-'}</span></div><div class="text-[10px] text-slate-500 mt-0.5 truncate">${fmtManWon(gAct)} / ${gGoal > 0 ? `${fmtManWon(gGoal)}원` : '미설정'}</div></button>`;
+        }).join('');
+        const gridColsCls = targetGrpNames.length <= 4 ? 'lg:grid-cols-4' : 'lg:grid-cols-5';
+        groupMiniStripHtml = `<div class="pt-2 border-t border-slate-100 grid grid-cols-2 ${gridColsCls} gap-1.5">${cards}</div>`;
+      }
+
       if (activeUnit === 'month') {
-        container.innerHTML = `<div class="space-y-2.5"><div class="flex items-center justify-between gap-2.5 flex-wrap"><div class="flex items-center gap-2.5 flex-wrap"><div class="flex items-center gap-1.5"><i data-lucide="target" class="w-4 h-4 text-indigo-600 shrink-0"></i><span class="text-xs font-bold text-slate-900 whitespace-nowrap">${targetYear}년 목표</span></div><div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">${unitBtns}</div>${overallHtml}<span class="hidden md:inline text-[11px] text-slate-400">· 월 블록 클릭 시 해당 월 일별 상세로 전환</span></div><button type="button" data-open-goal-year="${targetYear}" class="btn-quick-edit-goal btn-std btn-secondary !h-8 !px-2.5 !text-xs shrink-0"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-slate-600"></i><span>목표 설정</span></button></div><div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-1.5">${segHtml}</div></div>`;
+        container.innerHTML = `<div class="space-y-2.5"><div class="flex items-center justify-between gap-2.5 flex-wrap"><div class="flex items-center gap-2 flex-wrap"><div class="flex items-center gap-1.5"><i data-lucide="target" class="w-4 h-4 text-indigo-600 shrink-0"></i><span class="text-xs font-bold text-slate-900 whitespace-nowrap">${targetYear}년 목표</span></div><div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 overflow-x-auto">${grpTabsHtml}</div><div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">${unitBtns}</div>${overallHtml}</div><button type="button" data-open-goal-year="${targetYear}" class="btn-quick-edit-goal btn-std btn-secondary !h-8 !px-2.5 !text-xs shrink-0"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-slate-600"></i><span>목표 설정</span></button></div><div class="grid grid-cols-3 sm:grid-cols-6 lg:grid-cols-12 gap-1.5">${segHtml}</div>${groupMiniStripHtml}</div>`;
       } else {
-        container.innerHTML = `<div class="flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-3.5"><div class="flex items-center justify-between lg:justify-start gap-2.5 shrink-0 flex-wrap"><div class="flex items-center gap-1.5"><i data-lucide="target" class="w-4 h-4 text-indigo-600 shrink-0"></i><span class="text-xs font-bold text-slate-900 whitespace-nowrap">${targetYear}년 목표</span></div><div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">${unitBtns}</div>${overallHtml}<button type="button" data-open-goal-year="${targetYear}" class="btn-quick-edit-goal btn-std btn-secondary !h-7 !px-2 !text-[11px] lg:hidden"><i data-lucide="sliders-horizontal" class="w-3 h-3"></i><span>설정</span></button></div><div class="flex-1 min-w-0 flex items-stretch gap-1 overflow-x-auto custom-scroll">${segHtml}</div><button type="button" data-open-goal-year="${targetYear}" class="btn-quick-edit-goal hidden lg:inline-flex btn-std btn-secondary !h-8 !px-2.5 !text-xs shrink-0"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-slate-600"></i><span>목표 설정</span></button></div>`;
+        container.innerHTML = `<div class="space-y-2"><div class="flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-3"><div class="flex items-center justify-between lg:justify-start gap-2 shrink-0 flex-wrap"><div class="flex items-center gap-1.5"><i data-lucide="target" class="w-4 h-4 text-indigo-600 shrink-0"></i><span class="text-xs font-bold text-slate-900 whitespace-nowrap">${targetYear}년 목표</span></div><div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 overflow-x-auto">${grpTabsHtml}</div><div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">${unitBtns}</div>${overallHtml}<button type="button" data-open-goal-year="${targetYear}" class="btn-quick-edit-goal btn-std btn-secondary !h-7 !px-2 !text-[11px] lg:hidden"><i data-lucide="sliders-horizontal" class="w-3 h-3"></i><span>설정</span></button></div><div class="flex-1 min-w-0 flex items-stretch gap-1 overflow-x-auto custom-scroll">${segHtml}</div><button type="button" data-open-goal-year="${targetYear}" class="btn-quick-edit-goal hidden lg:inline-flex btn-std btn-secondary !h-8 !px-2.5 !text-xs shrink-0"><i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-slate-600"></i><span>목표 설정</span></button></div>${groupMiniStripHtml}</div>`;
       }
     }
 
@@ -3292,6 +3549,8 @@
       const { curr, prev, activeYms, prevYear, isYoyActive } = getFilteredDatasets();
       const groups = aggregateByGroup(curr, prev), totM = calcMetrics(curr);
       const totalUniqueCodes = new Set(curr.map(r => r.code)).size;
+      const totGoalInPeriod = activeYms.reduce((s, ym) => s + getGoalAmount(ym, 'ALL'), 0);
+      const totGoalRate = totGoalInPeriod > 0 ? (totM.netSales / totGoalInPeriod) * 100 : 0;
 
       document.querySelectorAll('.abc-filter-btn').forEach(btn => {
         const act = btn.dataset.abc === STATE.selectedAbcFilter;
@@ -3299,8 +3558,12 @@
       });
 
       document.getElementById('groupSummaryBar').innerHTML =
-        `<button type="button" data-group="ALL" class="group-filter-card text-left p-3 rounded-xl border transition-all ${STATE.selectedGroup === 'ALL' ? 'border-blue-600 bg-blue-50/80 ring-1 ring-blue-600' : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100'}"><div class="flex justify-between text-xs gap-1"><span class="font-bold text-blue-900">전체 품목그룹</span><span class="text-blue-700 font-bold">100%</span></div><p class="text-sm font-extrabold text-slate-900 mt-1 tabular-nums">${fmtManWon(totM.netSales)}원</p><p class="text-[11px] text-slate-500 mt-0.5 tabular-nums">반품 ${totM.retAmtRate.toFixed(1)}% · ${fmtNum(totM.netQty)}개 · ${fmtNum(totalUniqueCodes)}품목</p></button>` +
-        groups.map(g => `<button type="button" data-group="${escapeHtml(g.group)}" class="group-filter-card text-left p-3 rounded-xl border transition-all ${STATE.selectedGroup === g.group ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600' : 'border-slate-200 bg-white hover:bg-slate-50'}"><div class="flex justify-between text-xs gap-1"><span class="font-bold truncate">${escapeHtml(g.group)}</span><span class="text-slate-500 font-semibold tabular-nums">${g.sharePct.toFixed(1)}%</span></div><p class="text-sm font-extrabold mt-1 tabular-nums">${fmtManWon(g.netSales)}원</p><div class="flex justify-between text-[11px] mt-0.5 tabular-nums"><span class="text-slate-500">반품 ${g.retAmtRate.toFixed(1)}% · ${g.productCount}품목</span>${isYoyActive ? `<span>${renderYoyBadgeHtml(g.netSales, g.prevNetSales, true)}</span>` : ''}</div></button>`).join('');
+        `<button type="button" data-group="ALL" class="group-filter-card text-left p-3 rounded-xl border transition-all ${STATE.selectedGroup === 'ALL' ? 'border-blue-600 bg-blue-50/80 ring-1 ring-blue-600' : 'border-slate-200 bg-slate-50/70 hover:bg-slate-100'}"><div class="flex justify-between text-xs gap-1"><span class="font-bold text-blue-900">전체 품목그룹</span><span class="text-blue-700 font-bold">100%</span></div><p class="text-sm font-extrabold text-slate-900 mt-1 tabular-nums">${fmtManWon(totM.netSales)}원</p><p class="text-[11px] text-slate-500 mt-0.5 tabular-nums">반품 ${totM.retAmtRate.toFixed(1)}% · ${fmtNum(totM.netQty)}개 · ${fmtNum(totalUniqueCodes)}품목</p>${totGoalInPeriod > 0 ? `<div class="mt-1.5 pt-1.5 border-t border-blue-200/70 flex items-center justify-between text-[11px] tabular-nums"><span class="text-slate-500">목표 ${fmtManWon(totGoalInPeriod)}원</span><span class="font-extrabold ${totGoalRate >= 100 ? 'text-emerald-600' : 'text-blue-700'}">달성 ${totGoalRate.toFixed(1)}%</span></div>` : ''}</button>` +
+        groups.map(g => {
+          const gGoal = activeYms.reduce((s, ym) => s + getGoalAmount(ym, g.group), 0);
+          const gRate = gGoal > 0 ? (g.netSales / gGoal) * 100 : 0;
+          return `<button type="button" data-group="${escapeHtml(g.group)}" class="group-filter-card text-left p-3 rounded-xl border transition-all ${STATE.selectedGroup === g.group ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600' : 'border-slate-200 bg-white hover:bg-slate-50'}"><div class="flex justify-between text-xs gap-1"><span class="font-bold truncate">${escapeHtml(g.group)}</span><span class="text-slate-500 font-semibold tabular-nums">${g.sharePct.toFixed(1)}%</span></div><p class="text-sm font-extrabold mt-1 tabular-nums">${fmtManWon(g.netSales)}원</p><div class="flex justify-between text-[11px] mt-0.5 tabular-nums"><span class="text-slate-500">반품 ${g.retAmtRate.toFixed(1)}% · ${g.productCount}품목</span>${isYoyActive ? `<span>${renderYoyBadgeHtml(g.netSales, g.prevNetSales, true)}</span>` : ''}</div>${gGoal > 0 ? `<div class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[11px] tabular-nums"><span class="text-slate-500">목표 ${fmtManWon(gGoal)}원</span><span class="font-extrabold ${gRate >= 100 ? 'text-emerald-600' : (gRate >= 80 ? 'text-blue-700' : 'text-amber-600')}">달성 ${gRate.toFixed(1)}%</span></div>` : ''}</button>`;
+        }).join('');
 
       document.getElementById('btnGroupPptLabel').textContent = STATE.selectedGroup === 'ALL' ? 'PPT 다운' : `[${STATE.selectedGroup}] PPT 다운`;
 
@@ -3309,19 +3572,20 @@
       else {
         detailSec.classList.remove('hidden');
         const gC = curr.filter(r => r.group === STATE.selectedGroup), gP = prev.filter(r => r.group === STATE.selectedGroup);
-        document.getElementById('gdTitle').textContent = `${STATE.selectedGroup} 품목그룹 상세 분석`;
-        renderStandardKpiRow('gdKpiRow', calcMetrics(gC), calcMetrics(gP), prevYear, isYoyActive, 'emerald');
-
+        const gM = calcMetrics(gC);
+        const gGoal = activeYms.reduce((s, ym) => s + getGoalAmount(ym, STATE.selectedGroup), 0);
+        const gGoalRate = gGoal > 0 ? (gM.netSales / gGoal) * 100 : 0;
+        document.getElementById('gdTitle').textContent = gGoal > 0
+          ? `${STATE.selectedGroup} 품목그룹 상세 분석 (목표 ${fmtManWon(gGoal)}원 · 달성률 ${gGoalRate.toFixed(1)}%)`
+          : `${STATE.selectedGroup} 품목그룹 상세 분석`;
+        renderStandardKpiRow('gdKpiRow', gM, calcMetrics(gP), prevYear, isYoyActive, 'emerald');
         const gTs = buildTimeSeries(gC, gP, activeYms, isYoyActive);
-        const isFewBuckets = gTs.labels.length <= 2;
-        document.getElementById('gdTrendCol').className = `${isFewBuckets ? 'lg:col-span-5' : 'lg:col-span-7'} bg-slate-50/70 rounded-xl border border-slate-200 p-4 transition-all`;
-        document.getElementById('gdClientsCol').className = `${isFewBuckets ? 'lg:col-span-7' : 'lg:col-span-5'} bg-slate-50/70 rounded-xl border border-slate-200 p-4 transition-all`;
-        document.getElementById('gdTrendTitle').textContent = gTs.granularity === 'day' ? `${STATE.selectedGroup} - ${formatActiveYmsLabel(activeYms)} 일별 순매출 추이` : `${STATE.selectedGroup} - 월별 순매출 추이`;
+        document.getElementById('gdTrendTitle').textContent = gTs.granularity === 'day' ? `${STATE.selectedGroup} 일별 순매출 추이` : `${STATE.selectedGroup} 월별 순매출 추이`;
         renderHtmlLegendButtons('gdHtmlLegendBar', prevYear, isYoyActive, false);
         renderTrendChartInstance('groupTrend', 'chartGroupTrend', gTs, { prevYear, isYoyActive, isRet: false, barCap: 36, fontSize: 11 });
 
         const gTop = aggregateByClient(gC, gP).slice(0, 10);
-        document.getElementById('gdClientsChartTitle').textContent = isYoyActive ? `품목그룹 주요 거래처 TOP 10 (${STATE.selectedYear} vs ${prevYear})` : '품목그룹 주요 거래처 TOP 10';
+        document.getElementById('gdClientsChartTitle').textContent = `${STATE.selectedGroup} 주요 거래처 TOP 10`;
         const gcDs = [{ seriesKey: 'currNet', label: '당기 순매출', data: gTop.map(c => c.netSales), yoyPrevData: isYoyActive ? gTop.map(c => c.prevNetSales) : null, backgroundColor: '#059669', borderRadius: 4, maxBarThickness: isYoyActive ? 16 : 22, hidden: !STATE.topClientVisibility.currNet }];
         if (isYoyActive) gcDs.push({ seriesKey: 'prevNet', label: `전년(${prevYear}) 순매출`, data: gTop.map(c => c.prevNetSales), backgroundColor: '#94a3b8', borderRadius: 4, maxBarThickness: 16, hidden: !STATE.topClientVisibility.prevNet });
         upsertChart('groupClients', 'chartGroupClients', {
@@ -3349,7 +3613,7 @@
           const retRateHtml = p.isHighReturnWarn
             ? `<span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap text-rose-600 font-bold" title="A등급 핵심 품목 중 반품률 10% 초과 주의"><span class="text-[10px]">▲</span>${p.retAmtRate.toFixed(2)}%</span>`
             : `<span class="whitespace-nowrap ${p.retAmtRate >= HIGH_RETURN_THRESHOLD ? 'text-rose-600 font-bold' : ''}">${p.retAmtRate.toFixed(2)}%</span>`;
-          return `<tr class="hover:bg-blue-50/50 transition-colors"><td class="py-2.5 px-2.5 text-center font-semibold text-slate-500">${idx + 1}</td><td class="py-2.5 px-2.5 text-center whitespace-nowrap">${renderAbcBadgeHtml(p.abcGrade)}</td><td class="py-2.5 px-3 font-mono text-slate-500 whitespace-nowrap">${escapeHtml(p.code)}</td><td class="py-2.5 px-3"><button type="button" data-code="${escapeHtml(p.code)}" class="open-product-modal text-left font-bold text-blue-700 hover:underline">${escapeHtml(p.name)}</button>${p.isNew ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 whitespace-nowrap">NEW</span>' : ''}</td><td class="py-2.5 px-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(p.group)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(p.netSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(p.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(p.netSales, p.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${p.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right">${retRateHtml}</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${p.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${p.cumSharePct.toFixed(1)}%</td></tr>`;
+          return `<tr class="hover:bg-blue-50/50 transition-colors"><td class="py-2.5 px-2.5 text-center font-semibold text-slate-500">${idx + 1}</td><td class="py-2.5 px-2.5 text-center whitespace-nowrap">${renderAbcBadgeHtml(p.abcGrade)}</td><td class="py-2.5 px-3 font-mono text-slate-500 whitespace-nowrap">${escapeHtml(p.code)}</td><td class="py-2.5 px-3"><button type="button" data-code="${escapeHtml(p.code)}" class="open-product-modal text-left font-bold text-blue-700 hover:underline">${escapeHtml(p.name)}</button>${p.isNew ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 whitespace-nowrap">NEW</span>' : ''}</td><td class="py-2.5 px-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(p.group)}${p.rawGroup && p.rawGroup !== p.group ? `<span class="ml-1 text-[10px] text-slate-400">(${escapeHtml(p.rawGroup)})</span>` : ''}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(p.netSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(p.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(p.netSales, p.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${p.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right">${retRateHtml}</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${p.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${p.cumSharePct.toFixed(1)}%</td></tr>`;
         }).join('');
         const moreRowHtml = prods.length > visibleProds.length
           ? `<tr class="bg-slate-50"><td colspan="${colSpan}" class="py-3 text-center"><button type="button" data-more-table="products" class="btn-load-more-rows btn-std btn-secondary !h-8 !px-4 !text-xs">더 보기 (${visibleProds.length} / ${prods.length}개 표시 중 · +${Math.min(TABLE_PAGE_SIZE, prods.length - visibleProds.length)}개)</button></td></tr>`
@@ -3455,8 +3719,117 @@
       try { const col = JSON.parse(localStorage.getItem(STORAGE_KEY_CHANNEL_COLORS)); STATE.channelColors = { ...DEFAULT_CHANNEL_COLORS, ...(col && typeof col === 'object' ? col : {}) }; } catch { STATE.channelColors = { ...DEFAULT_CHANNEL_COLORS }; }
       STATE.channels.forEach((ch, i) => { if (!STATE.channelColors[ch]) STATE.channelColors[ch] = DEFAULT_CHANNEL_COLORS[ch] || CHANNEL_PALETTE_PRESETS[i % CHANNEL_PALETTE_PRESETS.length]; });
       try { const r = JSON.parse(localStorage.getItem(STORAGE_KEY_ALIASES)); STATE.aliasRules = (Array.isArray(r) ? r : [...DEFAULT_ALIAS_PRESETS]).map(x => ({ ...x, channel: STATE.channels.includes(x.channel) ? x.channel : '기타' })); } catch { STATE.aliasRules = [...DEFAULT_ALIAS_PRESETS]; }
+      try {
+        const tg = JSON.parse(localStorage.getItem(STORAGE_KEY_TARGET_GROUPS));
+        if (Array.isArray(tg) && tg.length) {
+          STATE.targetGroupConfigs = tg.map((item, i) => ({
+            id: item.id || `tg_${i}_${Date.now()}`,
+            name: String(item.name || '').trim() || `그룹${i + 1}`,
+            rawGroups: Array.isArray(item.rawGroups) ? item.rawGroups.map(s => String(s || '').trim()).filter(Boolean) : [],
+            isFallback: !!item.isFallback
+          }));
+          if (!STATE.targetGroupConfigs.some(c => c.isFallback)) STATE.targetGroupConfigs[STATE.targetGroupConfigs.length - 1].isFallback = true;
+        } else {
+          STATE.targetGroupConfigs = JSON.parse(JSON.stringify(DEFAULT_TARGET_GROUP_CONFIGS));
+        }
+      } catch {
+        STATE.targetGroupConfigs = JSON.parse(JSON.stringify(DEFAULT_TARGET_GROUP_CONFIGS));
+      }
       try { const g = JSON.parse(localStorage.getItem(STORAGE_KEY_GOALS)); STATE.monthlyGoals = g && typeof g === 'object' ? g : {}; } catch { STATE.monthlyGoals = {}; }
       try { const f = JSON.parse(localStorage.getItem(STORAGE_KEY_FORECASTS)); STATE.forecastItems = Array.isArray(f) ? f : []; } catch { STATE.forecastItems = []; }
+    }
+
+    function saveTargetGroupConfigsToStorage() {
+      localStorage.setItem(STORAGE_KEY_TARGET_GROUPS, JSON.stringify(STATE.targetGroupConfigs));
+      localStorage.setItem(STORAGE_KEY_GOALS, JSON.stringify(STATE.monthlyGoals));
+      recomputeProductGroups();
+      const targetYr = document.getElementById('selectGoalYear')?.value;
+      const bulkGrpSel = document.getElementById('selectBulkGoalGroup');
+      if (bulkGrpSel) {
+        bulkGrpSel.innerHTML = getTargetGroupNames().map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+      }
+      renderTargetGroupEditor();
+      if (targetYr) renderGoalMonthsGrid(targetYr);
+      refreshAllViews();
+    }
+
+    function renderTargetGroupEditor() {
+      const tbody = document.getElementById('targetGroupEditorTbody');
+      const subtitleEl = document.getElementById('goalModalSubtitle');
+      if (subtitleEl) {
+        subtitleEl.textContent = STATE.targetGroupConfigs.map(c => {
+          if (c.isFallback) return `${c.name}(미지정 기타 통합)`;
+          return c.rawGroups?.length ? `${c.name}(${c.rawGroups.join(', ')})` : c.name;
+        }).join(' · ') + ' 그룹별 월 목표 관리';
+      }
+      if (!tbody) return;
+
+      tbody.innerHTML = STATE.targetGroupConfigs.map(cfg => {
+        const isEditing = STATE.editingTargetGroupId === cfg.id;
+        const canDelete = !cfg.isFallback && STATE.targetGroupConfigs.length > 1;
+        if (isEditing) {
+          return `<tr class="bg-indigo-50/70">
+            <td class="py-2 px-3">
+              <input type="text" id="editTargetGroupName_${cfg.id}" value="${escapeHtml(cfg.name)}" class="h-8 px-2.5 text-xs font-bold border border-indigo-400 rounded-lg bg-white w-full focus:outline-none" />
+              ${cfg.isFallback ? `<span class="mt-1 inline-block text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold">기본 통합 그룹</span>` : ''}
+            </td>
+            <td class="py-2 px-3">
+              ${cfg.isFallback
+                ? `<span class="text-[11px] text-slate-500">다른 그룹에 명시되지 않은 모든 ERP 원본 품목그룹이 자동 통합됩니다.</span>`
+                : `<input type="text" id="editTargetGroupRaws_${cfg.id}" value="${escapeHtml((cfg.rawGroups || []).join(', '))}" placeholder="쉼표(,)로 구분하여 입력" class="h-8 px-2.5 text-xs border border-indigo-400 rounded-lg bg-white w-full focus:outline-none" />`
+              }
+            </td>
+            <td class="py-2 px-3 text-right whitespace-nowrap">
+              <button type="button" data-tg-id="${cfg.id}" class="btn-save-target-group text-xs font-bold text-emerald-700 hover:underline mr-2">저장</button>
+              <button type="button" class="btn-cancel-target-group text-xs text-slate-500 hover:underline">취소</button>
+            </td>
+          </tr>`;
+        }
+        const rawBadges = cfg.isFallback
+          ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">미지정 나머지 품목 전체 자동 통합</span>`
+          : ((cfg.rawGroups || []).length
+            ? cfg.rawGroups.map(rg => `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">${escapeHtml(rg)}</span>`).join(' ')
+            : `<span class="text-[11px] text-slate-400">연결된 원본 품목그룹 없음 (그룹명 일치 시 집계)</span>`);
+
+        return `<tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(cfg.name)}${cfg.isFallback ? `<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-medium">기본통합</span>` : ''}</td>
+          <td class="py-2 px-3"><div class="flex flex-wrap gap-1">${rawBadges}</div></td>
+          <td class="py-2 px-3 text-right whitespace-nowrap">
+            <button type="button" data-tg-id="${cfg.id}" class="btn-edit-target-group text-xs text-slate-600 hover:text-indigo-700 ${canDelete ? 'mr-2' : ''}">수정</button>
+            ${canDelete ? `<button type="button" data-tg-id="${cfg.id}" class="btn-del-target-group text-xs text-rose-600 hover:underline">삭제</button>` : ''}
+          </td>
+        </tr>`;
+      }).join('');
+
+      /* 업로드된 ERP 데이터에서 기본 통합 그룹으로 빠지고 있는 원본 품목그룹 추출 */
+      const unassignedBox = document.getElementById('unassignedRawGroupsBox');
+      const chipsWrap = document.getElementById('unassignedRawGroupsChips');
+      if (unassignedBox && chipsWrap) {
+        const mappedCompacts = new Set();
+        STATE.targetGroupConfigs.forEach(c => {
+          mappedCompacts.add(c.name.replace(/\s+/g, ''));
+          (c.rawGroups || []).forEach(rg => mappedCompacts.add(String(rg || '').replace(/\s+/g, '')));
+        });
+        const rawCounts = new Map();
+        for (const r of STATE.allRows) {
+          if (r.isForecast) continue;
+          const rg = cleanStr(r.rawGroup);
+          if (!rg || rg === '미분류') continue;
+          if (!mappedCompacts.has(rg.replace(/\s+/g, ''))) {
+            rawCounts.set(rg, (rawCounts.get(rg) || 0) + 1);
+          }
+        }
+        const list = [...rawCounts.entries()].sort((a, b) => b[1] - a[1]);
+        if (list.length > 0) {
+          unassignedBox.classList.remove('hidden');
+          chipsWrap.innerHTML = list.map(([rg, cnt]) =>
+            `<button type="button" data-raw-grp="${escapeHtml(rg)}" class="btn-pick-unassigned-rawgrp px-2 py-0.5 rounded-full text-[11px] font-medium bg-white border border-indigo-200 text-indigo-800 hover:bg-indigo-50 transition-colors cursor-pointer">+ ${escapeHtml(rg)} <span class="text-slate-400">(${fmtNum(cnt)}건)</span></button>`
+          ).join('');
+        } else {
+          unassignedBox.classList.add('hidden');
+        }
+      }
+      refreshIcons(document.getElementById('goalGroupEditorPanel'));
     }
 
     function saveForecastItemsToStorage() {
@@ -3507,12 +3880,114 @@
     }
 
     function renderGoalMonthsGrid(yearStr) {
-      let sum = 0;
-      document.getElementById('goalMonthsGrid').innerHTML = ['01','02','03','04','05','06','07','08','09','10','11','12'].map(mm => {
-        const ym = `${yearStr}-${mm}`, wonVal = Number(STATE.monthlyGoals[ym]) || 0; sum += wonVal;
-        return `<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1"><label class="block text-xs font-bold text-slate-700">${Number(mm)}월 목표</label><div class="flex items-center gap-1"><input type="number" data-ym="${ym}" value="${wonVal > 0 ? Math.round(wonVal / 10000) : ''}" placeholder="0" class="goal-month-input h-8 px-2 text-xs font-bold text-right border border-slate-300 rounded-lg bg-white w-full focus:outline-none focus:border-emerald-500" /><span class="text-[11px] text-slate-500 shrink-0">만원</span></div></div>`;
+      const mList = ['01','02','03','04','05','06','07','08','09','10','11','12'];
+      const grpNames = getTargetGroupNames();
+      const colTotals = new Array(12).fill(0);
+      let grandTotal = 0;
+
+      const bodyRowsHtml = grpNames.map(grp => {
+        let rowSum = 0;
+        const cells = mList.map((mm, mIdx) => {
+          const ym = `${yearStr}-${mm}`;
+          const wonVal = getGoalAmount(ym, grp);
+          rowSum += wonVal;
+          colTotals[mIdx] += wonVal;
+          const mwVal = wonVal > 0 ? Math.round(wonVal / 10000) : '';
+          return `<td class="p-1.5 border-l border-slate-200"><input type="number" data-ym="${ym}" data-grp="${escapeHtml(grp)}" value="${mwVal}" placeholder="0" class="goal-month-input h-8 px-1.5 text-xs font-bold text-right border border-slate-300 rounded-md bg-white w-[74px] focus:outline-none focus:border-emerald-500" /></td>`;
+        }).join('');
+        grandTotal += rowSum;
+        return `<tr class="hover:bg-slate-50"><td class="py-2 px-3 font-bold text-slate-800 whitespace-nowrap sticky left-0 bg-white z-10 border-r border-slate-200">${escapeHtml(grp)}</td>${cells}<td data-goal-row-total="${escapeHtml(grp)}" class="py-2 px-3 text-right font-extrabold text-emerald-700 bg-emerald-50/40 border-l border-slate-200 whitespace-nowrap">${fmtManWon(rowSum)}원</td></tr>`;
       }).join('');
-      document.getElementById('goalModalYearTotalText').textContent = `${yearStr}년 연간 목표 합계: ${fmtWon(sum)}`;
+
+      const footerCells = mList.map((mm, mIdx) => `<td data-goal-col-total="${yearStr}-${mm}" class="py-2 px-2 text-right font-bold text-slate-800 border-l border-slate-200 whitespace-nowrap">${fmtManWon(colTotals[mIdx])}</td>`).join('');
+
+      document.getElementById('goalMonthsGrid').innerHTML = `
+        <table class="w-full text-xs text-left border-collapse">
+          <thead class="bg-slate-100 text-slate-700 border-b border-slate-200">
+            <tr>
+              <th class="py-2.5 px-3 font-bold whitespace-nowrap sticky left-0 bg-slate-100 z-10 border-r border-slate-200">품목그룹 (만원)</th>
+              ${mList.map(mm => `<th class="py-2.5 px-2 font-bold text-center border-l border-slate-200 whitespace-nowrap">${Number(mm)}월</th>`).join('')}
+              <th class="py-2.5 px-3 font-bold text-right bg-emerald-50 text-emerald-900 border-l border-slate-200 whitespace-nowrap">연간 합계</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">${bodyRowsHtml}</tbody>
+          <tfoot class="bg-slate-100 border-t-2 border-slate-300">
+            <tr>
+              <td class="py-2 px-3 font-extrabold text-slate-900 whitespace-nowrap sticky left-0 bg-slate-100 z-10 border-r border-slate-200">월별 합계</td>
+              ${footerCells}
+              <td id="goalGridGrandTotal" class="py-2 px-3 text-right font-extrabold text-blue-800 bg-blue-50 border-l border-slate-200 whitespace-nowrap">${fmtManWon(grandTotal)}원</td>
+            </tr>
+          </tfoot>
+        </table>`;
+      document.getElementById('goalModalYearTotalText').textContent = `${yearStr}년 연간 목표 합계: ${fmtWon(grandTotal)}`;
+    }
+
+    function recalcGoalModalGridTotals() {
+      const yearStr = document.getElementById('selectGoalYear').value;
+      const mList = ['01','02','03','04','05','06','07','08','09','10','11','12'];
+      const rowSums = new Map(getTargetGroupNames().map(g => [g, 0]));
+      const colSums = new Map(mList.map(mm => [`${yearStr}-${mm}`, 0]));
+      let grand = 0;
+      document.querySelectorAll('.goal-month-input').forEach(inp => {
+        const won = (Number(inp.value) || 0) * 10000;
+        const grp = inp.dataset.grp, ym = inp.dataset.ym;
+        if (rowSums.has(grp)) rowSums.set(grp, rowSums.get(grp) + won);
+        if (colSums.has(ym)) colSums.set(ym, colSums.get(ym) + won);
+        grand += won;
+      });
+      rowSums.forEach((v, g) => {
+        const el = document.querySelector(`[data-goal-row-total="${CSS.escape(g)}"]`);
+        if (el) el.textContent = `${fmtManWon(v)}원`;
+      });
+      colSums.forEach((v, ym) => {
+        const el = document.querySelector(`[data-goal-col-total="${ym}"]`);
+        if (el) el.textContent = fmtManWon(v);
+      });
+      const gEl = document.getElementById('goalGridGrandTotal');
+      if (gEl) gEl.textContent = `${fmtManWon(grand)}원`;
+      document.getElementById('goalModalYearTotalText').textContent = `${yearStr}년 연간 목표 합계: ${fmtWon(grand)}`;
+    }
+
+    function parseTargetGoalsWorkbook(buf) {
+      const wb = XLSX.read(buf, { type: 'array' });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
+      let headerRowIdx = -1, yearStr = document.getElementById('selectGoalYear')?.value || '2026';
+      const monthCols = {};
+      for (let r = 0; r < Math.min(10, matrix.length); r++) {
+        const row = matrix[r] || [];
+        let foundM = 0;
+        row.forEach((cell, cIdx) => {
+          const s = String(cell || '').trim();
+          if (/^20\d{2}$/.test(s)) yearStr = s;
+          const mMatch = s.match(/^(\d{1,2})월$/);
+          if (mMatch) {
+            monthCols[String(Number(mMatch[1])).padStart(2, '0')] = cIdx;
+            foundM++;
+          }
+        });
+        if (foundM >= 6) { headerRowIdx = r; break; }
+      }
+      if (headerRowIdx < 0) throw new Error('월별(1월~12월) 헤더를 찾을 수 없습니다.');
+
+      const validGroups = new Set(getTargetGroupNames());
+      const parsed = {};
+      for (let r = headerRowIdx + 1; r < matrix.length; r++) {
+        const row = matrix[r] || [];
+        const labelCell = row.find(c => typeof c === 'string' && c.trim() !== '');
+        if (!labelCell) continue;
+        const lbl = labelCell.trim();
+        if (lbl === '합계' || lbl === '총계') continue;
+        const mappedGrp = normalizeGroupName(lbl);
+        if (!validGroups.has(mappedGrp)) continue;
+        Object.entries(monthCols).forEach(([mm, cIdx]) => {
+          const ym = `${yearStr}-${mm}`;
+          const val = Number(String(row[cIdx] ?? 0).replace(/,/g, '')) || 0;
+          if (!parsed[ym]) parsed[ym] = {};
+          parsed[ym][mappedGrp] = (parsed[ym][mappedGrp] || 0) + val;
+        });
+      }
+      return { yearStr, goals: parsed };
     }
 
     function saveMonthlyGoalsToStorage() { localStorage.setItem(STORAGE_KEY_GOALS, JSON.stringify(STATE.monthlyGoals)); refreshAllViews(); }
@@ -3552,9 +4027,9 @@
       const hubGoal = document.getElementById('hubCardGoalSummary');
       if (hubGoal) {
         const targetYr = STATE.selectedYear !== 'ALL' ? STATE.selectedYear : (STATE.availableYears[STATE.availableYears.length - 1] || String(new Date().getFullYear()));
-        const yrKeys = Object.keys(STATE.monthlyGoals).filter(k => k.startsWith(`${targetYr}-`) && STATE.monthlyGoals[k] > 0);
-        const yrSum = yrKeys.reduce((s, k) => s + (Number(STATE.monthlyGoals[k]) || 0), 0);
-        hubGoal.innerHTML = `<p>${targetYr}년 목표 설정 월: <strong class="text-emerald-700">${yrKeys.length}개월</strong></p><p>${targetYr}년 설정 목표 합계: <strong>${fmtWon(yrSum)}</strong></p>`;
+        const yrKeys = Object.keys(STATE.monthlyGoals).filter(k => k.startsWith(`${targetYr}-`) && getGoalAmount(k, 'ALL') > 0);
+        const yrSum = yrKeys.reduce((s, k) => s + getGoalAmount(k, 'ALL'), 0);
+        hubGoal.innerHTML = `<p>${targetYr}년 목표 설정 월: <strong class="text-emerald-700">${yrKeys.length}개월</strong> (${getTargetGroupNames().length}개 품목그룹 연동)</p><p>${targetYr}년 설정 목표 합계: <strong>${fmtWon(yrSum)}</strong></p>`;
       }
 
       const hubFc = document.getElementById('hubCardForecastSummary');
@@ -3665,6 +4140,12 @@
       const yrs = [...new Set([...STATE.availableYears, curYr, String(Number(curYr) + 1), ...(preferredYear ? [String(preferredYear)] : [])])].sort();
       const defaultYr = preferredYear ? String(preferredYear) : (STATE.selectedYear !== 'ALL' ? STATE.selectedYear : (STATE.availableYears[STATE.availableYears.length - 1] || curYr));
       sel.innerHTML = yrs.map(y => `<option value="${y}" ${y === defaultYr ? 'selected' : ''}>${y}년</option>`).join('');
+      const bulkGrpSel = document.getElementById('selectBulkGoalGroup');
+      if (bulkGrpSel) {
+        bulkGrpSel.innerHTML = getTargetGroupNames().map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
+      }
+      STATE.editingTargetGroupId = null;
+      renderTargetGroupEditor();
       renderGoalMonthsGrid(defaultYr);
       const modal = document.getElementById('modalSettingsGoal');
       modal.classList.remove('hidden'); refreshIcons(modal);
@@ -3713,7 +4194,7 @@
     }
 
     function exportJsonBackup() {
-      const payload = { version: '4.4', exportedAt: new Date().toISOString(), meta: { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt }, allRows: STATE.allRows, aliasRules: STATE.aliasRules, channels: STATE.channels, channelColors: STATE.channelColors, monthlyGoals: STATE.monthlyGoals, forecastItems: STATE.forecastItems };
+      const payload = { version: '4.4', exportedAt: new Date().toISOString(), meta: { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt }, allRows: STATE.allRows, aliasRules: STATE.aliasRules, channels: STATE.channels, channelColors: STATE.channelColors, targetGroupConfigs: STATE.targetGroupConfigs, monthlyGoals: STATE.monthlyGoals, forecastItems: STATE.forecastItems };
       const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' })), a = document.createElement('a');
       a.href = url; a.download = `잘넷_매출분석기_백업_${new Date().toISOString().slice(0,10)}.json`;
       document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
@@ -3728,11 +4209,12 @@
           if (Array.isArray(data.channels) && data.channels.length) { STATE.channels = data.channels; if (!STATE.channels.includes('기타')) STATE.channels.push('기타'); localStorage.setItem(STORAGE_KEY_CHANNELS, JSON.stringify(STATE.channels)); }
           if (data.channelColors && typeof data.channelColors === 'object') { STATE.channelColors = { ...DEFAULT_CHANNEL_COLORS, ...data.channelColors }; localStorage.setItem(STORAGE_KEY_CHANNEL_COLORS, JSON.stringify(STATE.channelColors)); }
           if (Array.isArray(data.aliasRules)) { STATE.aliasRules = data.aliasRules.map(r => ({ ...r, channel: STATE.channels.includes(r.channel) ? r.channel : '기타' })); localStorage.setItem(STORAGE_KEY_ALIASES, JSON.stringify(STATE.aliasRules)); }
+          if (Array.isArray(data.targetGroupConfigs) && data.targetGroupConfigs.length) { STATE.targetGroupConfigs = data.targetGroupConfigs; localStorage.setItem(STORAGE_KEY_TARGET_GROUPS, JSON.stringify(STATE.targetGroupConfigs)); }
           if (data.monthlyGoals && typeof data.monthlyGoals === 'object') { STATE.monthlyGoals = data.monthlyGoals; localStorage.setItem(STORAGE_KEY_GOALS, JSON.stringify(STATE.monthlyGoals)); }
           if (Array.isArray(data.forecastItems)) { STATE.forecastItems = data.forecastItems; localStorage.setItem(STORAGE_KEY_FORECASTS, JSON.stringify(STATE.forecastItems)); }
 
           const rawRows = Array.isArray(data.allRows) ? data.allRows : [...(data.prevRows || []), ...(data.currentRows || [])];
-          STATE.allRows = rawRows.map(r => { const rec = { ...r, group: normalizeGroupName(r.group) }; rec.carryType = r.carryType || classifyCarryoverRow(rec); return rec; });
+          STATE.allRows = rawRows.map(r => { const rawG = r.rawGroup || r.group; const rec = { ...r, rawGroup: rawG, group: normalizeGroupName(rawG) }; rec.carryType = r.carryType || classifyCarryoverRow(rec); return rec; });
           STATE.latestShipDate = data.meta?.latestShipDate || computeLatestShipDate(STATE.allRows);
           STATE.lastUpdatedAt = data.meta?.lastUpdatedAt || formatNowTimestamp();
           precomputeClientMappings(); rebuildUniqueRawClientsCache();
@@ -3905,25 +4387,23 @@
             const targetYmsForGoals = (STATE.selectedYear !== 'ALL' && STATE.selectedMonths.length === 0)
               ? ['01','02','03','04','05','06','07','08','09','10','11','12'].map(mm => `${STATE.selectedYear}-${mm}`)
               : activeYms;
-            const pptGoals = targetYmsForGoals
-              .map(ym => ({ ym, goal: Number(STATE.monthlyGoals[ym]) || 0 }))
-              .filter(x => x.goal > 0);
+            const scopedGoalStats = buildScopedPeriodGoalStats(targetYmsForGoals, sC, 'ALL');
+            const pptGoals = scopedGoalStats.months.filter(x => x.hasGoal);
 
             if (pptGoals.length > 0) {
-              const totGoal = pptGoals.reduce((s, g) => s + g.goal, 0);
-              const totActInGoals = pptGoals.reduce((s, g) => s + calcMetrics(sC.filter(r => r.ym === g.ym)).netSales, 0);
-              const totPct = totGoal > 0 ? (totActInGoals / totGoal) * 100 : 0;
-              const totDiff = totActInGoals - totGoal;
+              const totGoal = scopedGoalStats.grand.goal;
+              const totActInGoals = scopedGoalStats.grand.act;
+              const totPct = scopedGoalStats.grand.rate;
+              const totDiff = scopedGoalStats.grand.diff;
 
               if (pptGoals.length <= 4) {
                 const gHdr = [{ text: '목표 설정 연월', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'center' } }, { text: '목표 매출(VAT별도)', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } }, { text: '순매출 실적', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } }, { text: '달성률', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } }, { text: '목표 대비 차액', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } }];
                 const gBody = pptGoals.map(g => {
-                  const act = calcMetrics(sC.filter(r => r.ym === g.ym)).netSales, pct = (act / g.goal) * 100, diff = act - g.goal;
-                  return [{ text: g.ym, options: { align: 'center', bold: true } }, { text: fmtWon(g.goal), options: { align: 'right' } }, { text: fmtWon(act), options: { align: 'right', bold: true } }, { text: `${pct.toFixed(1)}%`, options: { align: 'right', bold: true, color: pct >= 100 ? '059669' : '1D4ED8' } }, { text: `${diff >= 0 ? '+' : ''}${fmtWon(diff)}`, options: { align: 'right', color: diff >= 0 ? '059669' : 'DC2626' } }];
+                  return [{ text: g.ym, options: { align: 'center', bold: true } }, { text: fmtWon(g.goal), options: { align: 'right' } }, { text: fmtWon(g.act), options: { align: 'right', bold: true } }, { text: `${g.rate.toFixed(1)}%`, options: { align: 'right', bold: true, color: g.rate >= 100 ? '059669' : '1D4ED8' } }, { text: `${g.diff >= 0 ? '+' : ''}${fmtWon(g.diff)}`, options: { align: 'right', color: g.diff >= 0 ? '059669' : 'DC2626' } }];
                 });
                 if (pptGoals.length > 1) {
                   gBody.push([
-                    { text: '합계', options: { align: 'center', bold: true, fill: 'ECFDF5' } },
+                    { text: '선택기간 합계', options: { align: 'center', bold: true, fill: 'ECFDF5' } },
                     { text: fmtWon(totGoal), options: { align: 'right', bold: true, fill: 'ECFDF5' } },
                     { text: fmtWon(totActInGoals), options: { align: 'right', bold: true, fill: 'ECFDF5' } },
                     { text: `${totPct.toFixed(1)}%`, options: { align: 'right', bold: true, fill: 'ECFDF5', color: totPct >= 100 ? '059669' : '1D4ED8' } },
@@ -3932,12 +4412,11 @@
                 }
                 s1.addTable([gHdr, ...gBody], { x: 0.4, y: 3.68, w: 9.2, colW: [1.5, 2.0, 2.0, 1.3, 2.4], fontSize: 8.5, margin: [2.5,4,2.5,4], border: { color: 'CBD5E1', pt: 0.5 } });
               } else {
-                // 5개월 이상인 경우 KPI 슬라이드 하단엔 기간 총괄 목표 요약표를 배치하고, 뒤이어 전체 월별 목표 상세 슬라이드를 생성
                 const sumHdr = [
-                  { text: `기간 목표 달성 요약 (${pptGoals.length}개월 기준)`, options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'center' } },
+                  { text: `선택 기간 목표 달성 요약 (${pptGoals.length}개월 기준)`, options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'center' } },
                   { text: '목표 매출 합계', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
                   { text: '순매출 실적 합계', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
-                  { text: '누적 달성률', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
+                  { text: '선택기간 달성률', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
                   { text: '목표 대비 차액', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } }
                 ];
                 const sumRow = [
@@ -3949,37 +4428,52 @@
                 ];
                 s1.addTable([sumHdr, sumRow], { x: 0.4, y: 3.85, w: 9.2, colW: [2.2, 1.85, 1.85, 1.25, 2.05], fontSize: 8.5, margin: [3,4,3,4], border: { color: 'CBD5E1', pt: 0.5 } });
 
+                /* 월별 목표 달성 상세 슬라이드 (분기 소계 포함) */
                 const gFullHdr = [
-                  { text: '대상 연월', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'center' } },
+                  { text: '대상 구분', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'center' } },
                   { text: '목표 매출(VAT별도)', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
                   { text: '순매출 실적(VAT별도)', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
                   { text: '달성률', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
                   { text: '목표 대비 차액', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
                   { text: '달성 상태', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'center' } }
                 ];
-                const gFullRows = pptGoals.map(g => {
-                  const act = calcMetrics(sC.filter(r => r.ym === g.ym)).netSales;
-                  const pct = (act / g.goal) * 100;
-                  const diff = act - g.goal;
-                  const statusTxt = act === 0 ? '진행 예정' : (pct >= 100 ? '목표 달성' : (pct >= 80 ? '순항' : '주의'));
-                  const statusCol = act === 0 ? '64748B' : (pct >= 100 ? '059669' : (pct >= 80 ? '1D4ED8' : 'D97706'));
-                  return [
+                const gFullRows = [];
+                pptGoals.forEach((g, idx) => {
+                  const statusTxt = g.act === 0 ? '진행 예정' : (g.rate >= 100 ? '목표 달성' : (g.rate >= 80 ? '순항' : '주의'));
+                  const statusCol = g.act === 0 ? '64748B' : (g.rate >= 100 ? '059669' : (g.rate >= 80 ? '1D4ED8' : 'D97706'));
+                  gFullRows.push([
                     { text: g.ym, options: { align: 'center', bold: true } },
                     { text: fmtWon(g.goal), options: { align: 'right' } },
-                    { text: fmtWon(act), options: { align: 'right', bold: true } },
-                    { text: `${pct.toFixed(1)}%`, options: { align: 'right', bold: true, color: statusCol } },
-                    { text: `${diff >= 0 ? '+' : ''}${fmtWon(diff)}`, options: { align: 'right', color: diff >= 0 ? '059669' : 'DC2626' } },
+                    { text: fmtWon(g.act), options: { align: 'right', bold: true } },
+                    { text: `${g.rate.toFixed(1)}%`, options: { align: 'right', bold: true, color: statusCol } },
+                    { text: `${g.diff >= 0 ? '+' : ''}${fmtWon(g.diff)}`, options: { align: 'right', color: g.diff >= 0 ? '059669' : 'DC2626' } },
                     { text: statusTxt, options: { align: 'center', bold: true, color: statusCol } }
-                  ];
+                  ]);
+                  const nextG = pptGoals[idx + 1];
+                  const currQKey = `${g.year}-Q${Math.ceil(Number(g.mm) / 3)}`;
+                  const nextQKey = nextG ? `${nextG.year}-Q${Math.ceil(Number(nextG.mm) / 3)}` : null;
+                  if (currQKey !== nextQKey) {
+                    const qObj = scopedGoalStats.quarters.find(q => q.key === currQKey);
+                    if (qObj && qObj.hasGoal && qObj.months.length > 1) {
+                      gFullRows.push([
+                        { text: `${qObj.label} 소계`, options: { align: 'center', bold: true, fill: 'F1F5F9', color: '1E3A8A' } },
+                        { text: fmtWon(qObj.goal), options: { align: 'right', bold: true, fill: 'F1F5F9' } },
+                        { text: fmtWon(qObj.act), options: { align: 'right', bold: true, fill: 'F1F5F9' } },
+                        { text: `${qObj.rate.toFixed(1)}%`, options: { align: 'right', bold: true, fill: 'F1F5F9', color: qObj.rate >= 100 ? '059669' : '1D4ED8' } },
+                        { text: `${qObj.diff >= 0 ? '+' : ''}${fmtWon(qObj.diff)}`, options: { align: 'right', bold: true, fill: 'F1F5F9', color: qObj.diff >= 0 ? '059669' : 'DC2626' } },
+                        { text: qObj.rate >= 100 ? '분기 달성' : '분기 누계', options: { align: 'center', bold: true, fill: 'F1F5F9', color: '1E3A8A' } }
+                      ]);
+                    }
+                  }
                 });
 
-                chunkArray(gFullRows, 12).forEach((pg, pIdx, pArr) => {
+                chunkArray(gFullRows, 14).forEach((pg, pIdx, pArr) => {
                   const sGoal = pptx.addSlide();
-                  sGoal.addText(`${title} - 월별 목표 매출 달성률 상세${pArr.length > 1 ? ` (${pIdx + 1}/${pArr.length})` : ''}`, { x: 0.4, y: 0.25, w: 9.2, h: 0.36, fontSize: 14.5, bold: true, color: '0F172A' });
+                  sGoal.addText(`${title} - 월별·분기 소계 목표 달성률 상세${pArr.length > 1 ? ` (${pIdx + 1}/${pArr.length})` : ''}`, { x: 0.4, y: 0.25, w: 9.2, h: 0.36, fontSize: 14.5, bold: true, color: '0F172A' });
                   const pageRows = [...pg];
                   if (pIdx === pArr.length - 1) {
                     pageRows.push([
-                      { text: '합계', options: { align: 'center', bold: true, fill: 'ECFDF5' } },
+                      { text: '선택기간 합계', options: { align: 'center', bold: true, fill: 'ECFDF5' } },
                       { text: fmtWon(totGoal), options: { align: 'right', bold: true, fill: 'ECFDF5' } },
                       { text: fmtWon(totActInGoals), options: { align: 'right', bold: true, fill: 'ECFDF5' } },
                       { text: `${totPct.toFixed(1)}%`, options: { align: 'right', bold: true, fill: 'ECFDF5', color: totPct >= 100 ? '059669' : '1D4ED8' } },
@@ -3987,9 +4481,232 @@
                       { text: totPct >= 100 ? '전체 달성' : '진행 중', options: { align: 'center', bold: true, fill: 'ECFDF5', color: totPct >= 100 ? '059669' : '1D4ED8' } }
                     ]);
                   }
-                  sGoal.addTable([gFullHdr, ...pageRows], { x: 0.4, y: 0.72, w: 9.2, colW: [1.2, 1.85, 1.85, 1.15, 2.05, 1.1], fontSize: 8.2, margin: [2, 4, 2, 4], border: { color: 'CBD5E1', pt: 0.5 } });
+                  sGoal.addTable([gFullHdr, ...pageRows], { x: 0.4, y: 0.72, w: 9.2, colW: [1.55, 1.75, 1.75, 1.05, 2.0, 1.1], fontSize: 8.0, margin: [2, 4, 2, 4], border: { color: 'CBD5E1', pt: 0.5 } });
                 });
               }
+
+              /* 선택 기간 내 분기별 · 반기별 · 연별 목표 달성률 요약 슬라이드 */
+              const activeQuarters = scopedGoalStats.quarters.filter(q => q.hasGoal);
+              const activeHalves = scopedGoalStats.halves.filter(h => h.hasGoal);
+              const activeYears = scopedGoalStats.years.filter(y => y.hasGoal);
+              if (activeQuarters.length > 0 || activeHalves.length > 0) {
+                const sPeriodSummary = pptx.addSlide();
+                sPeriodSummary.addText(`${title} - 분기별 · 반기별 · 연별 목표 달성률 요약`, { x: 0.4, y: 0.25, w: 9.2, h: 0.36, fontSize: 14.5, bold: true, color: '0F172A' });
+                sPeriodSummary.addText(`현재 선택 기간(${pptGoals[0].ym} ~ ${pptGoals[pptGoals.length - 1].ym}) 내 포함된 월 기준 산출`, { x: 0.4, y: 0.62, w: 9.2, h: 0.24, fontSize: 9, color: '475569' });
+
+                if (activeQuarters.length > 0) {
+                  const qImg = await renderHiDpiChartImage({
+                    widthIn: 4.5, heightIn: 3.9,
+                    configBuilder: (S) => ({
+                      type: 'bar',
+                      data: {
+                        labels: activeQuarters.map(q => q.shortLabel),
+                        datasets: [
+                          { seriesKey: 'prevNet', label: '목표 매출', data: activeQuarters.map(q => q.goal), backgroundColor: 'rgba(148,163,184,0.8)', borderRadius: 4*S, maxBarThickness: 28*S },
+                          { seriesKey: 'currNet', label: '순매출 실적', data: activeQuarters.map(q => q.act), backgroundColor: 'rgba(5,150,105,0.9)', borderRadius: 4*S, maxBarThickness: 28*S }
+                        ]
+                      },
+                      options: {
+                        layout: { padding: { top: (showLbl ? 24 : 8)*S } },
+                        plugins: { barValueLabel: { enabled: showLbl, scale: S }, title: { display: true, text: '분기별 목표 vs 실적', font: { size: 11.5*S, weight: 'bold' } }, legend: { position: 'top', labels: { font: { size: 9.5*S } } } },
+                        scales: { x: { ticks: { font: { size: 9.5*S, weight: 'bold' } } }, y: { beginAtZero: true, grace: '16%', ticks: { font: { size: 9.5*S }, callback: fmtManWon } } }
+                      }
+                    })
+                  });
+                  sPeriodSummary.addImage({ data: qImg, x: 0.4, y: 0.95, w: 4.5, h: 3.9 });
+                }
+
+                const pSumHdr = [
+                  { text: '기간 구분', options: { bold: true, fill: '065F46', color: 'FFFFFF' } },
+                  { text: '목표 매출', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
+                  { text: '순매출 실적', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
+                  { text: '달성률', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
+                  { text: '차액', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } }
+                ];
+                const makePeriodRows = (list, fillHex = null) => list.map(item => [
+                  { text: item.label, options: { bold: true, ...(fillHex ? { fill: fillHex } : {}) } },
+                  { text: fmtManWon(item.goal) + '원', options: { align: 'right', ...(fillHex ? { fill: fillHex } : {}) } },
+                  { text: fmtManWon(item.act) + '원', options: { align: 'right', bold: true, ...(fillHex ? { fill: fillHex } : {}) } },
+                  { text: `${item.rate.toFixed(1)}%`, options: { align: 'right', bold: true, color: item.rate >= 100 ? '059669' : '1D4ED8', ...(fillHex ? { fill: fillHex } : {}) } },
+                  { text: `${item.diff >= 0 ? '+' : ''}${fmtManWon(item.diff)}원`, options: { align: 'right', color: item.diff >= 0 ? '059669' : 'DC2626', ...(fillHex ? { fill: fillHex } : {}) } }
+                ]);
+                const pSumRows = [
+                  ...makePeriodRows(activeQuarters),
+                  ...makePeriodRows(activeHalves, 'F0FDF4'),
+                  ...makePeriodRows(activeYears, 'EFF6FF')
+                ];
+                sPeriodSummary.addTable([pSumHdr, ...pSumRows], { x: 5.05, y: 0.98, w: 4.55, colW: [1.3, 0.85, 0.85, 0.65, 0.9], fontSize: 8.0, margin: [3, 3, 3, 3], border: { color: 'CBD5E1', pt: 0.5 } });
+              }
+
+              /* 품목그룹별 목표 대비 실적 및 분기·반기·연별 달성률 매트릭스 슬라이드 */
+              const targetGrpNames = getTargetGroupNames();
+              const hasGrpGoals = pptGoals.some(g => targetGrpNames.some(grp => getGoalAmount(g.ym, grp) > 0));
+              if (hasGrpGoals) {
+                const sGrpGoal = pptx.addSlide();
+                sGrpGoal.addText(`${title} - 품목그룹별 목표 대비 실적 분석`, { x: 0.4, y: 0.25, w: 9.2, h: 0.36, fontSize: 14.5, bold: true, color: '0F172A' });
+                sGrpGoal.addText(`현재 선택 기간(${pptGoals[0].ym} ~ ${pptGoals[pptGoals.length - 1].ym}) 품목그룹별 실적 비교`, { x: 0.4, y: 0.62, w: 9.2, h: 0.24, fontSize: 9, color: '475569' });
+
+                const grpStats = targetGrpNames.map(grp => {
+                  const st = buildScopedPeriodGoalStats(targetYmsForGoals, sC, grp);
+                  return { grp, st, gGoal: st.grand.goal, gAct: st.grand.act, gPct: st.grand.rate, gDiff: st.grand.diff };
+                });
+
+                const ggImg = await renderHiDpiChartImage({
+                  widthIn: 4.55, heightIn: 3.9,
+                  configBuilder: (S) => ({
+                    type: 'bar',
+                    data: {
+                      labels: grpStats.map(x => x.grp),
+                      datasets: [
+                        { seriesKey: 'prevNet', label: '목표 매출', data: grpStats.map(x => x.gGoal), backgroundColor: 'rgba(148,163,184,0.8)', borderRadius: 4*S, maxBarThickness: 28*S },
+                        { seriesKey: 'currNet', label: '순매출 실적', data: grpStats.map(x => x.gAct), backgroundColor: 'rgba(37,99,235,0.9)', borderRadius: 4*S, maxBarThickness: 28*S }
+                      ]
+                    },
+                    options: {
+                      layout: { padding: { top: (showLbl ? 24 : 8)*S } },
+                      plugins: { barValueLabel: { enabled: showLbl, scale: S }, legend: { position: 'top', labels: { font: { size: 10*S } } } },
+                      scales: { x: { ticks: { font: { size: 9.5*S, weight: 'bold' } } }, y: { beginAtZero: true, grace: '16%', ticks: { font: { size: 9.5*S }, callback: fmtManWon } } }
+                    }
+                  })
+                });
+                sGrpGoal.addImage({ data: ggImg, x: 0.4, y: 0.95, w: 4.55, h: 3.9 });
+
+                const ggHdr = [
+                  { text: '품목그룹', options: { bold: true, fill: '1E3A8A', color: 'FFFFFF' } },
+                  { text: '목표 매출', options: { bold: true, fill: '1E3A8A', color: 'FFFFFF', align: 'right' } },
+                  { text: '순매출 실적', options: { bold: true, fill: '1E3A8A', color: 'FFFFFF', align: 'right' } },
+                  { text: '달성률', options: { bold: true, fill: '1E3A8A', color: 'FFFFFF', align: 'right' } },
+                  { text: '차액', options: { bold: true, fill: '1E3A8A', color: 'FFFFFF', align: 'right' } }
+                ];
+                const ggRows = grpStats.map(x => [
+                  { text: x.grp, options: { bold: true } },
+                  { text: fmtManWon(x.gGoal) + '원', options: { align: 'right' } },
+                  { text: fmtManWon(x.gAct) + '원', options: { align: 'right', bold: true } },
+                  { text: `${x.gPct.toFixed(1)}%`, options: { align: 'right', bold: true, color: x.gPct >= 100 ? '059669' : '1D4ED8' } },
+                  { text: `${x.gDiff >= 0 ? '+' : ''}${fmtManWon(x.gDiff)}원`, options: { align: 'right', color: x.gDiff >= 0 ? '059669' : 'DC2626' } }
+                ]);
+                ggRows.push([
+                  { text: '합계', options: { bold: true, fill: 'EFF6FF' } },
+                  { text: fmtManWon(totGoal) + '원', options: { align: 'right', bold: true, fill: 'EFF6FF' } },
+                  { text: fmtManWon(totActInGoals) + '원', options: { align: 'right', bold: true, fill: 'EFF6FF' } },
+                  { text: `${totPct.toFixed(1)}%`, options: { align: 'right', bold: true, fill: 'EFF6FF', color: totPct >= 100 ? '059669' : '1D4ED8' } },
+                  { text: `${totDiff >= 0 ? '+' : ''}${fmtManWon(totDiff)}원`, options: { align: 'right', bold: true, fill: 'EFF6FF', color: totDiff >= 0 ? '059669' : 'DC2626' } }
+                ]);
+                sGrpGoal.addTable([ggHdr, ...ggRows], { x: 5.05, y: 1.25, w: 4.55, colW: [1.15, 0.9, 0.9, 0.68, 0.92], fontSize: 8.2, margin: [4, 3, 4, 3], border: { color: 'CBD5E1', pt: 0.5 } });
+
+                /* 품목그룹별 분기·반기·연별 달성률(%) 매트릭스 슬라이드 */
+                const periodCols = [
+                  ...activeQuarters.map(q => ({ key: q.key, type: 'q', label: q.shortLabel })),
+                  ...activeHalves.map(h => ({ key: h.key, type: 'h', label: h.shortLabel })),
+                  { key: 'GRAND', type: 'grand', label: '선택기간 합계' }
+                ];
+                if (periodCols.length > 1) {
+                  const sMatrix = pptx.addSlide();
+                  sMatrix.addText(`${title} - 품목그룹별 분기 · 반기 · 연별 달성률 매트릭스`, { x: 0.4, y: 0.25, w: 9.2, h: 0.36, fontSize: 14.5, bold: true, color: '0F172A' });
+                  sMatrix.addText(`표기 형식: 달성률(%) / 순매출실적 (현재 선택 기간 내 포함된 월 기준)`, { x: 0.4, y: 0.62, w: 9.2, h: 0.24, fontSize: 9, color: '475569' });
+
+                  const mHdr = [
+                    { text: '품목그룹', options: { bold: true, fill: '1E293B', color: 'FFFFFF' } },
+                    ...periodCols.map(pc => ({ text: pc.label, options: { bold: true, fill: pc.type === 'grand' ? '1D4ED8' : (pc.type === 'h' ? '065F46' : '334155'), color: 'FFFFFF', align: 'right' } }))
+                  ];
+                  const mRows = grpStats.map(x => [
+                    { text: x.grp, options: { bold: true } },
+                    ...periodCols.map(pc => {
+                      const b = pc.type === 'q' ? x.st.quarters.find(q => q.key === pc.key)
+                        : (pc.type === 'h' ? x.st.halves.find(h => h.key === pc.key) : x.st.grand);
+                      if (!b || !b.hasGoal) return { text: '-', options: { align: 'right', color: '94A3B8' } };
+                      return {
+                        text: `${b.rate.toFixed(1)}%\n(${fmtManWon(b.act)})`,
+                        options: { align: 'right', bold: pc.type === 'grand', color: b.rate >= 100 ? '059669' : '1E293B', ...(pc.type === 'grand' ? { fill: 'EFF6FF' } : {}) }
+                      };
+                    })
+                  ]);
+                  mRows.push([
+                    { text: '전체 합계', options: { bold: true, fill: 'F1F5F9' } },
+                    ...periodCols.map(pc => {
+                      const b = pc.type === 'q' ? scopedGoalStats.quarters.find(q => q.key === pc.key)
+                        : (pc.type === 'h' ? scopedGoalStats.halves.find(h => h.key === pc.key) : scopedGoalStats.grand);
+                      if (!b || !b.hasGoal) return { text: '-', options: { align: 'right', fill: 'F1F5F9' } };
+                      return {
+                        text: `${b.rate.toFixed(1)}%\n(${fmtManWon(b.act)})`,
+                        options: { align: 'right', bold: true, fill: 'F1F5F9', color: b.rate >= 100 ? '059669' : '1D4ED8' }
+                      };
+                    })
+                  ]);
+                  const firstColW = 1.45;
+                  const remW = (9.2 - firstColW) / periodCols.length;
+                  sMatrix.addTable([mHdr, ...mRows], { x: 0.4, y: 0.98, w: 9.2, colW: [firstColW, ...periodCols.map(() => remW)], fontSize: 8.0, margin: [3, 3, 3, 3], border: { color: 'CBD5E1', pt: 0.5 } });
+                }
+              }
+            }
+          } else if (scope === 'group' && target) {
+            const targetYmsForGroup = (STATE.selectedYear !== 'ALL' && STATE.selectedMonths.length === 0)
+              ? ['01','02','03','04','05','06','07','08','09','10','11','12'].map(mm => `${STATE.selectedYear}-${mm}`)
+              : activeYms;
+            const grpScoped = buildScopedPeriodGoalStats(targetYmsForGroup, sC, target);
+            const grpGoals = grpScoped.months.filter(x => x.hasGoal);
+            if (grpGoals.length > 0) {
+              const gTotGoal = grpScoped.grand.goal;
+              const gTotAct = grpScoped.grand.act;
+              const gTotPct = grpScoped.grand.rate;
+              const gTotDiff = grpScoped.grand.diff;
+              const ggSummaryHdr = [
+                { text: `[${target}] 선택 기간 목표 요약`, options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'center' } },
+                { text: '목표 매출(VAT별도)', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
+                { text: '순매출 실적', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
+                { text: '목표 달성률', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
+                { text: '목표 대비 차액', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } }
+              ];
+              const ggSummaryRow = [
+                { text: `${grpGoals[0].ym} ~ ${grpGoals[grpGoals.length - 1].ym} (${grpGoals.length}개월)`, options: { align: 'center', bold: true } },
+                { text: fmtWon(gTotGoal), options: { align: 'right', bold: true } },
+                { text: fmtWon(gTotAct), options: { align: 'right', bold: true } },
+                { text: `${gTotPct.toFixed(1)}%`, options: { align: 'right', bold: true, color: gTotPct >= 100 ? '059669' : '1D4ED8' } },
+                { text: `${gTotDiff >= 0 ? '+' : ''}${fmtWon(gTotDiff)}`, options: { align: 'right', bold: true, color: gTotDiff >= 0 ? '059669' : 'DC2626' } }
+              ];
+              s1.addTable([ggSummaryHdr, ggSummaryRow], { x: 0.4, y: 3.85, w: 9.2, colW: [2.2, 1.85, 1.85, 1.25, 2.05], fontSize: 8.5, margin: [3, 4, 3, 4], border: { color: 'CBD5E1', pt: 0.5 } });
+
+              /* 특정 품목그룹 전용: 월별 · 분기별 · 반기별 목표 달성률 상세 슬라이드 */
+              const sGrpPeriod = pptx.addSlide();
+              sGrpPeriod.addText(`${title} - 기간별(월·분기·반기) 목표 달성률 상세`, { x: 0.4, y: 0.25, w: 9.2, h: 0.36, fontSize: 14.5, bold: true, color: '0F172A' });
+              const gpHdr = [
+                { text: '기간 구분', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'center' } },
+                { text: '목표 매출(VAT별도)', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
+                { text: '순매출 실적(VAT별도)', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
+                { text: '달성률', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
+                { text: '목표 대비 차액', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } }
+              ];
+              const gpRows = [
+                ...grpGoals.map(g => [
+                  { text: g.ym, options: { align: 'center' } },
+                  { text: fmtWon(g.goal), options: { align: 'right' } },
+                  { text: fmtWon(g.act), options: { align: 'right', bold: true } },
+                  { text: `${g.rate.toFixed(1)}%`, options: { align: 'right', bold: true, color: g.rate >= 100 ? '059669' : '1D4ED8' } },
+                  { text: `${g.diff >= 0 ? '+' : ''}${fmtWon(g.diff)}`, options: { align: 'right', color: g.diff >= 0 ? '059669' : 'DC2626' } }
+                ]),
+                ...grpScoped.quarters.filter(q => q.hasGoal).map(q => [
+                  { text: q.label, options: { align: 'center', bold: true, fill: 'F1F5F9' } },
+                  { text: fmtWon(q.goal), options: { align: 'right', bold: true, fill: 'F1F5F9' } },
+                  { text: fmtWon(q.act), options: { align: 'right', bold: true, fill: 'F1F5F9' } },
+                  { text: `${q.rate.toFixed(1)}%`, options: { align: 'right', bold: true, fill: 'F1F5F9', color: q.rate >= 100 ? '059669' : '1D4ED8' } },
+                  { text: `${q.diff >= 0 ? '+' : ''}${fmtWon(q.diff)}`, options: { align: 'right', bold: true, fill: 'F1F5F9', color: q.diff >= 0 ? '059669' : 'DC2626' } }
+                ]),
+                ...grpScoped.halves.filter(h => h.hasGoal).map(h => [
+                  { text: h.label, options: { align: 'center', bold: true, fill: 'ECFDF5' } },
+                  { text: fmtWon(h.goal), options: { align: 'right', bold: true, fill: 'ECFDF5' } },
+                  { text: fmtWon(h.act), options: { align: 'right', bold: true, fill: 'ECFDF5' } },
+                  { text: `${h.rate.toFixed(1)}%`, options: { align: 'right', bold: true, fill: 'ECFDF5', color: h.rate >= 100 ? '059669' : '1D4ED8' } },
+                  { text: `${h.diff >= 0 ? '+' : ''}${fmtWon(h.diff)}`, options: { align: 'right', bold: true, fill: 'ECFDF5', color: h.diff >= 0 ? '059669' : 'DC2626' } }
+                ]),
+                [
+                  { text: '선택기간 합계', options: { align: 'center', bold: true, fill: 'EFF6FF' } },
+                  { text: fmtWon(gTotGoal), options: { align: 'right', bold: true, fill: 'EFF6FF' } },
+                  { text: fmtWon(gTotAct), options: { align: 'right', bold: true, fill: 'EFF6FF' } },
+                  { text: `${gTotPct.toFixed(1)}%`, options: { align: 'right', bold: true, fill: 'EFF6FF', color: gTotPct >= 100 ? '059669' : '1D4ED8' } },
+                  { text: `${gTotDiff >= 0 ? '+' : ''}${fmtWon(gTotDiff)}`, options: { align: 'right', bold: true, fill: 'EFF6FF', color: gTotDiff >= 0 ? '059669' : 'DC2626' } }
+                ]
+              ];
+              sGrpPeriod.addTable([gpHdr, ...gpRows.slice(0, 18)], { x: 0.4, y: 0.72, w: 9.2, colW: [2.0, 1.85, 1.85, 1.3, 2.2], fontSize: 7.8, margin: [2, 4, 2, 4], border: { color: 'CBD5E1', pt: 0.5 } });
             }
           }
         }
@@ -4200,9 +4917,9 @@
       ];
     }
 
-    function buildMonthlySheetData(curr, prev, activeYms, isYoyActive, includeGoals = false) {
+    function buildMonthlySheetData(curr, prev, activeYms, isYoyActive, includeGoals = false, goalGroup = 'ALL') {
       const tot = calcMetrics(curr), pTot = calcMetrics(prev);
-      const hasAnyGoal = includeGoals && activeYms.some(ym => (Number(STATE.monthlyGoals[ym]) || 0) > 0);
+      const hasAnyGoal = includeGoals && activeYms.some(ym => getGoalAmount(ym, goalGroup) > 0);
       const cols = [
         { key: 'ym', header: '연월', align: 'center', minW: 12 },
         { key: 'totalCount', header: '출고건수', type: 'int', minW: 10 },
@@ -4217,7 +4934,7 @@
       let totGoal = 0, netInGoalMonths = 0;
       const rows = activeYms.map(ym => {
         const m = calcMetrics(curr.filter(r => r.ym === ym)), pm = calcMetrics(prev.filter(r => r.mm === ym.slice(5,7)));
-        const g = hasAnyGoal ? (Number(STATE.monthlyGoals[ym]) || 0) : 0;
+        const g = hasAnyGoal ? getGoalAmount(ym, goalGroup) : 0;
         if (g > 0) { totGoal += g; netInGoalMonths += m.netSales; }
         return {
           ym, totalCount: m.totalCount, netQty: m.netQty, normQty: m.normQty, returnQty: m.returnQty,
@@ -4244,21 +4961,91 @@
       };
       return { cols, rows, totalRow };
     }
-
-    function buildClientSheetData(curr, prev, isYoyActive, limit = null) {
-      let list = attachCumulativeShare(aggregateByClient(curr, prev)); if (limit) list = list.slice(0, limit);
-      const tot = calcMetrics(curr), pTot = calcMetrics(prev);
-      const cols = [{ key: 'rank', header: '순위', align: 'center', minW: 7 }, { key: 'channel', header: '유통채널', align: 'center', minW: 12 }, { key: 'unified', header: '통합거래처명', minW: 18 }, { key: 'rawAccounts', header: '포함 원본거래처', minW: 22, maxW: 38 }, { key: 'totalCount', header: '출고건수', type: 'int', minW: 10 }, ...commonMetricCols(isYoyActive, true)];
-      const rows = list.map((c, i) => ({ rank: i + 1, channel: c.channel, unified: c.unified, rawAccounts: c.rawAccounts.join(', '), totalCount: c.totalCount, normQty: c.normQty, returnQty: c.returnQty, netSales: Math.round(c.netSales), grossSales: Math.round(c.grossSales), returnAmt: Math.round(c.returnAmt), prevNetSales: Math.round(c.prevNetSales), yoyDiff: Math.round(c.yoyDiff), retQtyRate: Number(c.retQtyRate.toFixed(2)), retAmtRate: Number(c.retAmtRate.toFixed(2)), sharePct: Number(c.sharePct.toFixed(2)), cumSharePct: Number(c.cumSharePct.toFixed(2)) }));
-      const totalRow = limit ? null : { rank: '합계', channel: '', unified: `총 ${list.length}개 통합거래처`, rawAccounts: '', totalCount: tot.totalCount, normQty: tot.normQty, returnQty: tot.returnQty, netSales: Math.round(tot.netSales), grossSales: Math.round(tot.grossSales), returnAmt: Math.round(tot.returnAmt), prevNetSales: Math.round(pTot.netSales), yoyDiff: Math.round(tot.netSales - pTot.netSales), retQtyRate: Number(tot.retQtyRate.toFixed(2)), retAmtRate: Number(tot.retAmtRate.toFixed(2)), sharePct: 100, cumSharePct: 100 };
+    function buildGroupSheetData(curr, prev, isYoyActive, activeYms = []) {
+      const grps = attachCumulativeShare(aggregateByGroup(curr, prev)), tot = calcMetrics(curr), pTot = calcMetrics(prev);
+      const hasGrpGoals = activeYms.length > 0 && grps.some(g => activeYms.some(ym => getGoalAmount(ym, g.group) > 0));
+      const cols = [
+        { key: 'rank', header: '순위', align: 'center', minW: 7 },
+        { key: 'group', header: '품목그룹', minW: 18 },
+        ...(hasGrpGoals ? [
+          { key: 'goalAmt', header: '목표매출(VAT별도)', type: 'int', minW: 16 },
+          { key: 'goalRate', header: '목표달성률(%)', type: 'pct', minW: 13 },
+          { key: 'goalDiff', header: '목표대비차액', type: 'int', negativeRed: true, minW: 15 }
+        ] : []),
+        ...commonMetricCols(isYoyActive, true)
+      ];
+      let totGoal = 0, totActInGoals = 0;
+      const rows = grps.map((g, i) => {
+        const gGoal = hasGrpGoals ? activeYms.reduce((s, ym) => s + getGoalAmount(ym, g.group), 0) : 0;
+        if (gGoal > 0) { totGoal += gGoal; totActInGoals += g.netSales; }
+        return {
+          rank: i + 1, group: g.group,
+          ...(hasGrpGoals ? {
+            goalAmt: Math.round(gGoal),
+            goalRate: gGoal > 0 ? Number(((g.netSales / gGoal) * 100).toFixed(2)) : 0,
+            goalDiff: gGoal > 0 ? Math.round(g.netSales - gGoal) : 0
+          } : {}),
+          normQty: g.normQty, returnQty: g.returnQty, netSales: Math.round(g.netSales), grossSales: Math.round(g.grossSales), returnAmt: Math.round(g.returnAmt), prevNetSales: Math.round(g.prevNetSales), yoyDiff: Math.round(g.yoyDiff), retQtyRate: Number(g.retQtyRate.toFixed(2)), retAmtRate: Number(g.retAmtRate.toFixed(2)), sharePct: Number(g.sharePct.toFixed(2)), cumSharePct: Number(g.cumSharePct.toFixed(2))
+        };
+      });
+      const totalRow = {
+        rank: '합계', group: `총 ${grps.length}개 품목그룹`,
+        ...(hasGrpGoals ? {
+          goalAmt: Math.round(totGoal),
+          goalRate: totGoal > 0 ? Number(((totActInGoals / totGoal) * 100).toFixed(2)) : 0,
+          goalDiff: Math.round(totActInGoals - totGoal)
+        } : {}),
+        normQty: tot.normQty, returnQty: tot.returnQty, netSales: Math.round(tot.netSales), grossSales: Math.round(tot.grossSales), returnAmt: Math.round(tot.returnAmt), prevNetSales: Math.round(pTot.netSales), yoyDiff: Math.round(tot.netSales - pTot.netSales), retQtyRate: Number(tot.retQtyRate.toFixed(2)), retAmtRate: Number(tot.retAmtRate.toFixed(2)), sharePct: 100, cumSharePct: 100
+      };
       return { cols, rows, totalRow };
     }
 
-    function buildGroupSheetData(curr, prev, isYoyActive) {
-      const grps = attachCumulativeShare(aggregateByGroup(curr, prev)), tot = calcMetrics(curr), pTot = calcMetrics(prev);
-      const cols = [{ key: 'rank', header: '순위', align: 'center', minW: 7 }, { key: 'group', header: '품목그룹', minW: 16 }, ...commonMetricCols(isYoyActive, true)];
-      const rows = grps.map((g, i) => ({ rank: i + 1, group: g.group, normQty: g.normQty, returnQty: g.returnQty, netSales: Math.round(g.netSales), grossSales: Math.round(g.grossSales), returnAmt: Math.round(g.returnAmt), prevNetSales: Math.round(g.prevNetSales), yoyDiff: Math.round(g.yoyDiff), retQtyRate: Number(g.retQtyRate.toFixed(2)), retAmtRate: Number(g.retAmtRate.toFixed(2)), sharePct: Number(g.sharePct.toFixed(2)), cumSharePct: Number(g.cumSharePct.toFixed(2)) }));
-      const totalRow = { rank: '합계', group: `총 ${grps.length}개 품목그룹`, normQty: tot.normQty, returnQty: tot.returnQty, netSales: Math.round(tot.netSales), grossSales: Math.round(tot.grossSales), returnAmt: Math.round(tot.returnAmt), prevNetSales: Math.round(pTot.netSales), yoyDiff: Math.round(tot.netSales - pTot.netSales), retQtyRate: Number(tot.retQtyRate.toFixed(2)), retAmtRate: Number(tot.retAmtRate.toFixed(2)), sharePct: 100, cumSharePct: 100 };
+    function buildClientSheetData(curr, prev, isYoyActive) {
+      const clients = attachCumulativeShare(aggregateByClient(curr, prev)), tot = calcMetrics(curr), pTot = calcMetrics(prev);
+      const cols = [
+        { key: 'rank', header: '순위', align: 'center', minW: 7 },
+        { key: 'channel', header: '유통채널', align: 'center', minW: 12 },
+        { key: 'unified', header: '통합거래처명', minW: 18 },
+        { key: 'rawAccounts', header: '원본계정목록', minW: 22, maxW: 40 },
+        { key: 'totalCount', header: '출고건수', type: 'int', minW: 10 },
+        ...commonMetricCols(isYoyActive, true)
+      ];
+      const rows = clients.map((c, i) => ({
+        rank: i + 1,
+        channel: c.channel,
+        unified: c.unified,
+        rawAccounts: (c.rawAccounts || []).join(', '),
+        totalCount: c.totalCount,
+        normQty: c.normQty,
+        returnQty: c.returnQty,
+        netSales: Math.round(c.netSales),
+        grossSales: Math.round(c.grossSales),
+        returnAmt: Math.round(c.returnAmt),
+        prevNetSales: Math.round(c.prevNetSales),
+        yoyDiff: Math.round(c.yoyDiff),
+        retQtyRate: Number(c.retQtyRate.toFixed(2)),
+        retAmtRate: Number(c.retAmtRate.toFixed(2)),
+        sharePct: Number(c.sharePct.toFixed(2)),
+        cumSharePct: Number(c.cumSharePct.toFixed(2))
+      }));
+      const totalRow = {
+        rank: '합계',
+        channel: '',
+        unified: `총 ${clients.length}개 거래처`,
+        rawAccounts: '',
+        totalCount: tot.totalCount,
+        normQty: tot.normQty,
+        returnQty: tot.returnQty,
+        netSales: Math.round(tot.netSales),
+        grossSales: Math.round(tot.grossSales),
+        returnAmt: Math.round(tot.returnAmt),
+        prevNetSales: Math.round(pTot.netSales),
+        yoyDiff: Math.round(tot.netSales - pTot.netSales),
+        retQtyRate: Number(tot.retQtyRate.toFixed(2)),
+        retAmtRate: Number(tot.retAmtRate.toFixed(2)),
+        sharePct: 100,
+        cumSharePct: 100
+      };
       return { cols, rows, totalRow };
     }
 
@@ -4360,7 +5147,7 @@
 
     async function exportGroupShareExcel() {
       const { curr, prev, activeYms, prevYear, isYoyActive } = getFilteredDatasets(); if (!curr.length) return;
-      await ensureExcelJs(); const wb = new ExcelJS.Workbook(), periodLbl = formatActiveYmsLabel(activeYms), gs = buildGroupSheetData(curr, prev, isYoyActive);
+      await ensureExcelJs(); const wb = new ExcelJS.Workbook(), periodLbl = formatActiveYmsLabel(activeYms), gs = buildGroupSheetData(curr, prev, isYoyActive, activeYms);
       addStyledWorksheet(wb, { sheetName: '품목그룹별_실적비중', title: `잘넷 품목그룹별 매출 비중 및 실적 (${periodLbl})`, subtitle: `기준일: ${STATE.latestShipDate || '-'} · 기준: 공급가(VAT별도)${isYoyActive ? ` · 전년(${prevYear}) 동기간 비교` : ''}`, columns: gs.cols, rows: gs.rows, totalRow: gs.totalRow });
       await saveExcelWorkbook(wb, `잘넷_품목그룹별실적_${periodLbl.replace(/,\s*/g, '_')}.xlsx`);
     }
@@ -4405,10 +5192,45 @@
       if (!gC.length) return;
       await ensureExcelJs(); const wb = new ExcelJS.Workbook(), periodLbl = formatActiveYmsLabel(activeYms), grp = STATE.selectedGroup;
       const subBase = `품목그룹: ${grp} · 기간: ${periodLbl} · 기준일: ${STATE.latestShipDate || '-'}${isYoyActive ? ` · 전년(${prevYear}) 동기간 비교` : ''}`;
-      const mS = buildMonthlySheetData(gC, gP, activeYms, isYoyActive), cS = buildClientSheetData(gC, gP, isYoyActive), pS = buildProductSheetData(aggregateByProduct(gC, gP, isYoyActive), isYoyActive);
+      const mS = buildMonthlySheetData(gC, gP, activeYms, isYoyActive, true, grp), cS = buildClientSheetData(gC, gP, isYoyActive), pS = buildProductSheetData(aggregateByProduct(gC, gP, isYoyActive), isYoyActive);
       addStyledWorksheet(wb, { sheetName: '1_월별추이', title: `[${grp}] 월별 매출·반품 추이 (${periodLbl})`, subtitle: subBase, columns: mS.cols, rows: mS.rows, totalRow: mS.totalRow });
       addStyledWorksheet(wb, { sheetName: '2_거래처별실적', title: `[${grp}] 거래처별 매출 실적 (${periodLbl})`, subtitle: subBase, columns: cS.cols, rows: cS.rows, totalRow: cS.totalRow });
       addStyledWorksheet(wb, { sheetName: '3_소속제품상세실적', title: `[${grp}] 소속 제품별 상세 실적 (${periodLbl})`, subtitle: subBase, columns: pS.cols, rows: pS.rows, totalRow: pS.totalRow });
+
+      const targetYmsForGroup = ((STATE.selectedYear !== 'ALL' && STATE.selectedMonths.length === 0)
+        ? ['01','02','03','04','05','06','07','08','09','10','11','12'].map(mm => `${STATE.selectedYear}-${mm}`)
+        : activeYms
+      );
+      const grpScoped = buildScopedPeriodGoalStats(targetYmsForGroup, gC, grp);
+      if (grpScoped.grand.hasGoal) {
+        const periodRows = [
+          ...grpScoped.quarters.filter(q => q.hasGoal).map(q => ({ periodType: '분기별', periodLabel: q.label, months: q.months.join(', '), goalAmt: Math.round(q.goal), netSales: Math.round(q.act), goalRate: Number(q.rate.toFixed(2)), goalDiff: Math.round(q.diff), status: q.act === 0 ? '진행 예정' : (q.rate >= 100 ? '목표 달성' : '진행 중') })),
+          ...grpScoped.halves.filter(h => h.hasGoal).map(h => ({ periodType: '반기별', periodLabel: h.label, months: h.months.join(', '), goalAmt: Math.round(h.goal), netSales: Math.round(h.act), goalRate: Number(h.rate.toFixed(2)), goalDiff: Math.round(h.diff), status: h.act === 0 ? '진행 예정' : (h.rate >= 100 ? '목표 달성' : '진행 중') })),
+          ...grpScoped.years.filter(y => y.hasGoal).map(y => ({ periodType: '연별', periodLabel: y.label, months: y.months.join(', '), goalAmt: Math.round(y.goal), netSales: Math.round(y.act), goalRate: Number(y.rate.toFixed(2)), goalDiff: Math.round(y.diff), status: y.act === 0 ? '진행 예정' : (y.rate >= 100 ? '목표 달성' : '진행 중') }))
+        ];
+        addStyledWorksheet(wb, {
+          sheetName: '4_기간별목표달성요약',
+          title: `[${grp}] 분기별 · 반기별 · 연별 목표 달성률 요약 (${periodLbl})`,
+          subtitle: `${subBase} · 현재 선택 기간 내 포함된 월 기준 산출`,
+          columns: [
+            { key: 'periodType', header: '구분', align: 'center', minW: 11 },
+            { key: 'periodLabel', header: '대상 기간', minW: 22 },
+            { key: 'months', header: '포함 연월', minW: 22 },
+            { key: 'goalAmt', header: '목표매출(VAT별도)', type: 'int', minW: 17 },
+            { key: 'netSales', header: '순매출실적(VAT별도)', type: 'int', highlight: true, minW: 18 },
+            { key: 'goalRate', header: '목표달성률(%)', type: 'pct', minW: 14 },
+            { key: 'goalDiff', header: '목표대비차액', type: 'int', negativeRed: true, minW: 16 },
+            { key: 'status', header: '달성상태', align: 'center', minW: 12 }
+          ],
+          rows: periodRows,
+          totalRow: {
+            periodType: '합계', periodLabel: '선택기간 전체 합계', months: '',
+            goalAmt: Math.round(grpScoped.grand.goal), netSales: Math.round(grpScoped.grand.act),
+            goalRate: Number(grpScoped.grand.rate.toFixed(2)), goalDiff: Math.round(grpScoped.grand.diff),
+            status: grpScoped.grand.rate >= 100 ? '전체 달성' : '진행 중'
+          }
+        });
+      }
       await saveExcelWorkbook(wb, `잘넷_품목그룹상세_${grp.replace(/[\\/:*?"<>|]/g, '_')}_${periodLbl.replace(/,\s*/g, '_')}.xlsx`);
     }
 
@@ -4505,7 +5327,7 @@
     async function downloadCleanedExcel() {
       const { curr, prev, rawPeriodCurr, activeYms, prevYear, isYoyActive } = getFilteredDatasets(); if (!curr.length) return;
       await ensureExcelJs(); const wb = new ExcelJS.Workbook(), periodLbl = formatActiveYmsLabel(activeYms), subBase = `분석 기간: ${periodLbl} · 데이터 기준일: ${STATE.latestShipDate || '-'} · 기준: 공급가(VAT별도)${isYoyActive ? ` · 전년(${prevYear}) 동기간 비교` : ''}`;
-      const mS = buildMonthlySheetData(curr, prev, activeYms, isYoyActive, true), cS = buildClientSheetData(curr, prev, isYoyActive), gS = buildGroupSheetData(curr, prev, isYoyActive), pS = buildProductSheetData(aggregateByProduct(curr, prev, isYoyActive), isYoyActive), retRows = curr.filter(r => r.isReturn), coS = buildCarryoverSheetData(rawPeriodCurr), ctS = buildCrosstabSheetData(curr, activeYms);
+      const mS = buildMonthlySheetData(curr, prev, activeYms, isYoyActive, true, 'ALL'), cS = buildClientSheetData(curr, prev, isYoyActive), gS = buildGroupSheetData(curr, prev, isYoyActive, activeYms), pS = buildProductSheetData(aggregateByProduct(curr, prev, isYoyActive), isYoyActive), retRows = curr.filter(r => r.isReturn), coS = buildCarryoverSheetData(rawPeriodCurr), ctS = buildCrosstabSheetData(curr, activeYms);
       addStyledWorksheet(wb, { sheetName: '1_월별추이', title: `1. 월별 매출·반품 추이 (${periodLbl})`, subtitle: subBase, columns: mS.cols, rows: mS.rows, totalRow: mS.totalRow });
       addStyledWorksheet(wb, { sheetName: '2_통합거래처별실적', title: `2. 통합거래처별 실적 집계 (${periodLbl})`, subtitle: subBase, columns: cS.cols, rows: cS.rows, totalRow: cS.totalRow });
       addStyledWorksheet(wb, { sheetName: '3_품목그룹별실적', title: `3. 품목그룹별 실적 (${periodLbl})`, subtitle: subBase, columns: gS.cols, rows: gS.rows, totalRow: gS.totalRow });
@@ -4515,31 +5337,139 @@
       addStyledWorksheet(wb, { sheetName: '7_월별거래처_크로스탭', title: `7. 월별 × 통합거래처 순매출 크로스탭 (${periodLbl})`, subtitle: subBase, columns: ctS.cols, rows: ctS.rows, totalRow: ctS.totalRow });
 
       let nextSheetNo = 8;
-      const goalYms = ((STATE.selectedYear !== 'ALL' && STATE.selectedMonths.length === 0)
+      const targetYmsForGoals = ((STATE.selectedYear !== 'ALL' && STATE.selectedMonths.length === 0)
         ? ['01','02','03','04','05','06','07','08','09','10','11','12'].map(mm => `${STATE.selectedYear}-${mm}`)
         : activeYms
-      ).filter(ym => (Number(STATE.monthlyGoals[ym]) || 0) > 0);
+      );
+      const scopedAllGoals = buildScopedPeriodGoalStats(targetYmsForGoals, curr, 'ALL');
+      const goalYms = scopedAllGoals.months.filter(m => m.hasGoal).map(m => m.ym);
 
       if (goalYms.length > 0) {
-        let totGoal = 0, totActInGoals = 0;
-        const goalRows = goalYms.map(ym => {
-          const g = Number(STATE.monthlyGoals[ym]) || 0;
+        const targetGrpNames = getTargetGroupNames();
+        const totGoal = scopedAllGoals.grand.goal, totActInGoals = scopedAllGoals.grand.act;
+        const totPct = Number(scopedAllGoals.grand.rate.toFixed(2));
+
+        /* 시트 8: 선택 기간 범위 내 분기별 · 반기별 · 연별 목표 달성률 요약 (전체 합계 + 품목그룹별) */
+        const periodSummaryRows = [];
+        const pushScopedRowsForGroup = (grpLabel, st) => {
+          st.quarters.filter(q => q.hasGoal).forEach(q => {
+            periodSummaryRows.push({
+              group: grpLabel, periodType: '분기별', periodLabel: q.label, months: q.months.join(', '),
+              goalAmt: Math.round(q.goal), netSales: Math.round(q.act),
+              goalRate: Number(q.rate.toFixed(2)), goalDiff: Math.round(q.diff),
+              status: q.act === 0 ? '진행 예정' : (q.rate >= 100 ? '목표 달성' : (q.rate >= 80 ? '순항' : '주의'))
+            });
+          });
+          st.halves.filter(h => h.hasGoal).forEach(h => {
+            periodSummaryRows.push({
+              group: grpLabel, periodType: '반기별', periodLabel: h.label, months: h.months.join(', '),
+              goalAmt: Math.round(h.goal), netSales: Math.round(h.act),
+              goalRate: Number(h.rate.toFixed(2)), goalDiff: Math.round(h.diff),
+              status: h.act === 0 ? '진행 예정' : (h.rate >= 100 ? '목표 달성' : (h.rate >= 80 ? '순항' : '주의'))
+            });
+          });
+          st.years.filter(y => y.hasGoal).forEach(y => {
+            periodSummaryRows.push({
+              group: grpLabel, periodType: '연별', periodLabel: y.label, months: y.months.join(', '),
+              goalAmt: Math.round(y.goal), netSales: Math.round(y.act),
+              goalRate: Number(y.rate.toFixed(2)), goalDiff: Math.round(y.diff),
+              status: y.act === 0 ? '진행 예정' : (y.rate >= 100 ? '목표 달성' : (y.rate >= 80 ? '순항' : '주의'))
+            });
+          });
+        };
+
+        pushScopedRowsForGroup('전체 합계', scopedAllGoals);
+        targetGrpNames.forEach(grp => {
+          const gSt = buildScopedPeriodGoalStats(targetYmsForGoals, curr, grp);
+          if (gSt.grand.hasGoal) pushScopedRowsForGroup(grp, gSt);
+        });
+
+        addStyledWorksheet(wb, {
+          sheetName: `${nextSheetNo}_기간별목표달성요약`,
+          title: `${nextSheetNo}. 분기별 · 반기별 · 연별 목표 달성률 요약 (${periodLbl})`,
+          subtitle: `${subBase} · 현재 화면에서 선택한 기간 범위 내 포함된 월 기준 산출`,
+          columns: [
+            { key: 'group', header: '품목그룹', minW: 20 },
+            { key: 'periodType', header: '기간구분', align: 'center', minW: 11 },
+            { key: 'periodLabel', header: '대상 기간', minW: 22 },
+            { key: 'months', header: '포함 연월', minW: 24 },
+            { key: 'goalAmt', header: '목표매출(VAT별도)', type: 'int', minW: 17 },
+            { key: 'netSales', header: '순매출실적(VAT별도)', type: 'int', highlight: true, minW: 18 },
+            { key: 'goalRate', header: '목표달성률(%)', type: 'pct', minW: 14 },
+            { key: 'goalDiff', header: '목표대비차액', type: 'int', negativeRed: true, minW: 16 },
+            { key: 'status', header: '달성상태', align: 'center', minW: 12 }
+          ],
+          rows: periodSummaryRows,
+          totalRow: {
+            group: '전체 합계', periodType: '누계', periodLabel: '선택기간 전체 합계', months: '',
+            goalAmt: Math.round(totGoal), netSales: Math.round(totActInGoals),
+            goalRate: totPct, goalDiff: Math.round(totActInGoals - totGoal),
+            status: totPct >= 100 ? '전체 달성' : '진행 중'
+          }
+        });
+        nextSheetNo++;
+
+        /* 시트 9: 월별 목표 달성 현황 상세 (분기 소계 · 반기 소계 포함) */
+        const goalRows = [];
+        goalYms.forEach((ym, idx) => {
+          const g = getGoalAmount(ym, 'ALL');
           const act = calcMetrics(curr.filter(r => r.ym === ym)).netSales;
           const pct = g > 0 ? Number(((act / g) * 100).toFixed(2)) : 0;
           const diff = Math.round(act - g);
-          totGoal += g; totActInGoals += act;
-          return {
-            ym, goalAmt: Math.round(g), netSales: Math.round(act), goalRate: pct, goalDiff: diff,
+          goalRows.push({
+            ym, group: '전체 합계', goalAmt: Math.round(g), netSales: Math.round(act), goalRate: pct, goalDiff: diff,
             status: act === 0 ? '진행 예정' : (pct >= 100 ? '목표 달성' : (pct >= 80 ? '순항' : '주의'))
-          };
+          });
+          targetGrpNames.forEach(grp => {
+            const gg = getGoalAmount(ym, grp);
+            if (gg > 0) {
+              const gAct = calcMetrics(curr.filter(r => r.ym === ym && r.group === grp)).netSales;
+              const gPct = Number(((gAct / gg) * 100).toFixed(2));
+              goalRows.push({
+                ym, group: `  └ ${grp}`, goalAmt: Math.round(gg), netSales: Math.round(gAct), goalRate: gPct, goalDiff: Math.round(gAct - gg),
+                status: gAct === 0 ? '진행 예정' : (gPct >= 100 ? '목표 달성' : (gPct >= 80 ? '순항' : '주의'))
+              });
+            }
+          });
+
+          const nextYm = goalYms[idx + 1];
+          const currYr = ym.slice(0, 4), currMo = Number(ym.slice(5, 7));
+          const currQKey = `${currYr}-Q${Math.ceil(currMo / 3)}`;
+          const nextQKey = nextYm ? `${nextYm.slice(0, 4)}-Q${Math.ceil(Number(nextYm.slice(5, 7)) / 3)}` : null;
+          if (currQKey !== nextQKey) {
+            const qObj = scopedAllGoals.quarters.find(q => q.key === currQKey);
+            if (qObj && qObj.hasGoal) {
+              goalRows.push({
+                ym: qObj.label, group: '[분기 소계] 전체 합계',
+                goalAmt: Math.round(qObj.goal), netSales: Math.round(qObj.act),
+                goalRate: Number(qObj.rate.toFixed(2)), goalDiff: Math.round(qObj.diff),
+                status: qObj.rate >= 100 ? '분기 달성' : '분기 누계'
+              });
+            }
+          }
+
+          const currHKey = `${currYr}-H${currMo <= 6 ? 1 : 2}`;
+          const nextHKey = nextYm ? `${nextYm.slice(0, 4)}-H${Number(nextYm.slice(5, 7)) <= 6 ? 1 : 2}` : null;
+          if (currHKey !== nextHKey) {
+            const hObj = scopedAllGoals.halves.find(h => h.key === currHKey);
+            if (hObj && hObj.hasGoal) {
+              goalRows.push({
+                ym: hObj.label, group: '[반기 소계] 전체 합계',
+                goalAmt: Math.round(hObj.goal), netSales: Math.round(hObj.act),
+                goalRate: Number(hObj.rate.toFixed(2)), goalDiff: Math.round(hObj.diff),
+                status: hObj.rate >= 100 ? '반기 달성' : '반기 누계'
+              });
+            }
+          }
         });
-        const totPct = totGoal > 0 ? Number(((totActInGoals / totGoal) * 100).toFixed(2)) : 0;
+
         addStyledWorksheet(wb, {
           sheetName: `${nextSheetNo}_월별목표달성현황`,
-          title: `${nextSheetNo}. 월별 목표 매출 달성률 현황 (${periodLbl})`,
-          subtitle: `${subBase} · 목표 설정 ${goalYms.length}개월 기준`,
+          title: `${nextSheetNo}. 품목그룹별 · 월별 목표 매출 달성률 현황 (${periodLbl})`,
+          subtitle: `${subBase} · 목표 설정 ${goalYms.length}개월 기준 (분기·반기 소계 포함)`,
           columns: [
-            { key: 'ym', header: '대상 연월', align: 'center', minW: 13 },
+            { key: 'ym', header: '대상 연월/구분', align: 'center', minW: 20 },
+            { key: 'group', header: '품목그룹', minW: 24 },
             { key: 'goalAmt', header: '목표매출(VAT별도)', type: 'int', minW: 17 },
             { key: 'netSales', header: '순매출실적(VAT별도)', type: 'int', highlight: true, minW: 18 },
             { key: 'goalRate', header: '목표달성률(%)', type: 'pct', minW: 14 },
@@ -4548,7 +5478,7 @@
           ],
           rows: goalRows,
           totalRow: {
-            ym: '합계', goalAmt: Math.round(totGoal), netSales: Math.round(totActInGoals),
+            ym: '합계', group: `전체 ${targetGrpNames.length}개 그룹 합계`, goalAmt: Math.round(totGoal), netSales: Math.round(totActInGoals),
             goalRate: totPct, goalDiff: Math.round(totActInGoals - totGoal),
             status: totPct >= 100 ? '전체 달성' : '진행 중'
           }
@@ -4596,7 +5526,8 @@
 
       const loaded = await loadStateFromIndexedDB();
       STATE.allRows = (loaded.rows || []).map(r => {
-        const rec = { ...r, group: normalizeGroupName(r.group) };
+        const rawG = r.rawGroup || r.group;
+        const rec = { ...r, rawGroup: rawG, group: normalizeGroupName(rawG) };
         rec.carryType = r.carryType || classifyCarryoverRow(rec);
         return rec;
       });
@@ -4675,6 +5606,14 @@
       // 1줄 목표 매출 게이지 스트랩 이벤트 & 툴팁
       const goalCardEl = document.getElementById('dashboardGoalPaceCard'), goalTipEl = document.getElementById('goalStrapTooltip');
       goalCardEl.addEventListener('click', (e) => {
+        const grpBtn = e.target.closest('.goal-grp-btn');
+        if (grpBtn) {
+          const nextG = grpBtn.dataset.goalGrp;
+          STATE.goalGroupFilter = (STATE.goalGroupFilter === nextG && nextG !== 'ALL') ? 'ALL' : nextG;
+          renderDashboard();
+          refreshIcons(goalCardEl);
+          return;
+        }
         const unitBtn = e.target.closest('.goal-unit-btn');
         if (unitBtn) { STATE.goalStrapUnit = unitBtn.dataset.goalUnit; renderDashboard(); refreshIcons(goalCardEl); return; }
         const editGoalBtn = e.target.closest('.btn-quick-edit-goal');
@@ -4804,19 +5743,171 @@
       document.getElementById('btnExpandToggleYoy').addEventListener('click', () => { STATE.compareYoy = !STATE.compareYoy; if (STATE.compareYoy && STATE.selectedYear === 'ALL' && STATE.availableYears.length) STATE.selectedYear = STATE.availableYears[STATE.availableYears.length - 1]; refreshAllViews(); renderExpandedChartModal(); });
 
       document.getElementById('selectGoalYear').addEventListener('change', (e) => renderGoalMonthsGrid(e.target.value));
+      document.getElementById('btnToggleGoalGroupEditor').addEventListener('click', () => {
+        const panel = document.getElementById('goalGroupEditorPanel');
+        const willOpen = panel.classList.contains('hidden');
+        panel.classList.toggle('hidden', !willOpen);
+        if (willOpen) { STATE.editingTargetGroupId = null; renderTargetGroupEditor(); }
+      });
+      document.getElementById('btnCloseGoalGroupEditor').addEventListener('click', () => {
+        STATE.editingTargetGroupId = null;
+        document.getElementById('goalGroupEditorPanel').classList.add('hidden');
+      });
+      document.getElementById('btnResetGoalGroupsDefault').addEventListener('click', async () => {
+        if (!(await showConfirmModal('목표 품목그룹 구성을 기본 4개 그룹(베이커리, 월드크래프트, 벤타/보네이도/UVH, 보이러)으로 복원할까요?'))) return;
+        STATE.targetGroupConfigs = JSON.parse(JSON.stringify(DEFAULT_TARGET_GROUP_CONFIGS));
+        STATE.editingTargetGroupId = null;
+        saveTargetGroupConfigsToStorage();
+        showToast('목표 품목그룹이 기본 4개 그룹으로 복원되었습니다.', 'info');
+      });
+      document.getElementById('formAddTargetGroup').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const nameInp = document.getElementById('inputNewTargetGroupName');
+        const rawInp = document.getElementById('inputNewTargetGroupRawMaps');
+        const name = nameInp.value.trim();
+        if (!name) return;
+        if (STATE.targetGroupConfigs.some(c => c.name.replace(/\s+/g, '') === name.replace(/\s+/g, ''))) {
+          showToast('이미 동일한 이름의 목표 품목그룹이 존재합니다.', 'error');
+          return;
+        }
+        const rawList = rawInp.value.split(',').map(s => s.trim()).filter(Boolean);
+        if (!rawList.length) rawList.push(name);
+        const fallbackIdx = STATE.targetGroupConfigs.findIndex(c => c.isFallback);
+        const newObj = { id: 'tg_' + Date.now(), name, rawGroups: [...new Set(rawList)], isFallback: false };
+        if (fallbackIdx >= 0) STATE.targetGroupConfigs.splice(fallbackIdx, 0, newObj);
+        else STATE.targetGroupConfigs.push(newObj);
+        nameInp.value = ''; rawInp.value = '';
+        saveTargetGroupConfigsToStorage();
+        showToast(`[${name}] 목표 품목그룹이 추가되고 실적이 즉시 재분류되었습니다.`, 'success');
+      });
+      document.getElementById('unassignedRawGroupsChips').addEventListener('click', (e) => {
+        const btn = e.target.closest('.btn-pick-unassigned-rawgrp');
+        if (!btn) return;
+        const rg = btn.dataset.rawGrp;
+        const rawInp = document.getElementById('inputNewTargetGroupRawMaps');
+        const nameInp = document.getElementById('inputNewTargetGroupName');
+        const curList = rawInp.value.split(',').map(s => s.trim()).filter(Boolean);
+        if (!curList.includes(rg)) {
+          curList.push(rg);
+          rawInp.value = curList.join(', ');
+        }
+        if (!nameInp.value.trim()) nameInp.value = rg;
+      });
+      document.getElementById('targetGroupEditorTbody').addEventListener('click', async (e) => {
+        const editBtn = e.target.closest('.btn-edit-target-group');
+        if (editBtn) { STATE.editingTargetGroupId = editBtn.dataset.tgId; renderTargetGroupEditor(); return; }
+        const cancelBtn = e.target.closest('.btn-cancel-target-group');
+        if (cancelBtn) { STATE.editingTargetGroupId = null; renderTargetGroupEditor(); return; }
+        const saveBtn = e.target.closest('.btn-save-target-group');
+        if (saveBtn) {
+          const id = saveBtn.dataset.tgId;
+          const idx = STATE.targetGroupConfigs.findIndex(c => c.id === id);
+          if (idx < 0) return;
+          const oldCfg = STATE.targetGroupConfigs[idx];
+          const newName = document.getElementById(`editTargetGroupName_${id}`)?.value.trim() || '';
+          if (!newName) { showToast('품목그룹명을 입력해 주세요.', 'error'); return; }
+          if (STATE.targetGroupConfigs.some((c, i) => i !== idx && c.name.replace(/\s+/g, '') === newName.replace(/\s+/g, ''))) {
+            showToast('이미 동일한 이름의 목표 품목그룹이 존재합니다.', 'error');
+            return;
+          }
+          const rawStr = document.getElementById(`editTargetGroupRaws_${id}`)?.value ?? '';
+          const newRaws = oldCfg.isFallback ? [] : [...new Set(rawStr.split(',').map(s => s.trim()).filter(Boolean))];
+          if (oldCfg.name !== newName) {
+            Object.keys(STATE.monthlyGoals).forEach(ym => {
+              const entry = STATE.monthlyGoals[ym];
+              if (entry && typeof entry === 'object' && oldCfg.name in entry) {
+                entry[newName] = (Number(entry[newName]) || 0) + (Number(entry[oldCfg.name]) || 0);
+                delete entry[oldCfg.name];
+              }
+            });
+            if (STATE.goalGroupFilter === oldCfg.name) STATE.goalGroupFilter = newName;
+            if (STATE.selectedGroup === oldCfg.name) STATE.selectedGroup = newName;
+          }
+          STATE.targetGroupConfigs[idx] = { ...oldCfg, name: newName, rawGroups: newRaws };
+          STATE.editingTargetGroupId = null;
+          saveTargetGroupConfigsToStorage();
+          showToast(`[${newName}] 품목그룹 규칙이 저장되고 실적이 재분류되었습니다.`, 'success');
+          return;
+        }
+        const delBtn = e.target.closest('.btn-del-target-group');
+        if (delBtn) {
+          const id = delBtn.dataset.tgId;
+          const idx = STATE.targetGroupConfigs.findIndex(c => c.id === id);
+          if (idx < 0 || STATE.targetGroupConfigs[idx].isFallback || STATE.targetGroupConfigs.length <= 1) return;
+          const targetName = STATE.targetGroupConfigs[idx].name;
+          if (!(await showConfirmModal(`[${targetName}] 목표 품목그룹을 삭제할까요? 해당 그룹에 연결됐던 원본 품목들은 기본 통합 그룹으로 자동 합산됩니다.`))) return;
+          STATE.targetGroupConfigs.splice(idx, 1);
+          Object.keys(STATE.monthlyGoals).forEach(ym => {
+            const entry = STATE.monthlyGoals[ym];
+            if (entry && typeof entry === 'object' && targetName in entry) {
+              delete entry[targetName];
+            }
+          });
+          if (STATE.goalGroupFilter === targetName) STATE.goalGroupFilter = 'ALL';
+          if (STATE.selectedGroup === targetName) STATE.selectedGroup = 'ALL';
+          STATE.editingTargetGroupId = null;
+          saveTargetGroupConfigsToStorage();
+          showToast(`[${targetName}] 품목그룹이 삭제되었습니다.`, 'info');
+        }
+      });
+      document.getElementById('inputGoalExcel').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        try {
+          const { yearStr, goals } = parseTargetGoalsWorkbook(await file.arrayBuffer());
+          Object.assign(STATE.monthlyGoals, goals);
+          const sel = document.getElementById('selectGoalYear');
+          if (![...sel.options].some(o => o.value === yearStr)) {
+            const opt = document.createElement('option');
+            opt.value = yearStr; opt.textContent = `${yearStr}년`;
+            sel.appendChild(opt);
+          }
+          sel.value = yearStr;
+          renderGoalMonthsGrid(yearStr);
+          showToast(`${yearStr}년 품목그룹별 목표 엑셀을 불러왔습니다. [목표 매출 저장]을 눌러 반영하세요.`, 'success');
+        } catch (err) {
+          showToast('목표 엑셀 파싱 오류: ' + err.message, 'error');
+        }
+      });
+      document.getElementById('btnLoad2026DefaultGoals').addEventListener('click', () => {
+        Object.entries(DEFAULT_2026_GROUP_GOALS).forEach(([ym, obj]) => {
+          STATE.monthlyGoals[ym] = { ...obj };
+        });
+        const sel = document.getElementById('selectGoalYear');
+        if (![...sel.options].some(o => o.value === '2026')) {
+          const opt = document.createElement('option');
+          opt.value = '2026'; opt.textContent = '2026년';
+          sel.appendChild(opt);
+        }
+        sel.value = '2026';
+        renderGoalMonthsGrid('2026');
+        showToast('2026년 4개 품목그룹 기본 목표(총 46억 원)가 입력되었습니다. [목표 매출 저장]을 눌러 반영하세요.', 'success');
+      });
       document.getElementById('btnApplyBulkGoal').addEventListener('click', () => {
         const val = Number(document.getElementById('inputBulkGoalManwon').value); if (isNaN(val) || val < 0) return;
-        document.querySelectorAll('.goal-month-input').forEach(inp => { inp.value = val > 0 ? val : ''; });
-        document.getElementById('goalModalYearTotalText').textContent = `${document.getElementById('selectGoalYear').value}년 연간 목표 합계: ${fmtWon(val * 10000 * 12)}`;
+        const targetGrp = document.getElementById('selectBulkGoalGroup')?.value || getTargetGroupNames()[0];
+        document.querySelectorAll(`.goal-month-input[data-grp="${CSS.escape(targetGrp)}"]`).forEach(inp => { inp.value = val > 0 ? val : ''; });
+        recalcGoalModalGridTotals();
       });
-      document.getElementById('goalMonthsGrid').addEventListener('input', () => {
-        let sum = 0; document.querySelectorAll('.goal-month-input').forEach(inp => { sum += (Number(inp.value) || 0) * 10000; });
-        document.getElementById('goalModalYearTotalText').textContent = `${document.getElementById('selectGoalYear').value}년 연간 목표 합계: ${fmtWon(sum)}`;
-      });
+      document.getElementById('goalMonthsGrid').addEventListener('input', recalcGoalModalGridTotals);
       document.getElementById('btnSaveMonthlyGoals').addEventListener('click', () => {
-        document.querySelectorAll('.goal-month-input').forEach(inp => { const ym = inp.dataset.ym, mw = Number(inp.value) || 0; if (mw > 0) STATE.monthlyGoals[ym] = mw * 10000; else delete STATE.monthlyGoals[ym]; });
+        const yearStr = document.getElementById('selectGoalYear').value;
+        ['01','02','03','04','05','06','07','08','09','10','11','12'].forEach(mm => {
+          const ym = `${yearStr}-${mm}`;
+          const grpObj = {};
+          let hasAny = false;
+          document.querySelectorAll(`.goal-month-input[data-ym="${ym}"]`).forEach(inp => {
+            const mw = Number(inp.value) || 0;
+            const grp = inp.dataset.grp;
+            grpObj[grp] = mw > 0 ? mw * 10000 : 0;
+            if (mw > 0) hasAny = true;
+          });
+          if (hasAny) STATE.monthlyGoals[ym] = grpObj;
+          else delete STATE.monthlyGoals[ym];
+        });
         saveMonthlyGoalsToStorage(); document.getElementById('modalSettingsGoal').classList.add('hidden');
-        showToast('월별 목표 매출이 저장되어 대시보드에 반영되었습니다.', 'success');
+        showToast('품목그룹별 · 월별 목표 매출이 저장되어 대시보드에 반영되었습니다.', 'success');
       });
 
       document.getElementById('yearPillsContainer').addEventListener('click', (e) => { const b = e.target.closest('.year-pill'); if (!b) return; STATE.selectedYear = b.dataset.year; syncYearsState(STATE.selectedYear === 'ALL' ? null : STATE.selectedYear); refreshAllViews(); });
@@ -5147,12 +6238,12 @@
 
     async function loadDemoSampleData() {
       const sampleClients = [
-        { raw: '쿠팡(주)', group: '생활가전', code: 'JN-101', name: '잘넷 초음파 가습기 프로', price: 68000 },
-        { raw: '네이버(주)', group: '주방가전', code: 'JN-204', name: '잘넷 올스텐 에어프라이어 6L', price: 119000 },
-        { raw: '주식회사 카카오*', group: '계절가전', code: 'JN-309', name: '잘넷 카본 온열매트 더블', price: 145000 },
-        { raw: '삼성카드주식회사', group: '이미용기기', code: 'JN-412', name: '잘넷 BLDC 항공모터 드라이어', price: 89000 },
-        { raw: '주식회사 폴가든리빙', group: '생활가전', code: 'JN-115', name: '잘넷 무선 핸디 스팀다리미', price: 49000 },
-        { raw: '십일번가주식회사', group: '주방가전', code: 'JN-218', name: '잘넷 진공 블렌더 믹서기', price: 95000 }
+        { raw: '쿠팡(주)', rawGroup: '보이러', code: '0-BWE-30107', name: '보이러전기요BKU-60-GP', price: 90000 },
+        { raw: '네이버(주)', rawGroup: '베이커리', code: '2-STB-101', name: '베이커리 아티장 오븐', price: 145000 },
+        { raw: '주식회사 카카오*', rawGroup: '로앤오일', code: '3-LOA-204', name: '로앤오일 아로마 디퓨저', price: 42000 },
+        { raw: '삼성카드주식회사', rawGroup: '벤타 상품', code: '1-VEN-524', name: '벤타컴포트플러스LW-45W', price: 540000 },
+        { raw: '주식회사 폴가든리빙', rawGroup: 'UVH', code: '5-UVH-115', name: 'UVH 살균 건조기 프로', price: 79000 },
+        { raw: '십일번가주식회사', rawGroup: '월드크래프트', code: '6-WLC-218', name: '월드크래프트 우드 키트', price: 35000 }
       ];
       const rows = []; let seq = 1;
       for (const yr of ['2025', '2026']) {
@@ -5162,22 +6253,22 @@
           sampleClients.forEach((sc, idx) => {
             const qty = Math.round((45 + ((m * 7 + idx * 11) % 55)) * (yr === '2026' ? 1.18 : 1.0));
             const day = String(Math.min(28, 3 + idx * 4 + (m % 5))).padStart(2, '0'), supplyAmt = qty * sc.price;
-            rows.push({ date: `${ym}-${day}`, ym, year: yr, mm, day, group: sc.group, outNo: `${yr}${mm}${String(seq++).padStart(4, '0')}`, rawClient: sc.raw, code: sc.code, name: sc.name, deliveryType: '정상', isReturn: false, qty, unitPrice: sc.price, supplyAmt, vatAmt: Math.round(supplyAmt * 1.1), note: '', carryType: 'NORMAL' });
+            rows.push({ date: `${ym}-${day}`, ym, year: yr, mm, day, rawGroup: sc.rawGroup, group: normalizeGroupName(sc.rawGroup), outNo: `${yr}${mm}${String(seq++).padStart(4, '0')}`, rawClient: sc.raw, code: sc.code, name: sc.name, deliveryType: '정상', isReturn: false, qty, unitPrice: sc.price, supplyAmt, vatAmt: Math.round(supplyAmt * 1.1), note: '', carryType: 'NORMAL' });
             if ((m + idx) % 3 === 0) {
               const rQty = Math.max(1, Math.round(qty * (idx === 0 ? 0.13 : 0.04))), rAmt = rQty * sc.price;
-              rows.push({ date: `${ym}-${day}`, ym, year: yr, mm, day, group: sc.group, outNo: `${yr}${mm}${String(seq++).padStart(4, '0')}`, rawClient: sc.raw, code: sc.code, name: sc.name, deliveryType: '반품', isReturn: true, qty: -rQty, unitPrice: sc.price, supplyAmt: -rAmt, vatAmt: -Math.round(rAmt * 1.1), note: idx === 0 ? '단순변심 반품입고' : '박스파손 교환반품', carryType: 'NORMAL' });
+              rows.push({ date: `${ym}-${day}`, ym, year: yr, mm, day, rawGroup: sc.rawGroup, group: normalizeGroupName(sc.rawGroup), outNo: `${yr}${mm}${String(seq++).padStart(4, '0')}`, rawClient: sc.raw, code: sc.code, name: sc.name, deliveryType: '반품', isReturn: true, qty: -rQty, unitPrice: sc.price, supplyAmt: -rAmt, vatAmt: -Math.round(rAmt * 1.1), note: idx === 0 ? '단순변심 반품입고' : '박스파손 교환반품', carryType: 'NORMAL' });
             }
           });
         }
       }
-      for (let m = 1; m <= 12; m++) STATE.monthlyGoals[`2026-${String(m).padStart(2, '0')}`] = (14500 + (m >= 10 ? 3500 : m * 300)) * 10000;
+      Object.entries(DEFAULT_2026_GROUP_GOALS).forEach(([ym, obj]) => { STATE.monthlyGoals[ym] = { ...obj }; });
       localStorage.setItem(STORAGE_KEY_GOALS, JSON.stringify(STATE.monthlyGoals));
 
       STATE.allRows = rows; STATE.latestShipDate = computeLatestShipDate(rows); STATE.lastUpdatedAt = formatNowTimestamp(); STATE.compareYoy = true;
       precomputeClientMappings(); rebuildUniqueRawClientsCache();
       await saveStateToIndexedDB(STATE.allRows, { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt });
       syncYearsState('2026'); refreshAllViews();
-      showToast('샘플 ERP 데이터(2025~2026년)와 2026년 월별 목표 매출이 로드되었습니다.', 'success');
+      showToast('샘플 ERP 데이터(2025~2026년)와 2026년 품목그룹별 월별 목표 매출이 로드되었습니다.', 'success');
     }
   </script>
 </body>
