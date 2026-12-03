@@ -95,7 +95,7 @@
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-lg font-bold tracking-tight text-slate-900">잘넷 매출분석기</h1>
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">VAT별도 기준</span>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v4.5</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v4.6</span>
               <span id="headerRefDateBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 tabular-nums"></span>
             </div>
             <p id="headerDatasetStatus" class="text-xs text-slate-500 truncate">ERP 납품출고처리현황 엑셀 파일을 업로드해 주세요. (브라우저 자동 저장)</p>
@@ -1226,28 +1226,31 @@
             <i data-lucide="target" class="w-5 h-5 text-emerald-600"></i>
             <div>
               <h3 class="text-base font-bold text-slate-900">품목그룹별 · 월별 목표 매출 설정 (VAT별도 · 만원 단위)</h3>
-              <p id="goalModalSubtitle" class="text-[11px] text-slate-500">베이커리(로앤오일 포함) · 월드크래프트 · 벤타/보네이도/UVH(기타 품목 통합) · 보이러 그룹별 월 목표 관리</p>
+              <p id="goalModalSubtitle" class="text-[11px] text-slate-500">보이러 · 베이커리(로앤오일 포함) · 월드크래프트 · 벤타/보네이도/UVH(기타 품목 통합) 그룹별 월 목표 관리</p>
             </div>
           </div>
           <div class="flex items-center gap-2">
             <button type="button" id="btnToggleGoalGroupEditor" class="btn-std btn-secondary !h-8 !px-3 !text-xs !border-indigo-300 !text-indigo-700 hover:!bg-indigo-50">
-              <i data-lucide="layers" class="w-3.5 h-3.5"></i><span>품목그룹 편집</span>
+              <i data-lucide="palette" class="w-3.5 h-3.5"></i><span>품목그룹 · 색상 편집</span>
             </button>
             <button type="button" data-close-modal="modalSettingsGoal" class="btn-std btn-secondary !h-8 !px-2.5"><i data-lucide="x" class="w-4 h-4"></i></button>
           </div>
         </div>
         <div class="p-6 overflow-y-auto space-y-4 custom-scroll">
-          <!-- 품목그룹 편집 인라인 패널 (토글식) -->
+          <!-- 품목그룹 및 색상 편집 인라인 패널 (토글식) -->
           <div id="goalGroupEditorPanel" class="hidden p-4 bg-slate-50 rounded-xl border border-indigo-200 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
               <div>
                 <h4 class="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
                   <i data-lucide="folder-git-2" class="w-4 h-4 text-indigo-600"></i>
-                  <span>목표 품목그룹 및 ERP 원본 품목그룹 연결 규칙 편집</span>
+                  <span>목표 품목그룹 · 그룹 색상(RGB) 및 ERP 원본 매핑 규칙 편집</span>
                 </h4>
-                <p class="text-[11px] text-slate-500 mt-0.5">새 품목그룹을 추가하거나 기존 그룹명을 수정하면 기존 입력된 목표액과 업로드된 ERP 데이터가 재업로드 없이 즉시 재분류됩니다.</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">새 품목그룹을 추가하거나 색상·순서·이름을 수정하면 대시보드 게이지 바, 도넛 차트, 품목그룹 카드에 즉시 반영됩니다.</p>
               </div>
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" id="btnAutoAssignGroupColors" class="btn-std btn-secondary !h-7 !px-2.5 !text-[11px] !border-indigo-200 !text-indigo-700 hover:!bg-indigo-50" title="등록된 모든 품목그룹에 서로 겹치지 않는 고유 색상을 임의로 자동 배정합니다">
+                  <i data-lucide="shuffle" class="w-3 h-3"></i><span>겹치지 않는 색상 자동 지정</span>
+                </button>
                 <button type="button" id="btnResetGoalGroupsDefault" class="btn-std btn-secondary !h-7 !px-2.5 !text-[11px]">
                   <i data-lucide="rotate-ccw" class="w-3 h-3"></i><span>기본 4개 그룹 복원</span>
                 </button>
@@ -1255,13 +1258,29 @@
               </div>
             </div>
 
-            <!-- 새 품목그룹 추가 폼 -->
-            <form id="formAddTargetGroup" class="flex flex-wrap items-center gap-2 p-2.5 bg-white rounded-lg border border-slate-200">
-              <input type="text" id="inputNewTargetGroupName" placeholder="새 목표 품목그룹명 (예: 샤퍼이미지, 신규사업)" required class="h-8 px-2.5 text-xs font-bold border border-slate-300 rounded-lg bg-white w-48 focus:outline-none focus:border-indigo-500" />
-              <input type="text" id="inputNewTargetGroupRawMaps" placeholder="연결할 ERP 원본 품목그룹 (쉼표 구분, 예: 샤퍼이미지, 펄러비즈)" class="h-8 px-2.5 text-xs border border-slate-300 rounded-lg bg-white flex-1 min-w-[200px] focus:outline-none focus:border-indigo-500" />
-              <button type="submit" class="btn-std btn-indigo !h-8 !px-3 !text-xs">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>그룹 추가</span>
-              </button>
+            <!-- 새 품목그룹 추가 폼 (색상 피커 + RGB + 추천 팔레트 포함) -->
+            <form id="formAddTargetGroup" class="p-3 bg-white rounded-lg border border-slate-200 space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="text" id="inputNewTargetGroupName" placeholder="새 품목그룹명 (예: 샤퍼이미지)" required class="h-8 px-2.5 text-xs font-bold border border-slate-300 rounded-lg bg-white w-44 focus:outline-none focus:border-indigo-500" />
+                <input type="text" id="inputNewTargetGroupRawMaps" placeholder="연결할 ERP 원본 품목그룹 (쉼표 구분, 예: 샤퍼이미지, 펄러비즈)" class="h-8 px-2.5 text-xs border border-slate-300 rounded-lg bg-white flex-1 min-w-[190px] focus:outline-none focus:border-indigo-500" />
+                <div class="flex items-center gap-1.5 bg-slate-50 px-2 h-8 rounded-lg border border-slate-300" title="컬러 피커 또는 RGB 값 입력">
+                  <input type="color" id="inputNewTargetGroupColorPicker" value="#0891b2" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0" />
+                  <span class="text-[10px] font-bold text-slate-400">RGB</span>
+                  <input type="text" id="inputNewTargetGroupRgb" value="8, 145, 178" placeholder="8, 145, 178" class="w-24 text-xs font-mono text-slate-700 bg-transparent focus:outline-none tabular-nums" />
+                </div>
+                <button type="submit" class="btn-std btn-indigo !h-8 !px-3 !text-xs">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>그룹 추가</span>
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-semibold text-slate-500 mr-1">추천 팔레트:</span>
+                  <div id="newTargetGroupPaletteSwatches" class="flex items-center gap-1.5 flex-wrap"></div>
+                </div>
+                <button type="button" id="btnPickDistinctNewGroupColor" class="text-[11px] font-bold text-indigo-700 hover:underline flex items-center gap-1 cursor-pointer">
+                  <i data-lucide="sparkles" class="w-3 h-3"></i><span>겹치지 않는 임의 색 추천</span>
+                </button>
+              </div>
             </form>
 
             <!-- ERP 데이터 내 미연결(기본 통합 그룹 소속) 원본 품목그룹 빠른 선택 칩 -->
@@ -1276,8 +1295,9 @@
                 <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
                   <tr>
                     <th class="py-2 px-3 font-semibold w-44">목표 품목그룹명</th>
+                    <th class="py-2 px-3 font-semibold w-56">그룹 색상 (RGB / HEX)</th>
                     <th class="py-2 px-3 font-semibold">연결된 ERP 원본 품목그룹 (매핑 규칙)</th>
-                    <th class="py-2 px-3 font-semibold text-right w-28">관리</th>
+                    <th class="py-2 px-3 font-semibold text-right w-32">관리</th>
                   </tr>
                 </thead>
                 <tbody id="targetGroupEditorTbody" class="divide-y divide-slate-100"></tbody>
@@ -1559,6 +1579,7 @@
     const STORAGE_KEY_CHANNEL_COLORS = 'jalnet_sales_analyzer_channel_colors_v4';
     const STORAGE_KEY_GOALS = 'jalnet_sales_analyzer_goals_v4';
     const STORAGE_KEY_TARGET_GROUPS = 'jalnet_sales_analyzer_target_groups_v4';
+    const STORAGE_KEY_GROUP_COLORS = 'jalnet_sales_analyzer_group_colors_v4';
     const STORAGE_KEY_FORECASTS = 'jalnet_sales_analyzer_forecasts_v4';
     const IDB_NAME = 'JalnetSalesAnalyzerDB_v4';
     const IDB_STORE = 'salesRowsStore';
@@ -1567,13 +1588,20 @@
     const ABC_A_WARN_RETURN_THRESHOLD = 10.0;
     const TABLE_PAGE_SIZE = 100;
 
-    /* 기본 목표 품목그룹 프리셋 및 2026년 기본 목표 (VAT별도 · 원 단위) */
+    /* 기본 목표 품목그룹 프리셋 및 2026년 기본 목표 (VAT별도 · 원 단위) - 매출 비중이 가장 큰 보이러 우선 배치 */
     const DEFAULT_TARGET_GROUP_CONFIGS = [
+      { id: 'tg_beurer', name: '보이러', rawGroups: ['보이러'], isFallback: false },
       { id: 'tg_bakery', name: '베이커리', rawGroups: ['베이커리', '로앤오일'], isFallback: false },
       { id: 'tg_worldcraft', name: '월드크래프트', rawGroups: ['월드크래프트'], isFallback: false },
-      { id: 'tg_venta_etc', name: '벤타/보네이도/UVH', rawGroups: [], isFallback: true },
-      { id: 'tg_beurer', name: '보이러', rawGroups: ['보이러'], isFallback: false }
+      { id: 'tg_venta_etc', name: '벤타/보네이도/UVH', rawGroups: [], isFallback: true }
     ];
+    const DEFAULT_GROUP_COLORS = {
+      '보이러': '#2563eb',
+      '베이커리': '#059669',
+      '월드크래프트': '#d97706',
+      '벤타/보네이도/UVH': '#7c3aed',
+      '마감예상': '#0284c7'
+    };
     const DEFAULT_2026_GROUP_GOALS = {
       '2026-01': { '베이커리': 100000000, '월드크래프트': 6000000,  '벤타/보네이도/UVH': 20000000,  '보이러': 250000000 },
       '2026-02': { '베이커리': 80000000,  '월드크래프트': 6000000,  '벤타/보네이도/UVH': 15000000,  '보이러': 80000000 },
@@ -1652,6 +1680,7 @@
       uniqueRawClientsCache: [],
       selectedUnmappedRaws: new Set(),
       targetGroupConfigs: JSON.parse(JSON.stringify(DEFAULT_TARGET_GROUP_CONFIGS)),
+      groupColors: { ...DEFAULT_GROUP_COLORS },
       editingTargetGroupId: null,
       monthlyGoals: {},
       forecastItems: [],
@@ -1986,7 +2015,8 @@
 
     const getChannelColor = (ch) => STATE.channelColors[ch] || DEFAULT_CHANNEL_COLORS[ch] || '#64748b';
     function getProductGroupColor(groupName) {
-      if (groupName === '마감예상') return '#0284c7';
+      if (STATE.groupColors && STATE.groupColors[groupName]) return STATE.groupColors[groupName];
+      if (DEFAULT_GROUP_COLORS[groupName]) return DEFAULT_GROUP_COLORS[groupName];
       const names = getTargetGroupNames();
       const idx = names.indexOf(groupName);
       if (idx >= 0) return GROUP_DISTINCT_COLORS[idx % GROUP_DISTINCT_COLORS.length];
@@ -2031,6 +2061,16 @@
         STATE.channelColors[ch] = picked; assigned.push(picked);
       });
       saveChannelsToStorage();
+    }
+
+    function assignDistinctColorsToAllGroups() {
+      const assigned = [];
+      getTargetGroupNames().forEach(grp => {
+        const picked = pickDistinctRandomColor(assigned);
+        STATE.groupColors[grp] = picked;
+        assigned.push(picked);
+      });
+      saveGroupColorsToStorage();
     }
 
     function resolveUnifiedClientChannel(unified) {
@@ -3584,7 +3624,13 @@
         groups.map(g => {
           const gGoal = activeYms.reduce((s, ym) => s + getGoalAmount(ym, g.group), 0);
           const gRate = gGoal > 0 ? (g.netSales / gGoal) * 100 : 0;
-          return `<button type="button" data-group="${escapeHtml(g.group)}" class="group-filter-card text-left p-3 rounded-xl border transition-all ${STATE.selectedGroup === g.group ? 'border-emerald-600 bg-emerald-50/70 ring-1 ring-emerald-600' : 'border-slate-200 bg-white hover:bg-slate-50'}"><div class="flex justify-between text-xs gap-1"><span class="font-bold truncate">${escapeHtml(g.group)}</span><span class="text-slate-500 font-semibold tabular-nums">${g.sharePct.toFixed(1)}%</span></div><p class="text-sm font-extrabold mt-1 tabular-nums">${fmtManWon(g.netSales)}원</p><div class="flex justify-between text-[11px] mt-0.5 tabular-nums"><span class="text-slate-500">반품 ${g.retAmtRate.toFixed(1)}% · ${g.productCount}품목</span>${isYoyActive ? `<span>${renderYoyBadgeHtml(g.netSales, g.prevNetSales, true)}</span>` : ''}</div>${gGoal > 0 ? `<div class="mt-1.5 pt-1.5 border-t border-slate-100 flex items-center justify-between text-[11px] tabular-nums"><span class="text-slate-500">목표 ${fmtManWon(gGoal)}원</span><span class="font-extrabold ${gRate >= 100 ? 'text-emerald-600' : (gRate >= 80 ? 'text-blue-700' : 'text-amber-600')}">달성 ${gRate.toFixed(1)}%</span></div>` : ''}</button>`;
+          const hex = getProductGroupColor(g.group);
+          const { r, g: gr, b } = hexToRgb(hex);
+          const isSel = STATE.selectedGroup === g.group;
+          const cardStyle = isSel
+            ? `border-color:${hex}; box-shadow:0 0 0 1.5px ${hex}; background-color:rgba(${r},${gr},${b},0.10);`
+            : `border-color:rgba(${r},${gr},${b},0.35); background-color:rgba(${r},${gr},${b},0.03);`;
+          return `<button type="button" data-group="${escapeHtml(g.group)}" style="${cardStyle}" class="group-filter-card text-left p-3 rounded-xl border transition-all hover:brightness-[0.98]"><div class="flex items-center justify-between text-xs gap-1"><span class="flex items-center gap-1.5 min-w-0 font-bold text-slate-900"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${hex};"></span><span class="truncate">${escapeHtml(g.group)}</span></span><span class="font-bold shrink-0 tabular-nums" style="color:${hex};">${g.sharePct.toFixed(1)}%</span></div><p class="text-sm font-extrabold text-slate-900 mt-1 tabular-nums">${fmtManWon(g.netSales)}원</p><div class="flex justify-between text-[11px] mt-0.5 tabular-nums"><span class="text-slate-500">반품 ${g.retAmtRate.toFixed(1)}% · ${g.productCount}품목</span>${isYoyActive ? `<span>${renderYoyBadgeHtml(g.netSales, g.prevNetSales, true)}</span>` : ''}</div>${gGoal > 0 ? `<div class="mt-1.5 pt-1.5 flex items-center justify-between text-[11px] tabular-nums" style="border-top:1px solid rgba(${r},${gr},${b},0.2);"><span class="text-slate-500">목표 ${fmtManWon(gGoal)}원</span><span class="font-extrabold" style="color:${hex};">달성 ${gRate.toFixed(1)}%</span></div>` : ''}</button>`;
         }).join('');
 
       document.getElementById('btnGroupPptLabel').textContent = STATE.selectedGroup === 'ALL' ? 'PPT 다운' : `[${STATE.selectedGroup}] PPT 다운`;
@@ -3751,18 +3797,46 @@
             isFallback: !!item.isFallback
           }));
           if (!STATE.targetGroupConfigs.some(c => c.isFallback)) STATE.targetGroupConfigs[STATE.targetGroupConfigs.length - 1].isFallback = true;
+          const curNames = STATE.targetGroupConfigs.map(c => c.name);
+          if (curNames.length === 4 && curNames[0] === '베이커리' && curNames[3] === '보이러') {
+            const beurerCfg = STATE.targetGroupConfigs.pop();
+            STATE.targetGroupConfigs.unshift(beurerCfg);
+            localStorage.setItem(STORAGE_KEY_TARGET_GROUPS, JSON.stringify(STATE.targetGroupConfigs));
+          }
         } else {
           STATE.targetGroupConfigs = JSON.parse(JSON.stringify(DEFAULT_TARGET_GROUP_CONFIGS));
         }
       } catch {
         STATE.targetGroupConfigs = JSON.parse(JSON.stringify(DEFAULT_TARGET_GROUP_CONFIGS));
       }
+      try {
+        const gCol = JSON.parse(localStorage.getItem(STORAGE_KEY_GROUP_COLORS));
+        STATE.groupColors = { ...DEFAULT_GROUP_COLORS, ...(gCol && typeof gCol === 'object' ? gCol : {}) };
+      } catch {
+        STATE.groupColors = { ...DEFAULT_GROUP_COLORS };
+      }
+      STATE.targetGroupConfigs.forEach((cfg, i) => {
+        if (!STATE.groupColors[cfg.name]) {
+          STATE.groupColors[cfg.name] = DEFAULT_GROUP_COLORS[cfg.name] || GROUP_DISTINCT_COLORS[i % GROUP_DISTINCT_COLORS.length];
+        }
+      });
       try { const g = JSON.parse(localStorage.getItem(STORAGE_KEY_GOALS)); STATE.monthlyGoals = g && typeof g === 'object' ? g : {}; } catch { STATE.monthlyGoals = {}; }
       try { const f = JSON.parse(localStorage.getItem(STORAGE_KEY_FORECASTS)); STATE.forecastItems = Array.isArray(f) ? f : []; } catch { STATE.forecastItems = []; }
     }
 
+    function saveGroupColorsToStorage() {
+      localStorage.setItem(STORAGE_KEY_GROUP_COLORS, JSON.stringify(STATE.groupColors));
+      renderTargetGroupEditor();
+      const targetYr = document.getElementById('selectGoalYear')?.value;
+      if (targetYr && !document.getElementById('modalSettingsGoal')?.classList.contains('hidden')) {
+        renderGoalMonthsGrid(targetYr);
+      }
+      refreshAllViews();
+    }
+
     function saveTargetGroupConfigsToStorage() {
       localStorage.setItem(STORAGE_KEY_TARGET_GROUPS, JSON.stringify(STATE.targetGroupConfigs));
+      localStorage.setItem(STORAGE_KEY_GROUP_COLORS, JSON.stringify(STATE.groupColors));
       localStorage.setItem(STORAGE_KEY_GOALS, JSON.stringify(STATE.monthlyGoals));
       recomputeProductGroups();
       const targetYr = document.getElementById('selectGoalYear')?.value;
@@ -3786,22 +3860,34 @@
       }
       if (!tbody) return;
 
-      tbody.innerHTML = STATE.targetGroupConfigs.map(cfg => {
+      tbody.innerHTML = STATE.targetGroupConfigs.map((cfg, idx) => {
         const isEditing = STATE.editingTargetGroupId === cfg.id;
         const canDelete = !cfg.isFallback && STATE.targetGroupConfigs.length > 1;
+        const hex = getProductGroupColor(cfg.name);
+        const rgbStr = formatRgbString(hex);
+        const { r, g: gr, b } = hexToRgb(hex);
         if (isEditing) {
           return `<tr class="bg-indigo-50/70">
-            <td class="py-2 px-3">
+            <td class="py-2.5 px-3">
               <input type="text" id="editTargetGroupName_${cfg.id}" value="${escapeHtml(cfg.name)}" class="h-8 px-2.5 text-xs font-bold border border-indigo-400 rounded-lg bg-white w-full focus:outline-none" />
               ${cfg.isFallback ? `<span class="mt-1 inline-block text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-700 font-semibold">기본 통합 그룹</span>` : ''}
             </td>
-            <td class="py-2 px-3">
+            <td class="py-2.5 px-3 space-y-1.5">
+              <div class="flex items-center gap-1.5">
+                <input type="color" id="editTargetGroupPicker_${cfg.id}" data-tg-edit-picker="${cfg.id}" value="${hex}" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0 shrink-0" />
+                <span class="text-[10px] font-bold text-slate-400">RGB</span>
+                <input type="text" id="editTargetGroupRgb_${cfg.id}" data-tg-edit-rgb="${cfg.id}" value="${rgbStr}" class="h-7 px-2 text-xs font-mono border border-indigo-300 rounded bg-white w-28 tabular-nums" />
+                <button type="button" data-tg-edit-distinct="${cfg.id}" class="text-[11px] font-bold text-indigo-700 hover:underline whitespace-nowrap">임의추천</button>
+              </div>
+              <div class="flex items-center gap-1 flex-wrap">${CHANNEL_PALETTE_PRESETS.map(p => `<button type="button" data-tg-id="${cfg.id}" data-tg-edit-palette="${p}" class="w-4 h-4 rounded-full border border-white shadow-xs hover:scale-110 transition-transform cursor-pointer" style="background-color:${p};"></button>`).join('')}</div>
+            </td>
+            <td class="py-2.5 px-3">
               ${cfg.isFallback
                 ? `<span class="text-[11px] text-slate-500">다른 그룹에 명시되지 않은 모든 ERP 원본 품목그룹이 자동 통합됩니다.</span>`
                 : `<input type="text" id="editTargetGroupRaws_${cfg.id}" value="${escapeHtml((cfg.rawGroups || []).join(', '))}" placeholder="쉼표(,)로 구분하여 입력" class="h-8 px-2.5 text-xs border border-indigo-400 rounded-lg bg-white w-full focus:outline-none" />`
               }
             </td>
-            <td class="py-2 px-3 text-right whitespace-nowrap">
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">
               <button type="button" data-tg-id="${cfg.id}" class="btn-save-target-group text-xs font-bold text-emerald-700 hover:underline mr-2">저장</button>
               <button type="button" class="btn-cancel-target-group text-xs text-slate-500 hover:underline">취소</button>
             </td>
@@ -3813,8 +3899,26 @@
             ? cfg.rawGroups.map(rg => `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-50 text-blue-700 border border-blue-200">${escapeHtml(rg)}</span>`).join(' ')
             : `<span class="text-[11px] text-slate-400">연결된 원본 품목그룹 없음 (그룹명 일치 시 집계)</span>`);
 
+        const groupBadgeHtml = `<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border" style="background-color:rgba(${r},${gr},${b},0.12);color:${hex};border-color:rgba(${r},${gr},${b},0.35);"><span class="w-2 h-2 rounded-full shrink-0" style="background-color:${hex};"></span><span>${escapeHtml(cfg.name)}</span></span>`;
+
         return `<tr class="hover:bg-slate-50">
-          <td class="py-2 px-3 font-bold text-slate-800">${escapeHtml(cfg.name)}${cfg.isFallback ? `<span class="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-medium">기본통합</span>` : ''}</td>
+          <td class="py-2 px-3">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <div class="inline-flex flex-col mr-0.5">
+                <button type="button" data-tg-idx="${idx}" data-tg-dir="-1" ${idx === 0 ? 'disabled' : ''} class="btn-move-target-group text-[10px] leading-none text-slate-400 hover:text-indigo-600 disabled:opacity-25 cursor-pointer" title="위로 이동">▲</button>
+                <button type="button" data-tg-idx="${idx}" data-tg-dir="1" ${idx === STATE.targetGroupConfigs.length - 1 ? 'disabled' : ''} class="btn-move-target-group text-[10px] leading-none text-slate-400 hover:text-indigo-600 disabled:opacity-25 cursor-pointer" title="아래로 이동">▼</button>
+              </div>
+              ${groupBadgeHtml}
+              ${cfg.isFallback ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 font-medium">기본통합</span>` : ''}
+            </div>
+          </td>
+          <td class="py-2 px-3 font-mono text-[11px] text-slate-600 tabular-nums">
+            <div class="flex items-center gap-2">
+              <span class="w-3.5 h-3.5 rounded-sm border border-slate-300 shrink-0" style="background-color:${hex};"></span>
+              <span>rgb(${rgbStr})</span>
+              <span class="text-slate-400 uppercase">${hex}</span>
+            </div>
+          </td>
           <td class="py-2 px-3"><div class="flex flex-wrap gap-1">${rawBadges}</div></td>
           <td class="py-2 px-3 text-right whitespace-nowrap">
             <button type="button" data-tg-id="${cfg.id}" class="btn-edit-target-group text-xs text-slate-600 hover:text-indigo-700 ${canDelete ? 'mr-2' : ''}">수정</button>
@@ -3909,6 +4013,7 @@
 
       const bodyRowsHtml = grpNames.map(grp => {
         let rowSum = 0;
+        const hex = getProductGroupColor(grp);
         const cells = mList.map((mm, mIdx) => {
           const ym = `${yearStr}-${mm}`;
           const wonVal = getGoalAmount(ym, grp);
@@ -3918,7 +4023,7 @@
           return `<td class="p-1.5 border-l border-slate-200"><input type="number" data-ym="${ym}" data-grp="${escapeHtml(grp)}" value="${mwVal}" placeholder="0" class="goal-month-input h-8 px-1.5 text-xs font-bold text-right border border-slate-300 rounded-md bg-white w-[74px] focus:outline-none focus:border-emerald-500" /></td>`;
         }).join('');
         grandTotal += rowSum;
-        return `<tr class="hover:bg-slate-50"><td class="py-2 px-3 font-bold text-slate-800 whitespace-nowrap sticky left-0 bg-white z-10 border-r border-slate-200">${escapeHtml(grp)}</td>${cells}<td data-goal-row-total="${escapeHtml(grp)}" class="py-2 px-3 text-right font-extrabold text-emerald-700 bg-emerald-50/40 border-l border-slate-200 whitespace-nowrap">${fmtManWon(rowSum)}원</td></tr>`;
+        return `<tr class="hover:bg-slate-50"><td class="py-2 px-3 font-bold text-slate-800 whitespace-nowrap sticky left-0 bg-white z-10 border-r border-slate-200"><span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${hex};"></span><span>${escapeHtml(grp)}</span></span></td>${cells}<td data-goal-row-total="${escapeHtml(grp)}" class="py-2 px-3 text-right font-extrabold text-emerald-700 bg-emerald-50/40 border-l border-slate-200 whitespace-nowrap">${fmtManWon(rowSum)}원</td></tr>`;
       }).join('');
 
       const footerCells = mList.map((mm, mIdx) => `<td data-goal-col-total="${yearStr}-${mm}" class="py-2 px-2 text-right font-bold text-slate-800 border-l border-slate-200 whitespace-nowrap">${fmtManWon(colTotals[mIdx])}</td>`).join('');
@@ -4166,6 +4271,12 @@
       if (bulkGrpSel) {
         bulkGrpSel.innerHTML = getTargetGroupNames().map(g => `<option value="${escapeHtml(g)}">${escapeHtml(g)}</option>`).join('');
       }
+      const newTgPicker = document.getElementById('inputNewTargetGroupColorPicker'), newTgRgb = document.getElementById('inputNewTargetGroupRgb');
+      if (newTgPicker && newTgRgb) {
+        const distinctHex = pickDistinctRandomColor(getTargetGroupNames().map(g => getProductGroupColor(g)));
+        newTgPicker.value = distinctHex;
+        newTgRgb.value = formatRgbString(distinctHex);
+      }
       STATE.editingTargetGroupId = null;
       renderTargetGroupEditor();
       renderGoalMonthsGrid(defaultYr);
@@ -4216,7 +4327,7 @@
     }
 
     function exportJsonBackup() {
-      const payload = { version: '4.5', exportedAt: new Date().toISOString(), meta: { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt }, allRows: STATE.allRows, aliasRules: STATE.aliasRules, channels: STATE.channels, channelColors: STATE.channelColors, targetGroupConfigs: STATE.targetGroupConfigs, monthlyGoals: STATE.monthlyGoals, forecastItems: STATE.forecastItems };
+      const payload = { version: '4.6', exportedAt: new Date().toISOString(), meta: { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt }, allRows: STATE.allRows, aliasRules: STATE.aliasRules, channels: STATE.channels, channelColors: STATE.channelColors, targetGroupConfigs: STATE.targetGroupConfigs, groupColors: STATE.groupColors, monthlyGoals: STATE.monthlyGoals, forecastItems: STATE.forecastItems };
       const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' })), a = document.createElement('a');
       a.href = url; a.download = `잘넷_매출분석기_백업_${new Date().toISOString().slice(0,10)}.json`;
       document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
@@ -4232,6 +4343,7 @@
           if (data.channelColors && typeof data.channelColors === 'object') { STATE.channelColors = { ...DEFAULT_CHANNEL_COLORS, ...data.channelColors }; localStorage.setItem(STORAGE_KEY_CHANNEL_COLORS, JSON.stringify(STATE.channelColors)); }
           if (Array.isArray(data.aliasRules)) { STATE.aliasRules = data.aliasRules.map(r => ({ ...r, channel: STATE.channels.includes(r.channel) ? r.channel : '기타' })); localStorage.setItem(STORAGE_KEY_ALIASES, JSON.stringify(STATE.aliasRules)); }
           if (Array.isArray(data.targetGroupConfigs) && data.targetGroupConfigs.length) { STATE.targetGroupConfigs = data.targetGroupConfigs; localStorage.setItem(STORAGE_KEY_TARGET_GROUPS, JSON.stringify(STATE.targetGroupConfigs)); }
+          if (data.groupColors && typeof data.groupColors === 'object') { STATE.groupColors = { ...DEFAULT_GROUP_COLORS, ...data.groupColors }; localStorage.setItem(STORAGE_KEY_GROUP_COLORS, JSON.stringify(STATE.groupColors)); }
           if (data.monthlyGoals && typeof data.monthlyGoals === 'object') { STATE.monthlyGoals = data.monthlyGoals; localStorage.setItem(STORAGE_KEY_GOALS, JSON.stringify(STATE.monthlyGoals)); }
           if (Array.isArray(data.forecastItems)) { STATE.forecastItems = data.forecastItems; localStorage.setItem(STORAGE_KEY_FORECASTS, JSON.stringify(STATE.forecastItems)); }
 
@@ -4811,7 +4923,7 @@
             if (cGrps.length) {
               const sCG = pptx.addSlide();
               sCG.addText(`${title} - 거래처 내 품목그룹 구성`, { x: 0.4, y: 0.28, w: 9.2, h: 0.38, fontSize: 15, bold: true });
-              const cgImg = await renderHiDpiChartImage({ widthIn: 4.35, heightIn: 4.1, configBuilder: (S) => ({ type: 'doughnut', data: { labels: cGrps.map(g => `${g.group} (${g.sharePct.toFixed(1)}%)`), datasets: [{ data: cGrps.map(g => g.netSales), backgroundColor: cGrps.map((_, i) => CHART_COLORS[i % CHART_COLORS.length]), borderWidth: 2*S, borderColor: '#fff' }] }, options: { cutout: '52%', plugins: { legend: { position: 'bottom', labels: { font: { size: 10*S }, boxWidth: 11*S } } } } }) });
+              const cgImg = await renderHiDpiChartImage({ widthIn: 4.35, heightIn: 4.1, configBuilder: (S) => ({ type: 'doughnut', data: { labels: cGrps.map(g => `${g.group} (${g.sharePct.toFixed(1)}%)`), datasets: [{ data: cGrps.map(g => g.netSales), backgroundColor: cGrps.map(g => getProductGroupColor(g.group)), borderWidth: 2*S, borderColor: '#fff' }] }, options: { cutout: '52%', plugins: { legend: { position: 'bottom', labels: { font: { size: 10*S }, boxWidth: 11*S } } } } }) });
               sCG.addImage({ data: cgImg, x: 0.4, y: 0.85, w: 4.35, h: 4.1 });
               const cgH = [{ text: '품목그룹', options: { bold: true, fill: '1E3A8A', color: 'FFFFFF' } }, { text: '순매출(VAT별도)', options: { bold: true, fill: '1E3A8A', color: 'FFFFFF', align: 'right' } }, { text: '구성비', options: { bold: true, fill: '1E3A8A', color: 'FFFFFF', align: 'right' } }, { text: '반품률', options: { bold: true, fill: '1E3A8A', color: 'FFFFFF', align: 'right' } }, { text: isYoyActive ? 'YoY' : '순수량', options: { bold: true, fill: '1E3A8A', color: 'FFFFFF', align: 'right' } }];
               const cgR = cGrps.slice(0, 10).map(g => [truncateLabel(g.group, 12), { text: fmtNum(g.netSales), options: { align: 'right', bold: true } }, { text: `${g.sharePct.toFixed(1)}%`, options: { align: 'right' } }, { text: `${g.retAmtRate.toFixed(1)}%`, options: { align: 'right' } }, { text: isYoyActive ? yoyTxt(g.netSales, g.prevNetSales) : `${fmtNum(g.netQty)}개`, options: { align: 'right' } }]);
@@ -5765,22 +5877,50 @@
       document.getElementById('btnExpandToggleYoy').addEventListener('click', () => { STATE.compareYoy = !STATE.compareYoy; if (STATE.compareYoy && STATE.selectedYear === 'ALL' && STATE.availableYears.length) STATE.selectedYear = STATE.availableYears[STATE.availableYears.length - 1]; refreshAllViews(); renderExpandedChartModal(); });
 
       document.getElementById('selectGoalYear').addEventListener('change', (e) => renderGoalMonthsGrid(e.target.value));
+      const newTgPicker = document.getElementById('inputNewTargetGroupColorPicker'), newTgRgb = document.getElementById('inputNewTargetGroupRgb');
+      const tgSwatchesWrap = document.getElementById('newTargetGroupPaletteSwatches');
+      if (tgSwatchesWrap && newTgPicker && newTgRgb) {
+        tgSwatchesWrap.innerHTML = CHANNEL_PALETTE_PRESETS.map(p => `<button type="button" data-new-tg-palette="${p}" class="w-4 h-4 rounded-full border border-white shadow-xs hover:scale-110 transition-transform cursor-pointer" style="background-color:${p};"></button>`).join('');
+        tgSwatchesWrap.addEventListener('click', (e) => { const btn = e.target.closest('[data-new-tg-palette]'); if (!btn) return; newTgPicker.value = btn.dataset.newTgPalette; newTgRgb.value = formatRgbString(btn.dataset.newTgPalette); });
+        newTgPicker.addEventListener('input', () => { newTgRgb.value = formatRgbString(newTgPicker.value); });
+        newTgRgb.addEventListener('input', () => { const parsed = parseColorInput(newTgRgb.value); if (parsed) newTgPicker.value = parsed; });
+        document.getElementById('btnPickDistinctNewGroupColor').addEventListener('click', () => {
+          const h = pickDistinctRandomColor(getTargetGroupNames().map(g => getProductGroupColor(g)));
+          newTgPicker.value = h; newTgRgb.value = formatRgbString(h);
+        });
+      }
+      document.getElementById('btnAutoAssignGroupColors').addEventListener('click', () => {
+        assignDistinctColorsToAllGroups();
+        if (newTgPicker && newTgRgb) {
+          const h = pickDistinctRandomColor(getTargetGroupNames().map(g => getProductGroupColor(g)));
+          newTgPicker.value = h; newTgRgb.value = formatRgbString(h);
+        }
+        showToast('모든 품목그룹에 겹치지 않는 고유 색상이 자동 배정되었습니다.', 'success');
+      });
       document.getElementById('btnToggleGoalGroupEditor').addEventListener('click', () => {
         const panel = document.getElementById('goalGroupEditorPanel');
         const willOpen = panel.classList.contains('hidden');
         panel.classList.toggle('hidden', !willOpen);
-        if (willOpen) { STATE.editingTargetGroupId = null; renderTargetGroupEditor(); }
+        if (willOpen) {
+          STATE.editingTargetGroupId = null;
+          if (newTgPicker && newTgRgb) {
+            const h = pickDistinctRandomColor(getTargetGroupNames().map(g => getProductGroupColor(g)));
+            newTgPicker.value = h; newTgRgb.value = formatRgbString(h);
+          }
+          renderTargetGroupEditor();
+        }
       });
       document.getElementById('btnCloseGoalGroupEditor').addEventListener('click', () => {
         STATE.editingTargetGroupId = null;
         document.getElementById('goalGroupEditorPanel').classList.add('hidden');
       });
       document.getElementById('btnResetGoalGroupsDefault').addEventListener('click', async () => {
-        if (!(await showConfirmModal('목표 품목그룹 구성을 기본 4개 그룹(베이커리, 월드크래프트, 벤타/보네이도/UVH, 보이러)으로 복원할까요?'))) return;
+        if (!(await showConfirmModal('목표 품목그룹 구성과 색상을 기본 4개 그룹(보이러, 베이커리, 월드크래프트, 벤타/보네이도/UVH)으로 복원할까요?'))) return;
         STATE.targetGroupConfigs = JSON.parse(JSON.stringify(DEFAULT_TARGET_GROUP_CONFIGS));
+        STATE.groupColors = { ...DEFAULT_GROUP_COLORS };
         STATE.editingTargetGroupId = null;
         saveTargetGroupConfigsToStorage();
-        showToast('목표 품목그룹이 기본 4개 그룹으로 복원되었습니다.', 'info');
+        showToast('목표 품목그룹과 색상이 기본 4개 그룹으로 복원되었습니다.', 'info');
       });
       document.getElementById('formAddTargetGroup').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -5792,15 +5932,21 @@
           showToast('이미 동일한 이름의 목표 품목그룹이 존재합니다.', 'error');
           return;
         }
+        const parsedColor = (newTgRgb && parseColorInput(newTgRgb.value)) || newTgPicker?.value || pickDistinctRandomColor(getTargetGroupNames().map(g => getProductGroupColor(g)));
         const rawList = rawInp.value.split(',').map(s => s.trim()).filter(Boolean);
         if (!rawList.length) rawList.push(name);
         const fallbackIdx = STATE.targetGroupConfigs.findIndex(c => c.isFallback);
         const newObj = { id: 'tg_' + Date.now(), name, rawGroups: [...new Set(rawList)], isFallback: false };
         if (fallbackIdx >= 0) STATE.targetGroupConfigs.splice(fallbackIdx, 0, newObj);
         else STATE.targetGroupConfigs.push(newObj);
+        STATE.groupColors[name] = parsedColor;
         nameInp.value = ''; rawInp.value = '';
         saveTargetGroupConfigsToStorage();
-        showToast(`[${name}] 목표 품목그룹이 추가되고 실적이 즉시 재분류되었습니다.`, 'success');
+        if (newTgPicker && newTgRgb) {
+          const nextH = pickDistinctRandomColor(getTargetGroupNames().map(g => getProductGroupColor(g)));
+          newTgPicker.value = nextH; newTgRgb.value = formatRgbString(nextH);
+        }
+        showToast(`[${name}] 목표 품목그룹과 색상이 추가되어 즉시 반영되었습니다.`, 'success');
       });
       document.getElementById('unassignedRawGroupsChips').addEventListener('click', (e) => {
         const btn = e.target.closest('.btn-pick-unassigned-rawgrp');
@@ -5815,7 +5961,50 @@
         }
         if (!nameInp.value.trim()) nameInp.value = rg;
       });
+      document.getElementById('targetGroupEditorTbody').addEventListener('input', (e) => {
+        const picker = e.target.closest('[data-tg-edit-picker]');
+        if (picker) {
+          const rgbEl = document.getElementById(`editTargetGroupRgb_${picker.dataset.tgEditPicker}`);
+          if (rgbEl) rgbEl.value = formatRgbString(picker.value);
+          return;
+        }
+        const rgbInp = e.target.closest('[data-tg-edit-rgb]');
+        if (rgbInp) {
+          const parsed = parseColorInput(rgbInp.value);
+          const pickerEl = document.getElementById(`editTargetGroupPicker_${rgbInp.dataset.tgEditRgb}`);
+          if (parsed && pickerEl) pickerEl.value = parsed;
+        }
+      });
       document.getElementById('targetGroupEditorTbody').addEventListener('click', async (e) => {
+        const palBtn = e.target.closest('[data-tg-edit-palette]');
+        if (palBtn) {
+          const id = palBtn.dataset.tgId, hex = palBtn.dataset.tgEditPalette;
+          const pEl = document.getElementById(`editTargetGroupPicker_${id}`), rEl = document.getElementById(`editTargetGroupRgb_${id}`);
+          if (pEl) pEl.value = hex;
+          if (rEl) rEl.value = formatRgbString(hex);
+          return;
+        }
+        const distBtn = e.target.closest('[data-tg-edit-distinct]');
+        if (distBtn) {
+          const id = distBtn.dataset.tgEditDistinct;
+          const otherColors = STATE.targetGroupConfigs.filter(c => c.id !== id).map(c => getProductGroupColor(c.name));
+          const hex = pickDistinctRandomColor(otherColors);
+          const pEl = document.getElementById(`editTargetGroupPicker_${id}`), rEl = document.getElementById(`editTargetGroupRgb_${id}`);
+          if (pEl) pEl.value = hex;
+          if (rEl) rEl.value = formatRgbString(hex);
+          return;
+        }
+        const moveBtn = e.target.closest('.btn-move-target-group');
+        if (moveBtn) {
+          const idx = Number(moveBtn.dataset.tgIdx), dir = Number(moveBtn.dataset.tgDir);
+          const targetIdx = idx + dir;
+          if (targetIdx >= 0 && targetIdx < STATE.targetGroupConfigs.length) {
+            const [moved] = STATE.targetGroupConfigs.splice(idx, 1);
+            STATE.targetGroupConfigs.splice(targetIdx, 0, moved);
+            saveTargetGroupConfigsToStorage();
+          }
+          return;
+        }
         const editBtn = e.target.closest('.btn-edit-target-group');
         if (editBtn) { STATE.editingTargetGroupId = editBtn.dataset.tgId; renderTargetGroupEditor(); return; }
         const cancelBtn = e.target.closest('.btn-cancel-target-group');
@@ -5832,9 +6021,13 @@
             showToast('이미 동일한 이름의 목표 품목그룹이 존재합니다.', 'error');
             return;
           }
+          const finalHex = parseColorInput(document.getElementById(`editTargetGroupRgb_${id}`)?.value || '')
+            || document.getElementById(`editTargetGroupPicker_${id}`)?.value
+            || getProductGroupColor(oldCfg.name);
           const rawStr = document.getElementById(`editTargetGroupRaws_${id}`)?.value ?? '';
           const newRaws = oldCfg.isFallback ? [] : [...new Set(rawStr.split(',').map(s => s.trim()).filter(Boolean))];
           if (oldCfg.name !== newName) {
+            delete STATE.groupColors[oldCfg.name];
             Object.keys(STATE.monthlyGoals).forEach(ym => {
               const entry = STATE.monthlyGoals[ym];
               if (entry && typeof entry === 'object' && oldCfg.name in entry) {
@@ -5845,10 +6038,11 @@
             if (STATE.goalGroupFilter === oldCfg.name) STATE.goalGroupFilter = newName;
             if (STATE.selectedGroup === oldCfg.name) STATE.selectedGroup = newName;
           }
+          STATE.groupColors[newName] = finalHex;
           STATE.targetGroupConfigs[idx] = { ...oldCfg, name: newName, rawGroups: newRaws };
           STATE.editingTargetGroupId = null;
           saveTargetGroupConfigsToStorage();
-          showToast(`[${newName}] 품목그룹 규칙이 저장되고 실적이 재분류되었습니다.`, 'success');
+          showToast(`[${newName}] 품목그룹 설정 및 색상이 저장되었습니다.`, 'success');
           return;
         }
         const delBtn = e.target.closest('.btn-del-target-group');
@@ -5859,6 +6053,7 @@
           const targetName = STATE.targetGroupConfigs[idx].name;
           if (!(await showConfirmModal(`[${targetName}] 목표 품목그룹을 삭제할까요? 해당 그룹에 연결됐던 원본 품목들은 기본 통합 그룹으로 자동 합산됩니다.`))) return;
           STATE.targetGroupConfigs.splice(idx, 1);
+          delete STATE.groupColors[targetName];
           Object.keys(STATE.monthlyGoals).forEach(ym => {
             const entry = STATE.monthlyGoals[ym];
             if (entry && typeof entry === 'object' && targetName in entry) {
