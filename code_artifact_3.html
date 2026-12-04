@@ -30,16 +30,27 @@
        [SEC-13]  이벤트 바인딩 및 앱 초기화
   ===================================================================== -->
 
+  <!-- 다중 CDN 자동 폴백 로드 (실행 순서 보장) -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>window.tailwind || document.write('<script src="https://cdn.tailwindcss.com/3.4.17"><\/script>');</script>
+
+  <script src="https://cdn.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"></script>
+  <script>window.lucide || document.write('<script src="https://unpkg.com/lucide@latest"><\/script>');</script>
+  <script>window.lucide || document.write('<script src="https://fastly.jsdelivr.net/npm/lucide@latest/dist/umd/lucide.min.js"><\/script>');</script>
+
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script>window.XLSX || document.write('<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');</script>
+  <script>window.XLSX || document.write('<script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js"><\/script>');</script>
+
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script>window.Chart || document.write('<script src="https://unpkg.com/chart.js@4.4.4/dist/chart.umd.min.js"><\/script>');</script>
+  <script>window.Chart || document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"><\/script>');</script>
 
   <!-- ===== [CSS-01] 공통 스타일 및 버튼 규격 ===== -->
   <style>
     @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
     body {
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      font-family: 'Pretendard', 'Malgun Gothic', '맑은 고딕', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
     }
@@ -189,7 +200,7 @@
               </div>
 
               <div class="grid grid-cols-3 gap-1 p-1 rounded-lg bg-slate-100">
-                <button type="button" data-cmode="ALL" class="carryover-mode-btn py-1.5 px-2 rounded-md text-xs font-bold bg-white text-slate-900 shadow-xs">전체 포함</button>
+                <button type="button" data-cmode="ALL" class="carryover-mode-btn py-1.5 px-2 rounded-md text-xs font-bold bg-white text-slate-900 shadow-sm">전체 포함</button>
                 <button type="button" data-cmode="EXCLUDE_ZERO" class="carryover-mode-btn py-1.5 px-2 rounded-md text-xs font-medium text-slate-600">0원 이월제외</button>
                 <button type="button" data-cmode="ONLY_CARRY" class="carryover-mode-btn py-1.5 px-2 rounded-md text-xs font-medium text-slate-600">이월·반출만</button>
               </div>
@@ -301,7 +312,7 @@
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
             <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">
-              <button type="button" data-gran="month" class="gran-mode-btn px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white shadow-xs">월별 보기</button>
+              <button type="button" data-gran="month" class="gran-mode-btn px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white shadow-sm">월별 보기</button>
               <button type="button" data-gran="day" class="gran-mode-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">일별 보기</button>
             </div>
             <button type="button" id="btnTrendModeNet" class="btn-std btn-primary !h-8 !px-2.5 !text-xs">순매출 중심</button>
@@ -796,7 +807,7 @@
     </section>
 
     <!-- ===== [UI-05] 공용 모달: 개별 제품 심층 분석 모달 ===== -->
-    <div id="productDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="productDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div id="captureProductModalBox" class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
           <div>
@@ -870,7 +881,7 @@
     </div>
 
     <!-- ===== [UI-05B] 공용 모달: 거래처 반품 사유 상세 / 사유별 역추적 팝업 ===== -->
-    <div id="clientReturnReasonModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="clientReturnReasonModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-rose-50/60">
           <div>
@@ -1022,7 +1033,7 @@
     </section>
 
     <!-- ===== 전용 설정 팝업 모달 1: 데이터 및 백업 관리 ===== -->
-    <div id="modalSettingsData" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="modalSettingsData" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div class="flex items-center gap-2">
@@ -1054,7 +1065,7 @@
     </div>
 
     <!-- ===== 전용 설정 팝업 모달 2: 거래처 별칭 매핑 관리 ===== -->
-    <div id="modalSettingsAlias" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="modalSettingsAlias" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div class="flex items-center gap-2">
@@ -1165,7 +1176,7 @@
     </div>
 
     <!-- ===== 전용 설정 팝업 모달 3: 유통채널 관리 ===== -->
-    <div id="modalSettingsChannel" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="modalSettingsChannel" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
           <div class="flex items-center gap-2">
@@ -1219,7 +1230,7 @@
     </div>
 
     <!-- ===== 전용 설정 팝업 모달 4: 월별 목표 매출 설정 ===== -->
-    <div id="modalSettingsGoal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="modalSettingsGoal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
           <div class="flex items-center gap-2">
@@ -1340,7 +1351,7 @@
     </div>
 
     <!-- ===== 전용 설정 팝업 모달 5: 마감 예상매출 입력 및 관리 ===== -->
-    <div id="modalSettingsForecast" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div id="modalSettingsForecast" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
       <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
         <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-sky-50/70">
           <div class="flex items-center gap-2">
@@ -1435,7 +1446,7 @@
   </main>
 
   <!-- ===== [UI-07] 공용 모달: 600 DPI 초고화질 PPT 보고서 생성 모달 ===== -->
-  <div id="pptReportModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="pptReportModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full overflow-hidden">
       <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
         <div class="flex items-center gap-2">
@@ -1500,11 +1511,11 @@
   </div>
 
   <div style="position:fixed; left:-9999px; top:-9999px; pointer-events:none;">
-    <canvas id="offscreenPptCanvas" width="5520" height="2490"></canvas>
+    <canvas id="offscreenPptCanvas" width="2760" height="1245"></canvas>
   </div>
 
   <!-- 공용 모달: 추이 차트 크게 보기(확대 팝업) -->
-  <div id="chartExpandModal" class="hidden fixed inset-0 z-[55] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
+  <div id="chartExpandModal" class="hidden fixed inset-0 z-[55] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-[96vw] max-w-[1520px] h-[88vh] flex flex-col overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
         <div>
@@ -1549,12 +1560,12 @@
   <div id="unifiedClientAcDropdown" class="hidden fixed z-[80] bg-white rounded-xl border border-slate-300 shadow-2xl max-h-60 overflow-y-auto custom-scroll py-1 text-xs"></div>
 
   <!-- 목표 게이지 스트랩 호버 상세 툴팁 -->
-  <div id="goalStrapTooltip" class="hidden fixed z-[75] pointer-events-none bg-slate-900/95 text-white rounded-xl border border-slate-700 shadow-2xl p-3.5 text-xs w-72 space-y-1.5 backdrop-blur-xs"></div>
+  <div id="goalStrapTooltip" class="hidden fixed z-[75] pointer-events-none bg-slate-900/95 text-white rounded-xl border border-slate-700 shadow-2xl p-3.5 text-xs w-72 space-y-1.5 backdrop-blur-sm"></div>
 
   <!-- 공용 토스트 알림 & 확인 모달 -->
   <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
-  <div id="customConfirmModal" class="hidden fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="customConfirmModal" class="hidden fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-5 space-y-4">
       <div class="flex items-start gap-3">
         <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
@@ -1716,21 +1727,69 @@
     let COMBINED_ROWS_CACHE = { key: '', rows: [] };
     const LOADED_SCRIPTS = new Map();
 
-    function ensureExternalScript(url, globalCheck) {
+    function ensureExternalScript(urls, globalCheck, timeoutMs = 10000) {
       if (globalCheck()) return Promise.resolve();
-      if (LOADED_SCRIPTS.has(url)) return LOADED_SCRIPTS.get(url);
-      const p = new Promise((resolve, reject) => {
+      const urlList = Array.isArray(urls) ? urls : [urls];
+      const cacheKey = urlList.join('|');
+      if (LOADED_SCRIPTS.has(cacheKey)) return LOADED_SCRIPTS.get(cacheKey);
+
+      const loadSingle = (url) => new Promise((resolve, reject) => {
         const s = document.createElement('script');
+        let settled = false;
+        const timer = setTimeout(() => {
+          if (settled) return;
+          settled = true;
+          s.onload = s.onerror = null;
+          s.remove();
+          reject(new Error(`시간 초과(${timeoutMs / 1000}초): ${url}`));
+        }, timeoutMs);
         s.src = url;
-        s.onload = () => resolve();
-        s.onerror = () => reject(new Error(`라이브러리 로드 실패: ${url}`));
+        s.onload = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (globalCheck()) resolve();
+          else { s.remove(); reject(new Error(`스크립트 초기화 확인 실패: ${url}`)); }
+        };
+        s.onerror = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          s.remove();
+          reject(new Error(`로드 실패: ${url}`));
+        };
         document.head.appendChild(s);
       });
-      LOADED_SCRIPTS.set(url, p);
+
+      const p = (async () => {
+        let lastErr = null;
+        for (const url of urlList) {
+          if (globalCheck()) return;
+          try {
+            await loadSingle(url);
+            return;
+          } catch (err) {
+            lastErr = err;
+            console.warn('[CDN 폴백 전환]', err.message);
+          }
+        }
+        LOADED_SCRIPTS.delete(cacheKey);
+        throw new Error(`모든 CDN 서버에서 라이브러리를 불러오지 못했습니다. 네트워크/방화벽을 확인해 주세요. (${lastErr?.message || ''})`);
+      })();
+
+      LOADED_SCRIPTS.set(cacheKey, p);
       return p;
     }
-    const ensureExcelJs = () => ensureExternalScript('https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js', () => typeof ExcelJS !== 'undefined');
-    const ensurePptxGen = () => ensureExternalScript('https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js', () => typeof PptxGenJS !== 'undefined');
+    const ensureExcelJs = () => ensureExternalScript([
+      'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js',
+      'https://unpkg.com/exceljs@4.4.0/dist/exceljs.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js'
+    ], () => typeof ExcelJS !== 'undefined');
+    const ensurePptxGen = () => ensureExternalScript([
+      'https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js',
+      'https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js',
+      'https://fastly.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js'
+    ], () => typeof PptxGenJS !== 'undefined');
 
     function refreshIcons(rootEl = null) {
       if (typeof lucide === 'undefined') return;
@@ -1989,7 +2048,7 @@
         ctx.restore();
       }
     };
-    Chart.register(yoyBarAxisLabelPlugin, alignLineToCurrBarPlugin, barValueLabelPlugin);
+    if (typeof Chart !== 'undefined') Chart.register(yoyBarAxisLabelPlugin, alignLineToCurrBarPlugin, barValueLabelPlugin);
 
     const escapeHtml = (s) => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
@@ -2090,12 +2149,22 @@
         return { unified: uName, channel: resolveUnifiedClientChannel(uName), matched: true };
       }
       if (raw === '마감 예상매출') return { unified: '마감 예상매출', channel: '기타', matched: true };
+      let bestWildcard = null;
       for (const rule of STATE.aliasRules) {
         const p = String(rule.raw || '').trim();
         if (!p) continue;
-        if (p.endsWith('*') ? raw.startsWith(p.slice(0, -1)) : raw === p) {
-          return { unified: rule.unified, channel: STATE.channels.includes(rule.channel) ? rule.channel : '기타', matched: true };
+        if (!p.endsWith('*')) {
+          if (raw === p) return { unified: rule.unified, channel: STATE.channels.includes(rule.channel) ? rule.channel : '기타', matched: true };
+        } else {
+          const prefix = p.slice(0, -1);
+          if (raw.startsWith(prefix) && (!bestWildcard || prefix.length > bestWildcard.prefixLen)) {
+            bestWildcard = { rule, prefixLen: prefix.length };
+          }
         }
+      }
+      if (bestWildcard) {
+        const rule = bestWildcard.rule;
+        return { unified: rule.unified, channel: STATE.channels.includes(rule.channel) ? rule.channel : '기타', matched: true };
       }
       return { unified: raw, channel: '기타', matched: false };
     }
@@ -2184,7 +2253,7 @@
       const el = document.getElementById(containerId);
       if (!el) return;
       if (isRetMode) {
-        el.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"><span class="w-2.5 h-2.5 rounded-xs bg-blue-600/40 border border-blue-600"></span>당기 순매출</span><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"><span class="w-2.5 h-0.5 bg-amber-600"></span>금액반품률(%)</span>`;
+        el.innerHTML = `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600/40 border border-blue-600"></span>당기 순매출</span><span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200"><span class="w-2.5 h-0.5 bg-amber-600"></span>금액반품률(%)</span>`;
         return;
       }
       const items = [
@@ -2196,7 +2265,7 @@
       ];
       el.innerHTML = items.map(it => {
         const on = STATE.seriesVisibility[it.key];
-        return `<button type="button" data-series-key="${it.key}" class="html-legend-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-all ${on ? it.activeCls : 'bg-white text-slate-400 border-slate-200 line-through'}"><span class="w-2.5 h-2.5 rounded-xs ${on ? it.dot : 'bg-slate-300'}"></span>${it.label}</button>`;
+        return `<button type="button" data-series-key="${it.key}" class="html-legend-pill inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs border transition-all ${on ? it.activeCls : 'bg-white text-slate-400 border-slate-200 line-through'}"><span class="w-2.5 h-2.5 rounded-sm ${on ? it.dot : 'bg-slate-300'}"></span>${it.label}</button>`;
       }).join('');
     }
 
@@ -2205,7 +2274,11 @@
       if (val === null || val === undefined || val === '') return null;
       if (val instanceof Date && !isNaN(val.getTime())) return `${val.getFullYear()}-${String(val.getMonth()+1).padStart(2,'0')}-${String(val.getDate()).padStart(2,'0')}`;
       if (typeof val === 'number' && val > 20000 && val < 90000) {
-        const d = new Date(Math.floor(val - 25569) * 86400 * 1000);
+        if (typeof XLSX !== 'undefined' && XLSX.SSF && typeof XLSX.SSF.parse_date_code === 'function') {
+          const p = XLSX.SSF.parse_date_code(val);
+          if (p && p.y && p.m && p.d) return `${p.y}-${String(p.m).padStart(2,'0')}-${String(p.d).padStart(2,'0')}`;
+        }
+        const d = new Date(Math.round((val - 25569) * 86400) * 1000);
         return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
       }
       const m = String(val).trim().match(/^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/);
@@ -2353,7 +2426,7 @@
     }
 
     function parseErpWorkbook(buf) {
-      const wb = XLSX.read(buf, { type: 'array', cellDates: true });
+      const wb = XLSX.read(buf, { type: 'array', cellDates: false });
       const ws = wb.Sheets[wb.SheetNames.includes('납품출고처리현황') ? '납품출고처리현황' : wb.SheetNames[0]];
       const matrix = XLSX.utils.sheet_to_json(ws, { header: 1, defval: null });
       let hIdx = 0;
@@ -2380,7 +2453,7 @@
           rawGroup: rawGrp, group: normalizeGroupName(rawGrp), outNo: cleanStr(row[col['출고번호']]) || '',
           rawClient: cleanStr(row[col['거래처']]) || '(미지정)', code: cleanStr(row[col['품목코드']]) || '(코드없음)',
           name: cleanStr(row[col['품명']]) || '(품명없음)', deliveryType,
-          isReturn: (deliveryType === '반품') || (qty < 0) || (supplyAmt < 0),
+          isReturn: (deliveryType === '반품') || (qty < 0),
           qty, unitPrice: Number(row[col['단가']]) || 0, supplyAmt, vatAmt: Number(row[col['금액(부가세포함)']]) || 0,
           note: cleanStr(row[col['비고']]) || ''
         };
@@ -2646,10 +2719,16 @@
           const keys = [...new Set([...currMap.keys(), ...prevMap.keys()])].sort();
           return finalize(keys, d => `${targetMm}/${d}`, currMap, prevMap, d => d);
         } else {
+          if (isYoyActive) {
+            for (const r of currRows) accum(currMap, `${r.mm}-${r.day}`, r);
+            for (const r of prevRows) accum(prevMap, `${r.mm}-${r.day}`, r);
+            const keys = [...new Set([...currMap.keys(), ...prevMap.keys()])].sort();
+            return finalize(keys, md => md, currMap, prevMap, md => md);
+          }
           for (const r of currRows) accum(currMap, r.date, r);
-          if (isYoyActive) for (const r of prevRows) accum(prevMap, `${r.mm}-${r.day}`, r);
           const keys = [...currMap.keys()].sort();
-          return finalize(keys, dt => dt.slice(5), currMap, prevMap, dt => dt.slice(5));
+          const multiYear = new Set(keys.map(k => k.slice(0, 4))).size > 1;
+          return finalize(keys, dt => multiYear ? dt.slice(2) : dt.slice(5), currMap, prevMap, dt => dt.slice(5));
         }
       }
       for (const r of currRows) accum(currMap, r.ym, r);
@@ -2681,7 +2760,7 @@
     function updateGranularityButtonsUI() {
       document.querySelectorAll('.gran-mode-btn').forEach(btn => {
         const active = btn.dataset.gran === STATE.timeGranularity;
-        btn.className = `gran-mode-btn px-2.5 py-1 rounded-md text-xs transition-all ${active ? 'font-bold bg-blue-600 text-white shadow-xs' : 'font-medium text-slate-600 hover:text-slate-900'}`;
+        btn.className = `gran-mode-btn px-2.5 py-1 rounded-md text-xs transition-all ${active ? 'font-bold bg-blue-600 text-white shadow-sm' : 'font-medium text-slate-600 hover:text-slate-900'}`;
       });
     }
 
@@ -2820,7 +2899,7 @@
       }
       document.querySelectorAll('.carryover-mode-btn').forEach(b => {
         const act = b.dataset.cmode === STATE.carryoverMode;
-        b.className = `carryover-mode-btn py-1.5 px-2 rounded-md text-xs transition-all ${act ? 'font-bold bg-white text-slate-900 shadow-xs' : 'font-medium text-slate-600 hover:text-slate-900'}`;
+        b.className = `carryover-mode-btn py-1.5 px-2 rounded-md text-xs transition-all ${act ? 'font-bold bg-white text-slate-900 shadow-sm' : 'font-medium text-slate-600 hover:text-slate-900'}`;
       });
       document.getElementById('carryoverPopoverStats').innerHTML = `
         <div class="flex justify-between py-1 border-b border-slate-200/70"><span class="text-slate-600">0원 물류이월·재고반출</span><strong>${fmtNum(zCnt)}건 / ${fmtNum(zQty)}개 (0원)</strong></div>
@@ -2996,12 +3075,12 @@
 
       const selSet = new Set(STATE.selectedMonths), isYearMatched = STATE.selectedYear === targetYear;
       const unitBtns = [{ id: 'year', label: '연간' }, { id: 'half', label: '반기' }, { id: 'quarter', label: '분기' }, { id: 'month', label: '월별' }]
-        .map(u => `<button type="button" data-goal-unit="${u.id}" class="goal-unit-btn px-2 py-0.5 rounded text-[11px] transition-all ${activeUnit === u.id ? 'font-bold bg-indigo-600 text-white shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900'}">${u.label}</button>`).join('');
+        .map(u => `<button type="button" data-goal-unit="${u.id}" class="goal-unit-btn px-2 py-0.5 rounded text-[11px] transition-all ${activeUnit === u.id ? 'font-bold bg-indigo-600 text-white shadow-sm' : 'font-medium text-slate-600 hover:text-slate-900'}">${u.label}</button>`).join('');
 
       const grpTabsHtml = ['ALL', ...targetGrpNames].map(g => {
         const isAct = activeGoalGrp === g;
         const lbl = g === 'ALL' ? '전체' : g;
-        return `<button type="button" data-goal-grp="${escapeHtml(g)}" class="goal-grp-btn px-2 py-0.5 rounded text-[11px] transition-all whitespace-nowrap ${isAct ? 'font-bold bg-blue-600 text-white shadow-2xs' : 'font-medium text-slate-600 hover:text-slate-900'}">${escapeHtml(lbl)}</button>`;
+        return `<button type="button" data-goal-grp="${escapeHtml(g)}" class="goal-grp-btn px-2 py-0.5 rounded text-[11px] transition-all whitespace-nowrap ${isAct ? 'font-bold bg-blue-600 text-white shadow-sm' : 'font-medium text-slate-600 hover:text-slate-900'}">${escapeHtml(lbl)}</button>`;
       }).join('');
 
       const segHtml = segments.map(seg => {
@@ -3616,7 +3695,7 @@
 
       document.querySelectorAll('.abc-filter-btn').forEach(btn => {
         const act = btn.dataset.abc === STATE.selectedAbcFilter;
-        btn.className = `abc-filter-btn px-2.5 py-1 rounded-md text-xs transition-all ${act ? 'font-bold bg-blue-600 text-white shadow-xs' : 'font-semibold text-slate-600 hover:text-slate-900'}`;
+        btn.className = `abc-filter-btn px-2.5 py-1 rounded-md text-xs transition-all ${act ? 'font-bold bg-blue-600 text-white shadow-sm' : 'font-semibold text-slate-600 hover:text-slate-900'}`;
       });
 
       document.getElementById('groupSummaryBar').innerHTML =
@@ -3879,7 +3958,7 @@
                 <input type="text" id="editTargetGroupRgb_${cfg.id}" data-tg-edit-rgb="${cfg.id}" value="${rgbStr}" class="h-7 px-2 text-xs font-mono border border-indigo-300 rounded bg-white w-28 tabular-nums" />
                 <button type="button" data-tg-edit-distinct="${cfg.id}" class="text-[11px] font-bold text-indigo-700 hover:underline whitespace-nowrap">임의추천</button>
               </div>
-              <div class="flex items-center gap-1 flex-wrap">${CHANNEL_PALETTE_PRESETS.map(p => `<button type="button" data-tg-id="${cfg.id}" data-tg-edit-palette="${p}" class="w-4 h-4 rounded-full border border-white shadow-xs hover:scale-110 transition-transform cursor-pointer" style="background-color:${p};"></button>`).join('')}</div>
+              <div class="flex items-center gap-1 flex-wrap">${CHANNEL_PALETTE_PRESETS.map(p => `<button type="button" data-tg-id="${cfg.id}" data-tg-edit-palette="${p}" class="w-4 h-4 rounded-full border border-white shadow-sm hover:scale-110 transition-transform cursor-pointer" style="background-color:${p};"></button>`).join('')}</div>
             </td>
             <td class="py-2.5 px-3">
               ${cfg.isFallback
@@ -4132,7 +4211,7 @@
         const isEtc = ch === '기타', hex = getChannelColor(ch), rgbStr = formatRgbString(hex);
         const ruleCnt = STATE.aliasRules.filter(r => (r.channel || '기타') === ch).length;
         if (STATE.editingChannelIdx === idx) {
-          return `<tr class="bg-violet-50/70"><td class="py-2.5 px-3">${isEtc ? `<div class="flex items-center gap-1.5 font-bold text-slate-700"><span>기타</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">기본 채널</span></div>` : `<input type="text" id="editChannelInput_${idx}" value="${escapeHtml(ch)}" class="h-8 px-2.5 text-xs font-bold border border-violet-400 rounded-lg bg-white w-full focus:outline-none" />`}</td><td class="py-2.5 px-3 space-y-1.5"><div class="flex items-center gap-1.5"><input type="color" id="editChannelPicker_${idx}" data-edit-picker="${idx}" value="${hex}" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0 shrink-0" /><span class="text-[10px] font-bold text-slate-400">RGB</span><input type="text" id="editChannelRgb_${idx}" data-edit-rgb="${idx}" value="${rgbStr}" class="h-7 px-2 text-xs font-mono border border-violet-300 rounded bg-white w-28 tabular-nums" /><button type="button" data-edit-distinct="${idx}" class="text-[11px] font-bold text-violet-700 hover:underline whitespace-nowrap">임의추천</button></div><div class="flex items-center gap-1 flex-wrap">${CHANNEL_PALETTE_PRESETS.map(p => `<button type="button" data-idx="${idx}" data-edit-palette="${p}" class="w-4 h-4 rounded-full border border-white shadow-xs hover:scale-110 transition-transform cursor-pointer" style="background-color:${p};"></button>`).join('')}</div></td><td class="py-2.5 px-3 text-center tabular-nums text-slate-600">${fmtNum(ruleCnt)}건</td><td class="py-2.5 px-3 text-right whitespace-nowrap"><button type="button" data-idx="${idx}" class="btn-save-channel text-xs font-bold text-emerald-700 hover:underline mr-2">저장</button><button type="button" class="btn-cancel-channel text-xs text-slate-500 hover:underline">취소</button></td></tr>`;
+          return `<tr class="bg-violet-50/70"><td class="py-2.5 px-3">${isEtc ? `<div class="flex items-center gap-1.5 font-bold text-slate-700"><span>기타</span><span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">기본 채널</span></div>` : `<input type="text" id="editChannelInput_${idx}" value="${escapeHtml(ch)}" class="h-8 px-2.5 text-xs font-bold border border-violet-400 rounded-lg bg-white w-full focus:outline-none" />`}</td><td class="py-2.5 px-3 space-y-1.5"><div class="flex items-center gap-1.5"><input type="color" id="editChannelPicker_${idx}" data-edit-picker="${idx}" value="${hex}" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0 shrink-0" /><span class="text-[10px] font-bold text-slate-400">RGB</span><input type="text" id="editChannelRgb_${idx}" data-edit-rgb="${idx}" value="${rgbStr}" class="h-7 px-2 text-xs font-mono border border-violet-300 rounded bg-white w-28 tabular-nums" /><button type="button" data-edit-distinct="${idx}" class="text-[11px] font-bold text-violet-700 hover:underline whitespace-nowrap">임의추천</button></div><div class="flex items-center gap-1 flex-wrap">${CHANNEL_PALETTE_PRESETS.map(p => `<button type="button" data-idx="${idx}" data-edit-palette="${p}" class="w-4 h-4 rounded-full border border-white shadow-sm hover:scale-110 transition-transform cursor-pointer" style="background-color:${p};"></button>`).join('')}</div></td><td class="py-2.5 px-3 text-center tabular-nums text-slate-600">${fmtNum(ruleCnt)}건</td><td class="py-2.5 px-3 text-right whitespace-nowrap"><button type="button" data-idx="${idx}" class="btn-save-channel text-xs font-bold text-emerald-700 hover:underline mr-2">저장</button><button type="button" class="btn-cancel-channel text-xs text-slate-500 hover:underline">취소</button></td></tr>`;
         }
         return `<tr class="hover:bg-slate-50"><td class="py-2.5 px-3">${renderChannelBadgeHtml(ch)}${isEtc ? `<span class="ml-1 text-[10px] text-slate-400">(기본)</span>` : ''}</td><td class="py-2.5 px-3 font-mono text-[11px] text-slate-600 tabular-nums"><div class="flex items-center gap-2"><span class="w-3.5 h-3.5 rounded-sm border border-slate-300 shrink-0" style="background-color:${hex};"></span><span>rgb(${rgbStr})</span><span class="text-slate-400 uppercase">${hex}</span></div></td><td class="py-2.5 px-3 text-center tabular-nums font-semibold text-slate-700">${fmtNum(ruleCnt)}건</td><td class="py-2.5 px-3 text-right whitespace-nowrap"><button type="button" data-idx="${idx}" class="btn-edit-channel text-xs text-slate-600 hover:text-violet-700 ${isEtc ? '' : 'mr-2'}">수정</button>${isEtc ? '' : `<button type="button" data-idx="${idx}" class="btn-del-channel text-xs text-rose-600 hover:underline">삭제</button>`}</td></tr>`;
       }).join('');
@@ -4330,7 +4409,7 @@
       const payload = { version: '4.6', exportedAt: new Date().toISOString(), meta: { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt }, allRows: STATE.allRows, aliasRules: STATE.aliasRules, channels: STATE.channels, channelColors: STATE.channelColors, targetGroupConfigs: STATE.targetGroupConfigs, groupColors: STATE.groupColors, monthlyGoals: STATE.monthlyGoals, forecastItems: STATE.forecastItems };
       const url = URL.createObjectURL(new Blob([JSON.stringify(payload)], { type: 'application/json' })), a = document.createElement('a');
       a.href = url; a.download = `잘넷_매출분석기_백업_${new Date().toISOString().slice(0,10)}.json`;
-      document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
     function importJsonBackup(file) {
@@ -4426,7 +4505,7 @@
     }
 
     async function renderHiDpiChartImage({ widthIn, heightIn, configBuilder }) {
-      const S = 6, canvas = document.getElementById('offscreenPptCanvas');
+      const S = 3, canvas = document.getElementById('offscreenPptCanvas');
       canvas.width = Math.round(widthIn * 100 * S); canvas.height = Math.round(heightIn * 100 * S);
       const ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high'; ctx.clearRect(0, 0, canvas.width, canvas.height);
       const whiteBgPlugin = { id: 'pptWhiteBg', beforeDraw(chart) { const c = chart.ctx; c.save(); c.fillStyle = '#FFFFFF'; c.fillRect(0, 0, chart.width, chart.height); c.restore(); } };
@@ -4530,7 +4609,7 @@
               const totPct = scopedGoalStats.grand.rate;
               const totDiff = scopedGoalStats.grand.diff;
 
-              if (pptGoals.length <= 4) {
+              if (pptGoals.length <= (isYoyActive ? 2 : 3)) {
                 const gHdr = [{ text: '목표 설정 연월', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'center' } }, { text: '목표 매출(VAT별도)', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } }, { text: '순매출 실적', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } }, { text: '달성률', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } }, { text: '목표 대비 차액', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } }];
                 const gBody = pptGoals.map(g => {
                   return [{ text: g.ym, options: { align: 'center', bold: true } }, { text: fmtWon(g.goal), options: { align: 'right' } }, { text: fmtWon(g.act), options: { align: 'right', bold: true } }, { text: `${g.rate.toFixed(1)}%`, options: { align: 'right', bold: true, color: g.rate >= 100 ? '059669' : '1D4ED8' } }, { text: `${g.diff >= 0 ? '+' : ''}${fmtWon(g.diff)}`, options: { align: 'right', color: g.diff >= 0 ? '059669' : 'DC2626' } }];
@@ -4634,7 +4713,7 @@
                     configBuilder: (S) => ({
                       type: 'bar',
                       data: {
-                        labels: activeQuarters.map(q => q.shortLabel),
+                        labels: activeQuarters.map(q => new Set(activeQuarters.map(x => x.year)).size > 1 ? `${String(q.year).slice(-2)}년 ${q.q}Q` : q.shortLabel),
                         datasets: [
                           { seriesKey: 'prevNet', label: '목표 매출', data: activeQuarters.map(q => q.goal), backgroundColor: 'rgba(148,163,184,0.8)', borderRadius: 4*S, maxBarThickness: 28*S },
                           { seriesKey: 'currNet', label: '순매출 실적', data: activeQuarters.map(q => q.act), backgroundColor: 'rgba(5,150,105,0.9)', borderRadius: 4*S, maxBarThickness: 28*S }
@@ -4729,9 +4808,10 @@
                 sGrpGoal.addTable([ggHdr, ...ggRows], { x: 5.05, y: 1.25, w: 4.55, colW: [1.15, 0.9, 0.9, 0.68, 0.92], fontSize: 8.2, margin: [4, 3, 4, 3], border: { color: 'CBD5E1', pt: 0.5 } });
 
                 /* 품목그룹별 분기·반기·연별 달성률(%) 매트릭스 슬라이드 */
+                const multiYrGoal = new Set(activeQuarters.map(x => x.year)).size > 1;
                 const periodCols = [
-                  ...activeQuarters.map(q => ({ key: q.key, type: 'q', label: q.shortLabel })),
-                  ...activeHalves.map(h => ({ key: h.key, type: 'h', label: h.shortLabel })),
+                  ...activeQuarters.map(q => ({ key: q.key, type: 'q', label: multiYrGoal ? `${String(q.year).slice(-2)} ${q.q}Q` : q.shortLabel })),
+                  ...activeHalves.map(h => ({ key: h.key, type: 'h', label: multiYrGoal ? `${String(h.year).slice(-2)} H${h.h}` : h.shortLabel })),
                   { key: 'GRAND', type: 'grand', label: '선택기간 합계' }
                 ];
                 if (periodCols.length > 1) {
@@ -4800,9 +4880,7 @@
               ];
               s1.addTable([ggSummaryHdr, ggSummaryRow], { x: 0.4, y: 3.85, w: 9.2, colW: [2.2, 1.85, 1.85, 1.25, 2.05], fontSize: 8.5, margin: [3, 4, 3, 4], border: { color: 'CBD5E1', pt: 0.5 } });
 
-              /* 특정 품목그룹 전용: 월별 · 분기별 · 반기별 목표 달성률 상세 슬라이드 */
-              const sGrpPeriod = pptx.addSlide();
-              sGrpPeriod.addText(`${title} - 기간별(월·분기·반기) 목표 달성률 상세`, { x: 0.4, y: 0.25, w: 9.2, h: 0.36, fontSize: 14.5, bold: true, color: '0F172A' });
+              /* 특정 품목그룹 전용: 월별 · 분기별 · 반기별 목표 달성률 상세 슬라이드 (14행 페이지 분할) */
               const gpHdr = [
                 { text: '기간 구분', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'center' } },
                 { text: '목표 매출(VAT별도)', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
@@ -4840,7 +4918,11 @@
                   { text: `${gTotDiff >= 0 ? '+' : ''}${fmtWon(gTotDiff)}`, options: { align: 'right', bold: true, fill: 'EFF6FF', color: gTotDiff >= 0 ? '059669' : 'DC2626' } }
                 ]
               ];
-              sGrpPeriod.addTable([gpHdr, ...gpRows.slice(0, 18)], { x: 0.4, y: 0.72, w: 9.2, colW: [2.0, 1.85, 1.85, 1.3, 2.2], fontSize: 7.8, margin: [2, 4, 2, 4], border: { color: 'CBD5E1', pt: 0.5 } });
+              chunkArray(gpRows, 14).forEach((pg, pIdx, pArr) => {
+                const sGrpPeriod = pptx.addSlide();
+                sGrpPeriod.addText(`${title} - 기간별(월·분기·반기) 목표 달성률 상세${pArr.length > 1 ? ` (${pIdx + 1}/${pArr.length})` : ''}`, { x: 0.4, y: 0.25, w: 9.2, h: 0.36, fontSize: 14.5, bold: true, color: '0F172A' });
+                sGrpPeriod.addTable([gpHdr, ...pg], { x: 0.4, y: 0.72, w: 9.2, colW: [2.0, 1.85, 1.85, 1.3, 2.2], fontSize: 8.0, margin: [2, 4, 2, 4], border: { color: 'CBD5E1', pt: 0.5 } });
+              });
             }
           }
         }
@@ -5034,7 +5116,7 @@
     async function saveExcelWorkbook(wb, filename) {
       const buf = await wb.xlsx.writeBuffer();
       const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })), a = document.createElement('a');
-      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1500);
     }
 
     function commonMetricCols(isYoyActive, includeShare = true) {
@@ -5385,11 +5467,16 @@
 
       const pS = buildProductSheetData(prods, isYoyActive);
       const mQtyS = buildProductQtyCrosstabSheetData(prods, fC, 'month', activeYms);
-      const dQtyS = buildProductQtyCrosstabSheetData(prods, fC, 'day', activeYms);
+      const uniqueDayCount = new Set(fC.map(r => r.date).filter(Boolean)).size;
 
       addStyledWorksheet(wb, { sheetName: '1_제품별_상세실적', title: `잘넷 제품별 상세 실적 (${periodLbl})`, subtitle: subBase, columns: pS.cols, rows: pS.rows, totalRow: pS.totalRow });
       addStyledWorksheet(wb, { sheetName: '2_월별_판매수량', title: `잘넷 제품별 월별 순판매수량(정상-반품) (${periodLbl})`, subtitle: `${subBase} · 단위: 개`, columns: mQtyS.cols, rows: mQtyS.rows, totalRow: mQtyS.totalRow });
-      addStyledWorksheet(wb, { sheetName: '3_일별_판매수량', title: `잘넷 제품별 일별 순판매수량(정상-반품) (${periodLbl})`, subtitle: `${subBase} · 단위: 개`, columns: dQtyS.cols, rows: dQtyS.rows, totalRow: dQtyS.totalRow });
+      if (uniqueDayCount <= 93) {
+        const dQtyS = buildProductQtyCrosstabSheetData(prods, fC, 'day', activeYms);
+        addStyledWorksheet(wb, { sheetName: '3_일별_판매수량', title: `잘넷 제품별 일별 순판매수량(정상-반품) (${periodLbl})`, subtitle: `${subBase} · 단위: 개`, columns: dQtyS.cols, rows: dQtyS.rows, totalRow: dQtyS.totalRow });
+      } else {
+        showToast(`조회 일수가 ${uniqueDayCount}일(93일 초과)이므로 속도 보호를 위해 일별 수량 시트는 생략되었습니다.`, 'info');
+      }
       await saveExcelWorkbook(wb, `잘넷_제품별상세실적_${STATE.selectedGroup === 'ALL' ? '전체' : STATE.selectedGroup}_${periodLbl.replace(/,\s*/g, '_')}.xlsx`);
     }
 
@@ -5672,6 +5759,12 @@
       syncYearsState();
       refreshAllViews();
       refreshIcons();
+      const missingLibs = [];
+      if (typeof XLSX === 'undefined') missingLibs.push('엑셀 파서(SheetJS)');
+      if (typeof Chart === 'undefined') missingLibs.push('차트(Chart.js)');
+      if (missingLibs.length) {
+        showToast(`외부 라이브러리 로드 실패(${missingLibs.join(', ')}). 사내 방화벽 또는 네트워크 연결을 확인해 주세요.`, 'error');
+      }
 
       document.getElementById('inputMainExcel').addEventListener('change', (e) => { handleExcelFilesUpload(e.target.files); e.target.value = ''; });
       document.getElementById('inputHeroExcel').addEventListener('change', (e) => { handleExcelFilesUpload(e.target.files); e.target.value = ''; });
@@ -5711,7 +5804,7 @@
 
       const swatchesWrap = document.getElementById('newChannelPaletteSwatches');
       if (swatchesWrap) {
-        swatchesWrap.innerHTML = CHANNEL_PALETTE_PRESETS.map(p => `<button type="button" data-new-palette="${p}" class="w-4 h-4 rounded-full border border-white shadow-xs hover:scale-110 transition-transform cursor-pointer" style="background-color:${p};"></button>`).join('');
+        swatchesWrap.innerHTML = CHANNEL_PALETTE_PRESETS.map(p => `<button type="button" data-new-palette="${p}" class="w-4 h-4 rounded-full border border-white shadow-sm hover:scale-110 transition-transform cursor-pointer" style="background-color:${p};"></button>`).join('');
         swatchesWrap.addEventListener('click', (e) => { const btn = e.target.closest('[data-new-palette]'); if (!btn) return; newChPicker.value = btn.dataset.newPalette; newChRgb.value = formatRgbString(btn.dataset.newPalette); });
       }
       newChPicker.addEventListener('input', () => { newChRgb.value = formatRgbString(newChPicker.value); });
@@ -5880,7 +5973,7 @@
       const newTgPicker = document.getElementById('inputNewTargetGroupColorPicker'), newTgRgb = document.getElementById('inputNewTargetGroupRgb');
       const tgSwatchesWrap = document.getElementById('newTargetGroupPaletteSwatches');
       if (tgSwatchesWrap && newTgPicker && newTgRgb) {
-        tgSwatchesWrap.innerHTML = CHANNEL_PALETTE_PRESETS.map(p => `<button type="button" data-new-tg-palette="${p}" class="w-4 h-4 rounded-full border border-white shadow-xs hover:scale-110 transition-transform cursor-pointer" style="background-color:${p};"></button>`).join('');
+        tgSwatchesWrap.innerHTML = CHANNEL_PALETTE_PRESETS.map(p => `<button type="button" data-new-tg-palette="${p}" class="w-4 h-4 rounded-full border border-white shadow-sm hover:scale-110 transition-transform cursor-pointer" style="background-color:${p};"></button>`).join('');
         tgSwatchesWrap.addEventListener('click', (e) => { const btn = e.target.closest('[data-new-tg-palette]'); if (!btn) return; newTgPicker.value = btn.dataset.newTgPalette; newTgRgb.value = formatRgbString(btn.dataset.newTgPalette); });
         newTgPicker.addEventListener('input', () => { newTgRgb.value = formatRgbString(newTgPicker.value); });
         newTgRgb.addEventListener('input', () => { const parsed = parseColorInput(newTgRgb.value); if (parsed) newTgPicker.value = parsed; });
@@ -6035,6 +6128,8 @@
                 delete entry[oldCfg.name];
               }
             });
+            STATE.forecastItems.forEach(f => { if (f.group === oldCfg.name) f.group = newName; });
+            localStorage.setItem(STORAGE_KEY_FORECASTS, JSON.stringify(STATE.forecastItems));
             if (STATE.goalGroupFilter === oldCfg.name) STATE.goalGroupFilter = newName;
             if (STATE.selectedGroup === oldCfg.name) STATE.selectedGroup = newName;
           }
@@ -6060,6 +6155,9 @@
               delete entry[targetName];
             }
           });
+          const fallbackGrpName = (STATE.targetGroupConfigs.find(c => c.isFallback) || STATE.targetGroupConfigs[STATE.targetGroupConfigs.length - 1])?.name || '마감예상';
+          STATE.forecastItems.forEach(f => { if (f.group === targetName) f.group = fallbackGrpName; });
+          localStorage.setItem(STORAGE_KEY_FORECASTS, JSON.stringify(STATE.forecastItems));
           if (STATE.goalGroupFilter === targetName) STATE.goalGroupFilter = 'ALL';
           if (STATE.selectedGroup === targetName) STATE.selectedGroup = 'ALL';
           STATE.editingTargetGroupId = null;
@@ -6142,7 +6240,8 @@
 
       document.getElementById('quickPeriodSelect').addEventListener('change', (e) => {
         const v = e.target.value; if (!v) return;
-        const yRows = STATE.selectedYear === 'ALL' ? STATE.allRows : STATE.allRows.filter(r => r.year === STATE.selectedYear);
+        const combined = getCombinedSourceRows();
+        const yRows = STATE.selectedYear === 'ALL' ? combined : combined.filter(r => r.year === STATE.selectedYear);
         const vMM = [...new Set(yRows.map(r => r.mm))].sort();
         const map = { ALL: [], LAST3: vMM.slice(-3), H1: vMM.filter(m => +m <= 6), H2: vMM.filter(m => +m >= 7), Q1: vMM.filter(m => +m <= 3), Q2: vMM.filter(m => +m >= 4 && +m <= 6), Q3: vMM.filter(m => +m >= 7 && +m <= 9), Q4: vMM.filter(m => +m >= 10) };
         STATE.selectedMonths = map[v] || [];
@@ -6152,10 +6251,20 @@
         refreshAllViews();
       });
 
-      document.getElementById('btnCarryoverMenu').addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('carryoverPopover').classList.toggle('hidden'); });
+      document.getElementById('btnCarryoverMenu').addEventListener('click', (e) => { e.stopPropagation(); document.getElementById('globalClientPopover')?.classList.add('hidden'); document.getElementById('carryoverPopover').classList.toggle('hidden'); });
       document.getElementById('btnCloseCarryoverMenu').addEventListener('click', () => document.getElementById('carryoverPopover').classList.add('hidden'));
       document.getElementById('carryoverPopover').addEventListener('click', (e) => { e.stopPropagation(); const mb = e.target.closest('.carryover-mode-btn'); if (mb) { STATE.carryoverMode = mb.dataset.cmode; refreshAllViews(); } });
       document.addEventListener('click', () => { document.getElementById('carryoverPopover').classList.add('hidden'); document.getElementById('globalClientPopover').classList.add('hidden'); });
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        document.getElementById('carryoverPopover')?.classList.add('hidden');
+        document.getElementById('globalClientPopover')?.classList.add('hidden');
+        hideUnifiedClientAutocomplete();
+        if (!document.getElementById('customConfirmModal')?.classList.contains('hidden')) { document.getElementById('btnCustomConfirmCancel')?.click(); return; }
+        if (!document.getElementById('chartExpandModal')?.classList.contains('hidden')) { STATE.expandedChartScope = null; document.getElementById('chartExpandModal').classList.add('hidden'); return; }
+        if (!document.getElementById('modalSettingsAlias')?.classList.contains('hidden')) { closeAliasModalAndSync(); return; }
+        ['clientReturnReasonModal','productDetailModal','pptReportModal','modalSettingsForecast','modalSettingsGoal','modalSettingsChannel','modalSettingsData'].forEach(id => document.getElementById(id)?.classList.add('hidden'));
+      });
 
       document.getElementById('clientChannelFilterSelect').addEventListener('change', (e) => {
         const val = e.target.value;
