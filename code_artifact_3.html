@@ -5533,7 +5533,8 @@ html body [data-z-io-btn]:disabled {
                 ];
                 s1.addTable([sumHdr, sumRow], { x: 0.4, y: 3.85, w: 9.2, colW: [2.2, 1.85, 1.85, 1.25, 2.05], fontSize: 8.5, margin: [3,4,3,4], border: { color: 'CBD5E1', pt: 0.5 } });
 
-                /* 월별 목표 달성 상세 슬라이드 (분기 소계 포함) */
+                /* ZALNET_V82_YEARLY_GOAL_SLIDE_START */
+                /* 월별 목표 달성 상세 슬라이드 (분기 소계 포함 · 연도별 1슬라이드 고정) */
                 const gFullHdr = [
                   { text: '대상 구분', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'center' } },
                   { text: '목표 매출(VAT별도)', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
@@ -5542,52 +5543,78 @@ html body [data-z-io-btn]:disabled {
                   { text: '목표 대비 차액', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'right' } },
                   { text: '달성 상태', options: { bold: true, fill: '065F46', color: 'FFFFFF', align: 'center' } }
                 ];
-                const gFullRows = [];
-                pptGoals.forEach((g, idx) => {
-                  const statusTxt = g.act === 0 ? '진행 예정' : (g.rate >= 100 ? '목표 달성' : (g.rate >= 80 ? '순항' : '주의'));
-                  const statusCol = g.act === 0 ? '64748B' : (g.rate >= 100 ? '059669' : (g.rate >= 80 ? '1D4ED8' : 'D97706'));
-                  gFullRows.push([
-                    { text: g.ym, options: { align: 'center', bold: true } },
-                    { text: fmtWon(g.goal), options: { align: 'right' } },
-                    { text: fmtWon(g.act), options: { align: 'right', bold: true } },
-                    { text: `${g.rate.toFixed(1)}%`, options: { align: 'right', bold: true, color: statusCol } },
-                    { text: `${g.diff >= 0 ? '+' : ''}${fmtWon(g.diff)}`, options: { align: 'right', color: g.diff >= 0 ? '059669' : 'DC2626' } },
-                    { text: statusTxt, options: { align: 'center', bold: true, color: statusCol } }
-                  ]);
-                  const nextG = pptGoals[idx + 1];
-                  const currQKey = `${g.year}-Q${Math.ceil(Number(g.mm) / 3)}`;
-                  const nextQKey = nextG ? `${nextG.year}-Q${Math.ceil(Number(nextG.mm) / 3)}` : null;
-                  if (currQKey !== nextQKey) {
-                    const qObj = scopedGoalStats.quarters.find(q => q.key === currQKey);
-                    if (qObj && qObj.hasGoal && qObj.months.length > 1) {
-                      gFullRows.push([
-                        { text: `${qObj.label} 소계`, options: { align: 'center', bold: true, fill: 'F1F5F9', color: '1E3A8A' } },
-                        { text: fmtWon(qObj.goal), options: { align: 'right', bold: true, fill: 'F1F5F9' } },
-                        { text: fmtWon(qObj.act), options: { align: 'right', bold: true, fill: 'F1F5F9' } },
-                        { text: `${qObj.rate.toFixed(1)}%`, options: { align: 'right', bold: true, fill: 'F1F5F9', color: qObj.rate >= 100 ? '059669' : '1D4ED8' } },
-                        { text: `${qObj.diff >= 0 ? '+' : ''}${fmtWon(qObj.diff)}`, options: { align: 'right', bold: true, fill: 'F1F5F9', color: qObj.diff >= 0 ? '059669' : 'DC2626' } },
-                        { text: qObj.rate >= 100 ? '분기 달성' : '분기 누계', options: { align: 'center', bold: true, fill: 'F1F5F9', color: '1E3A8A' } }
-                      ]);
-                    }
-                  }
-                });
+                const goalYearsOrder = [...new Set(pptGoals.map(g => g.year))].sort();
+                goalYearsOrder.forEach((yr) => {
+                  const yearGoals = pptGoals.filter(g => g.year === yr);
+                  if (!yearGoals.length) return;
 
-                chunkArray(gFullRows, 14).forEach((pg, pIdx, pArr) => {
-                  const sGoal = pptx.addSlide();
-                  sGoal.addText(`${title} - 월별·분기 소계 목표 달성률 상세${pArr.length > 1 ? ` (${pIdx + 1}/${pArr.length})` : ''}`, { x: 0.4, y: 0.25, w: 9.2, h: 0.36, fontSize: 14.5, bold: true, color: '0F172A' });
-                  const pageRows = [...pg];
-                  if (pIdx === pArr.length - 1) {
-                    pageRows.push([
-                      { text: '선택기간 합계', options: { align: 'center', bold: true, fill: 'ECFDF5' } },
-                      { text: fmtWon(totGoal), options: { align: 'right', bold: true, fill: 'ECFDF5' } },
-                      { text: fmtWon(totActInGoals), options: { align: 'right', bold: true, fill: 'ECFDF5' } },
-                      { text: `${totPct.toFixed(1)}%`, options: { align: 'right', bold: true, fill: 'ECFDF5', color: totPct >= 100 ? '059669' : '1D4ED8' } },
-                      { text: `${totDiff >= 0 ? '+' : ''}${fmtWon(totDiff)}`, options: { align: 'right', bold: true, fill: 'ECFDF5', color: totDiff >= 0 ? '059669' : 'DC2626' } },
-                      { text: totPct >= 100 ? '전체 달성' : '진행 중', options: { align: 'center', bold: true, fill: 'ECFDF5', color: totPct >= 100 ? '059669' : '1D4ED8' } }
+                  const gYearRows = [];
+                  yearGoals.forEach((g, idx) => {
+                    const statusTxt = g.act === 0 ? '진행 예정' : (g.rate >= 100 ? '목표 달성' : (g.rate >= 80 ? '순항' : '주의'));
+                    const statusCol = g.act === 0 ? '64748B' : (g.rate >= 100 ? '059669' : (g.rate >= 80 ? '1D4ED8' : 'D97706'));
+                    gYearRows.push([
+                      { text: g.ym, options: { align: 'center', bold: true } },
+                      { text: fmtWon(g.goal), options: { align: 'right' } },
+                      { text: fmtWon(g.act), options: { align: 'right', bold: true } },
+                      { text: `${g.rate.toFixed(1)}%`, options: { align: 'right', bold: true, color: statusCol } },
+                      { text: `${g.diff >= 0 ? '+' : ''}${fmtWon(g.diff)}`, options: { align: 'right', color: g.diff >= 0 ? '059669' : 'DC2626' } },
+                      { text: statusTxt, options: { align: 'center', bold: true, color: statusCol } }
                     ]);
-                  }
-                  sGoal.addTable([gFullHdr, ...pageRows], { x: 0.4, y: 0.72, w: 9.2, colW: [1.55, 1.75, 1.75, 1.05, 2.0, 1.1], fontSize: 8.0, margin: [2, 4, 2, 4], border: { color: 'CBD5E1', pt: 0.5 } });
+                    const nextG = yearGoals[idx + 1];
+                    const currQKey = `${g.year}-Q${Math.ceil(Number(g.mm) / 3)}`;
+                    const nextQKey = nextG ? `${nextG.year}-Q${Math.ceil(Number(nextG.mm) / 3)}` : null;
+                    if (currQKey !== nextQKey) {
+                      const qObj = scopedGoalStats.quarters.find(q => q.key === currQKey);
+                      if (qObj && qObj.hasGoal && qObj.months.length > 1) {
+                        const qStatus = qObj.act === 0 ? '진행 예정' : (qObj.rate >= 100 ? '목표 달성' : (qObj.rate >= 80 ? '순항' : '주의'));
+                        const qCol = qObj.act === 0 ? '64748B' : (qObj.rate >= 100 ? '059669' : (qObj.rate >= 80 ? '1D4ED8' : 'D97706'));
+                        gYearRows.push([
+                          { text: `${qObj.label} 소계`, options: { align: 'center', bold: true, fill: 'F1F5F9', color: '1E3A8A' } },
+                          { text: fmtWon(qObj.goal), options: { align: 'right', bold: true, fill: 'F1F5F9', color: '1E3A8A' } },
+                          { text: fmtWon(qObj.act), options: { align: 'right', bold: true, fill: 'F1F5F9', color: '1E3A8A' } },
+                          { text: `${qObj.rate.toFixed(1)}%`, options: { align: 'right', bold: true, fill: 'F1F5F9', color: qCol } },
+                          { text: `${qObj.diff >= 0 ? '+' : ''}${fmtWon(qObj.diff)}`, options: { align: 'right', bold: true, fill: 'F1F5F9', color: qObj.diff >= 0 ? '059669' : 'DC2626' } },
+                          { text: qStatus, options: { align: 'center', bold: true, fill: 'F1F5F9', color: qCol } }
+                        ]);
+                      }
+                    }
+                  });
+
+                  const yGoal = yearGoals.reduce((s, x) => s + x.goal, 0);
+                  const yAct = yearGoals.reduce((s, x) => s + x.act, 0);
+                  const yRate = yGoal > 0 ? (yAct / yGoal) * 100 : 0;
+                  const yDiff = yAct - yGoal;
+                  const yStatus = yAct === 0 ? '진행 예정' : (yRate >= 100 ? '목표 달성' : (yRate >= 80 ? '순항' : '진행 중'));
+                  const yCol = yAct === 0 ? '64748B' : (yRate >= 100 ? '059669' : (yRate >= 80 ? '1D4ED8' : 'D97706'));
+                  gYearRows.push([
+                    { text: `${yr}년 합계 (${yearGoals.length}개월)`, options: { align: 'center', bold: true, fill: 'ECFDF5', color: '065F46' } },
+                    { text: fmtWon(yGoal), options: { align: 'right', bold: true, fill: 'ECFDF5', color: '065F46' } },
+                    { text: fmtWon(yAct), options: { align: 'right', bold: true, fill: 'ECFDF5', color: '065F46' } },
+                    { text: `${yRate.toFixed(1)}%`, options: { align: 'right', bold: true, fill: 'ECFDF5', color: yCol } },
+                    { text: `${yDiff >= 0 ? '+' : ''}${fmtWon(yDiff)}`, options: { align: 'right', bold: true, fill: 'ECFDF5', color: yDiff >= 0 ? '059669' : 'DC2626' } },
+                    { text: yStatus, options: { align: 'center', bold: true, fill: 'ECFDF5', color: yCol } }
+                  ]);
+
+                  const sG = pptx.addSlide();
+                  const yearTag = goalYearsOrder.length > 1 ? ` [${yr}년]` : ` (${yr}년)`;
+                  sG.addText(`${title} - 월별·분기 소계 목표 달성률 상세${yearTag}`, { x: 0.4, y: 0.22, w: 9.2, h: 0.34, fontSize: 14, bold: true, color: '0F172A' });
+                  sG.addText(`대상 기간: ${yearGoals[0].ym} ~ ${yearGoals[yearGoals.length - 1].ym} (${yearGoals.length}개월)  |  연간 목표 ${fmtWon(yGoal)} · 실적 ${fmtWon(yAct)} · 달성률 ${yRate.toFixed(1)}%${fcSubNote}`, { x: 0.4, y: 0.56, w: 9.2, h: 0.22, fontSize: 8.5, color: '475569' });
+
+                  const totalRows = 1 + gYearRows.length;
+                  const fitFont = totalRows >= 17 ? 7.5 : (totalRows >= 13 ? 8.0 : 8.5);
+                  const fitRowH = totalRows >= 17 ? 0.23 : (totalRows >= 13 ? 0.26 : 0.30);
+                  const fitMargin = totalRows >= 17 ? [1.2, 3, 1.2, 3] : [2.0, 4, 2.0, 4];
+                  sG.addTable([gFullHdr, ...gYearRows], {
+                    x: 0.4, y: 0.84, w: 9.2,
+                    colW: [2.15, 1.70, 1.70, 0.95, 1.75, 0.95],
+                    fontSize: fitFont,
+                    rowH: fitRowH,
+                    valign: 'middle',
+                    margin: fitMargin,
+                    border: { color: 'CBD5E1', pt: 0.5 }
+                  });
                 });
+                /* ZALNET_V82_YEARLY_GOAL_SLIDE_END */
               }
 
               /* 선택 기간 내 분기별 · 반기별 · 연별 목표 달성률 요약 슬라이드 */
