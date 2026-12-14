@@ -121,6 +121,62 @@
   }
   main #dashboardKpiGrid > div { padding: var(--desk-card-padding) !important; }
 }
+
+@layer deskLayout {
+  html:root body :is(#z-lg-rail-head, .sd-brand) {
+    box-sizing:border-box!important;
+    height:40px!important;
+    min-height:40px!important;
+    flex:0 0 40px!important;
+    padding:0 3px 0 10px!important;
+    align-items:center!important;
+    gap:4px!important;
+  }
+  html:root.z-lg-rail-collapsed #z-lg-rail-head,
+  html:root body.sd-compact:has(#sales-navigation) .sd-brand {
+    padding:0!important;
+    gap:0!important;
+    justify-content:center!important;
+  }
+  html:root body #z-lg-rail-head { margin-bottom:7px!important; }
+  #z-lg-rail-top-slot { height:20px!important; min-height:20px!important; flex:0 0 20px!important; }
+  #z-lg-rail-top-slot .mist-section, #sales-navigation .sd-nav-group {
+    padding:0 12px!important;
+    height:21px!important;
+    line-height:21px!important;
+    font-size:12px!important;
+    font-weight:600!important;
+  }
+  #z-lg-rail-nav {padding:0!important}
+  html:root body :is(#z-lg-rail-nav,#sales-navigation)>button {
+    height:var(--desk-nav-height)!important;
+    width:100%!important;
+    max-width:100%!important;
+    border-radius:999px!important;
+  }
+  html:root body :is(#z-lg-rail-toggle,#sales-rail-toggle) {
+    display:grid!important;place-items:center!important;
+    color:inherit!important;border:0!important;background:transparent!important;
+    box-shadow:none!important;border-radius:50%!important;
+  }
+  html:root body :is(#z-lg-rail-toggle,#sales-rail-toggle):hover {background:#ffffff40!important}
+  html:root body :is(#z-lg-rail-toggle,#sales-rail-toggle)>svg {
+    width:18px!important;height:18px!important;pointer-events:none;
+  }
+  html:root body :is(#z-lg-rail .flow-lens,#sales-navigation .sd-lens) {
+    border-radius:999px!important;
+    background:linear-gradient(155deg,#ffffffb8,#ffffff50 52%,#f4f9ff99)!important;
+    box-shadow:inset 1px 1.5px 1px #fff,inset -1px -1.5px 1px #fffd,inset 0 -3px 7px #fff7,0 4px 11px #24395720!important;
+    backdrop-filter:blur(11px) saturate(145%)!important;
+    overflow:hidden!important;
+  }
+  html:root:is(.dark,.theme-dark,.zalnet-dark) body :is(#z-lg-rail .flow-lens,#sales-navigation .sd-lens) {
+    background:linear-gradient(155deg,#ffffff42,#b4ccff20 55%,#c5deff32)!important;
+    box-shadow:inset 1px 1.5px 1px #fff8,inset -1px -1.5px 1px #fff5,0 4px 11px #0003!important;
+  }
+  #z-lg-rail .flow-lens::before,#z-lg-rail .flow-lens::after {content:none!important}
+  #sales-navigation .sd-lens>span {position:absolute;inset:0;opacity:0;background:linear-gradient(112deg,transparent 27%,#fff7 47%,transparent 62%)}
+}
 </style><style>
 @layer deskLayout {
   #captureDashAnomalyCard {
@@ -13820,7 +13876,7 @@ else initV93();
     nav.id = 'sales-navigation';
     nav.setAttribute('aria-label', '매출 분석 메뉴');
     stack.insertBefore(nav, stack.lastElementChild);
-    nav.insertAdjacentHTML('afterbegin', '<span class="sd-nav-group">워크스페이스</span><div class="sd-lens" aria-hidden="true"></div>');
+    nav.insertAdjacentHTML('afterbegin', '<span class="sd-nav-group">워크스페이스</span><div class="sd-lens" aria-hidden="true"><span></span></div>');
     const summary = document.createElement('div');
     summary.className = 'sd-data';
     summary.innerHTML = '<div class="sd-nav-group">저장된 매출</div><div class="sd-data-count"></div>';
@@ -13853,6 +13909,7 @@ else initV93();
       toggle.setAttribute('aria-label', toggle.title);
     });
     toggle.id = 'sales-rail-toggle';
+    toggle.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
     toggle.setAttribute('aria-controls', nav.id);
     toggle.setAttribute('aria-expanded', 'true');
     brand.append(toggle);
@@ -13909,6 +13966,12 @@ else initV93();
           transform: 'translateY(' + y + 'px) scale(' + sx + ',' + sy + ')',
           offset, easing:'cubic-bezier(.29,.14,.22,1)'
         });
+        lens.firstChild.getAnimations().forEach(animation=>animation.cancel());
+        lens.firstChild.animate([
+          {transform:'translateX(-110%)',opacity:0},
+          {opacity:.95,offset:.46},
+          {transform:'translateX(105%)',opacity:0}
+        ],{duration:490,easing:'ease-out'});
         lens.animate([
           frame(from,1,1,0),
           frame(from + delta*.60,.96,1.19,.38),
