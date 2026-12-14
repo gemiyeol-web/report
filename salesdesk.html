@@ -4469,6 +4469,19 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
   @media(prefers-reduced-motion:no-preference) {
     #sales-navigation>button:active {scale:.96}
     #sales-navigation>button {transition:color .2s,scale .26s var(--sd-ease)!important}
+  }
+
+/* Match the BeurerDesk transition without animating initial layout or window resize. */
+@media(prefers-reduced-motion:no-preference){
+  html:root body.sd-rail-moving>header {
+    transition:width .24s cubic-bezier(.22,1,.36,1),padding .24s ease!important;
+  }
+  html:root body.sd-rail-moving {
+    transition:padding-left .24s cubic-bezier(.22,1,.36,1)!important;
+  }
+}
+
+  @media(prefers-reduced-motion:no-preference) {
     #dashboardKpiGrid>div {animation:sd-show .36s ease-out backwards}
     #dashboardKpiGrid>div:nth-child(2) {animation-delay:40ms}
     #dashboardKpiGrid>div:nth-child(3) {animation-delay:80ms}
@@ -13836,7 +13849,11 @@ else initV93();
     new MutationObserver(updateSummary).observe(status, {childList:true, subtree:true, characterData:true});
     updateSummary();
 
+    let railMotionTimer;
     const toggle = iconButton('menu', '사이드바 접기', () => {
+      document.body.classList.add('sd-rail-moving');
+      clearTimeout(railMotionTimer);
+      railMotionTimer=setTimeout(()=>document.body.classList.remove('sd-rail-moving'),300);
       const compact = document.body.classList.toggle('sd-compact');
       toggle.setAttribute('aria-expanded', String(!compact));
       toggle.title = compact ? '사이드바 펼치기' : '사이드바 접기';
