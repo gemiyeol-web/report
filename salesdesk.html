@@ -8151,6 +8151,11 @@ function updateQuickPeriod(available) {
         btn.setAttribute('aria-pressed',String(btn.classList.contains('ring-2')));
         btn.style.setProperty('--gc-level',level(rate)+'%');
         btn.style.setProperty('--gc-ink',strokes[i%4]);
+        // When actual sales exceed the target, the full rail represents actual sales.
+        if (done && stats.act > stats.goal) {
+          btn.classList.add('gc-over');
+          btn.style.setProperty('--gc-target', (stats.goal / stats.act * 100) + '%');
+        }
         btn.innerHTML='<span class="gc-ticks"><b>'+short+'</b><em>'+(done?pct:'미설정')+'</em></span>'+
           '<span class="gc-rail">'+(done?'<i></i>':'')+'</span>';
       });
@@ -14146,6 +14151,9 @@ html:root body #dashboardGoalPaceCard .gc-track[data-lens]::after {border-radius
 .gc-ticks em{font-style:normal;font-size:12px;font-weight:630;color:var(--sd-sub)}
 .gc-rail{position:relative;width:100%;height:10px;display:block;border-radius:10px;background:var(--ld-track);box-shadow:inset 0 1px 3px #14245220,0 1px 1px var(--ld-stroke)}
 .gc-rail i{display:block;position:relative;width:var(--gc-level);height:100%;border-radius:10px;box-shadow:inset 0 1px 1px #ffffff70,inset 0 -1px 1px #28355c12;background:linear-gradient(95deg,var(--gc-ink),color-mix(in srgb,var(--gc-ink),white 17%))}
+.goal-strap-seg.gc-over .gc-rail i{
+ background:linear-gradient(to right,var(--gc-ink),color-mix(in srgb,var(--gc-ink),white 17%) var(--gc-target),#ef334c var(--gc-target),#ef334c)
+}
 .gc-rail i::after{content:"";position:absolute;top:50%;right:0;transform:translate(50%,-50%);height:19px;width:19px;border-radius:50%;
  background:radial-gradient(ellipse at 32% 14%,#fffe 0%,#ffffff41 32%,transparent 59%),linear-gradient(140deg,#ffffff39,#f2f5ff22 55%,#ffffff78);
  box-shadow:0 2px 4px #22356827,inset 1px 1.6px 1px #fff,inset -1px -1.5px 1px #fffd,0 0 0 1px #57639524;backdrop-filter:blur(1.5px) saturate(150%)}
