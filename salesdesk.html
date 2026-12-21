@@ -7454,6 +7454,10 @@ function parseErpMatrix(matrix){
         catch (err) { showToast(`[${f.name}] 파싱 오류: ${err.message}`, 'error'); }
       }
       if (!incoming.length) { showToast('유효한 출고 데이터를 찾지 못했습니다.', 'error'); return; }
+if(files.some(f=>f.name==='납품출고_붙여넣기.xlsx')){
+ const months=[...new Set(incoming.map(r=>r.ym))].sort();
+ if(STATE.allRows.some(r=>months.includes(r.ym))&&!window.confirm(months.join(', ')+' 매출 전체를 공유 표로 교체합니다. 해당 월 전체 자료가 맞나요?'))return;
+}
 return applyErpRows(incoming);
 }
 async function applyErpRows(incoming){
@@ -14605,6 +14609,20 @@ function dateCell(v){
 }
 function validDay(s){const d=new Date(s+'T00:00:00Z');return !isNaN(+d)&&d.toISOString().slice(0,10)===s}
 const makeSheet=rows=>XLSX.utils.aoa_to_sheet(rows);
+function sharePaste(matrix,kind){
+ const inventory=kind==='inventory'||kind==='stock';
+ const id='inputMainExcel';
+ const wb=XLSX.utils.book_new();
+ const name=inventory?('재고'):'납품출고처리현황';
+ XLSX.utils.book_append_sheet(wb,makeSheet(matrix),name);
+ const arrayBuffer=XLSX.write(wb,{type:'array',bookType:'xlsx',compression:true});
+ const size=arrayBuffer.byteLength;
+ if(size>35*1024*1024)throw Error('공용 엑셀은 35MB까지 지원합니다.');
+ window.parent.postMessage({type:'ZALNET_EXCEL_FILE_CAPTURED',appId:'report',
+  fileName:(inventory?'재고':'납품출고')+'_붙여넣기.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',size,arrayBuffer,extraFileCount:0,
+  descriptor:{inputKey:'id:'+id,id,inputLabel:inventory?'재고 표 붙여넣기':'출고 표 붙여넣기',name:'',explicitSlot:''}
+ },'*',[arrayBuffer]);
+}
 function prepare(kind,rows){
 
  if(kind==='goal'){
@@ -14634,7 +14652,7 @@ function prepare(kind,rows){
  const data=parseErpMatrix(matrix);
  check(data.length,'유효한 출고 행이 없습니다.');
  const months=new Set(data.map(r=>r.ym)),old=STATE.allRows.filter(r=>months.has(r.ym)).length;
- return {summary:data.length.toLocaleString()+'건 · '+[...months].sort().join(', ')+' 전체 자료를 교체합니다. 기존 '+old.toLocaleString()+'건이 대체되고 해당 월 예상매출은 해제됩니다.',commit:async()=>{await applyErpRows(data);by('modalSettingsData').classList.add('hidden')}};
+ return {shared:header.some(x=>/^(품목코드|제품코드|상품코드|코드|품명|한글품명|제품명|상품명)$/.test(x))?matrix:null,summary:data.length.toLocaleString()+'건 · '+[...months].sort().join(', ')+' 전체 자료를 교체합니다. 기존 '+old.toLocaleString()+'건이 대체되고 해당 월 예상매출은 해제됩니다.',commit:async()=>{await applyErpRows(data);by('modalSettingsData').classList.add('hidden')}};
 }
 const config={"sales":["ERP 매출","납품출고처리현황의 열 제목부터 복사하세요. 출고일자, 출고수량, 금액(공급가)이 필요합니다. 해당 월 전체를 복사해 주세요."],"goal":["목표 매출","품목그룹과 1월~12월 열을 함께 복사하세요."]};
 function reset(){
@@ -14658,7 +14676,11 @@ apply.onclick=async()=>{
    info.dataset.error='false';info.textContent=plan.summary;apply.textContent='반영하기';return;
   }
   busy=apply.disabled=cancel.disabled=area.readOnly=true;
-  await plan.commit();box.close();
+  const done=plan;
+  await done.commit();box.close();
+  if(done.shared&&window.parent!==window&&window.__ZALNET_INITIAL_THEME__){
+   try{sharePaste(done.shared,kind)}catch(e){showToast('이 앱에는 반영했지만 공용 엑셀 전송 실패 · '+e.message,'warning')}
+  }
  }catch(e){reset();info.dataset.error='true';info.textContent=e.message||'표를 처리하지 못했습니다.'}
  finally{busy=apply.disabled=cancel.disabled=area.readOnly=false}
 };
