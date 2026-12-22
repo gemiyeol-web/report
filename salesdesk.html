@@ -4942,7 +4942,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-lg font-bold tracking-tight text-slate-900">잘넷 매출분석기</h1>
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">VAT별도 기준</span>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v4.9.1</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v4.9.2</span>
               <span id="headerRefDateBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 tabular-nums"></span>
             </div>
             <p id="headerDatasetStatus" class="text-xs text-slate-500 truncate">ERP 납품출고처리현황 엑셀 파일을 업로드해 주세요. (브라우저 자동 저장)</p>
@@ -8066,48 +8066,63 @@ function updateQuickPeriod(available) {
 
     function renderDashboardGoalPaceCard(curr, prev, activeYms, prevYear, isYoyActive) {
       const container = document.getElementById('dashboardGoalPaceCard');
-      const combined = getCombinedSourceRows();
-      if (!container || !combined.length || !activeYms.length) { container?.classList.add('hidden'); return; }
+      document.getElementById('goalStrapTooltip')?.classList.add('hidden');
+      if (!container || !activeYms.length) { container?.classList.add('hidden'); return; }
       container.classList.remove('hidden');
 
       const targetYear = STATE.selectedYear !== 'ALL' ? STATE.selectedYear : (activeYms[activeYms.length - 1]?.slice(0, 4) || String(new Date().getFullYear()));
       const targetYearNum = Number(targetYear);
       const targetGrpNames = getTargetGroupNames();
       const activeGoalGrp = targetGrpNames.includes(STATE.goalGroupFilter) ? STATE.goalGroupFilter : 'ALL';
-      const allYearRows = applyCarryoverFilter(combined.filter(r => r.year === targetYear));
-      const yearRows = activeGoalGrp === 'ALL' ? allYearRows : allYearRows.filter(r => r.group === activeGoalGrp);
-      const prevYearStr = String(targetYearNum - 1);
-      const allPrevYearRows = isYoyActive ? applyCarryoverFilter(combined.filter(r => r.year === prevYearStr)) : [];
-      const prevYearRows = activeGoalGrp === 'ALL' ? allPrevYearRows : allPrevYearRows.filter(r => r.group === activeGoalGrp);
-
+      const prevYearStr = prevYear || String(targetYearNum - 1);
+      // 전체 누적에서도 목표 카드는 표시된 한 해의 목표와 같은 해 실적만 비교한다.
       const byMonthCurr = new Map(), byMonthPrev = new Map();
       const byGroupMonthCurr = new Map(targetGrpNames.map(g => [g, new Map()]));
-      for (const r of allYearRows) {
-        const netV = r.isReturn ? -Math.abs(r.supplyAmt) : r.supplyAmt;
-        if (byGroupMonthCurr.has(r.group)) {
-          const gm = byGroupMonthCurr.get(r.group);
-          gm.set(r.mm, (gm.get(r.mm) || 0) + netV);
-        }
+      const addNet = (map, r) => map.set(r.mm, (map.get(r.mm) || 0) + (r.isReturn ? -Math.abs(r.supplyAmt) : r.supplyAmt));
+      for (const r of curr) {
+        if (r.year !== targetYear) continue;
+        const groupMap = byGroupMonthCurr.get(r.group);
+        if (groupMap) addNet(groupMap, r);
+        if (activeGoalGrp === 'ALL' || r.group === activeGoalGrp) addNet(byMonthCurr, r);
       }
-      for (const r of yearRows) byMonthCurr.set(r.mm, (byMonthCurr.get(r.mm) || 0) + (r.isReturn ? -Math.abs(r.supplyAmt) : r.supplyAmt));
-      for (const r of prevYearRows) byMonthPrev.set(r.mm, (byMonthPrev.get(r.mm) || 0) + (r.isReturn ? -Math.abs(r.supplyAmt) : r.supplyAmt));
+      if (isYoyActive) for (const r of prev) {
+        if (activeGoalGrp === 'ALL' || r.group === activeGoalGrp) addNet(byMonthPrev, r);
+      }
 
-      const unitDefs = {
-        year: [{ key: 'Y', label: `${targetYear}년 연간 전체`, shortLabel: '연간 전체', months: ['01','02','03','04','05','06','07','08','09','10','11','12'] }],
-        half: [{ key: 'H1', label: '상반기 (1~6월)', shortLabel: '상반기', months: ['01','02','03','04','05','06'] }, { key: 'H2', label: '하반기 (7~12월)', shortLabel: '하반기', months: ['07','08','09','10','11','12'] }],
-        quarter: [{ key: 'Q1', label: '1분기 (1~3월)', shortLabel: '1Q', months: ['01','02','03'] }, { key: 'Q2', label: '2분기 (4~6월)', shortLabel: '2Q', months: ['04','05','06'] }, { key: 'Q3', label: '3분기 (7~9월)', shortLabel: '3Q', months: ['07','08','09'] }, { key: 'Q4', label: '4분기 (10~12월)', shortLabel: '4Q', months: ['10','11','12'] }],
-        month: ['01','02','03','04','05','06','07','08','09','10','11','12'].map(mm => ({ key: `M${mm}`, label: `${Number(mm)}월`, shortLabel: `${Number(mm)}월`, months: [mm] }))
+      const allMonths = Array.from({length:12}, (_, i) => String(i + 1).padStart(2, '0'));
+      const selSet = new Set(STATE.selectedMonths);
+      const summaryMonths = allMonths.filter(mm => !selSet.size || selSet.has(mm));
+      const periodName = months => formatSidebarPeriod(months.map(mm => targetYear + '-' + mm));
+      const periodTitle = summaryMonths.length === 12 ? targetYear + '년' : periodName(summaryMonths);
+      const activeUnit = ['year','half','quarter','month'].includes(STATE.goalStrapUnit) ? STATE.goalStrapUnit : 'quarter';
+      const span = {year:12, half:6, quarter:3, month:1}[activeUnit];
+      const segments = [];
+      for (let start = 0; start < 12; start += span) {
+        const months = allMonths.slice(start, start + span).filter(mm => !selSet.size || selSet.has(mm));
+        if (!months.length) continue;
+        const index = start / span;
+        const shortLabel = activeUnit === 'month' ? (start + 1) + '월'
+          : activeUnit === 'quarter' ? (index + 1) + 'Q'
+          : activeUnit === 'half' ? (index ? '하반기' : '상반기')
+          : months.length === 12 ? '연간 전체' : '선택 월 합계';
+        const title = periodName(months) + (span === 1 ? '' : ' · ' + shortLabel);
+        segments.push({months, shortLabel, title, index});
+      }
+      // 목표가 있는 달만 분모와 분자에 함께 포함한다. 매출이 없는 목표 월도 유지한다.
+      const goalStats = (months, group, actuals) => {
+        let goal = 0, act = 0;
+        const goalMonths = [];
+        for (const mm of months) {
+          const amount = getGoalAmount(targetYear + '-' + mm, group);
+          if (amount <= 0) continue;
+          goalMonths.push(mm);
+          goal += amount;
+          act += actuals.get(mm) || 0;
+        }
+        return {goal, act, goalMonths, rate: goal > 0 ? act / goal * 100 : 0};
       };
-      const activeUnit = unitDefs[STATE.goalStrapUnit] ? STATE.goalStrapUnit : 'quarter';
-      const segments = unitDefs[activeUnit];
+      const {goal:totalGoal, act:totalAct, rate:overallPct} = goalStats(summaryMonths, activeGoalGrp, byMonthCurr);
 
-      const summaryMonths = (STATE.selectedYear !== 'ALL' && STATE.selectedMonths.length > 0) ? STATE.selectedMonths : ['01','02','03','04','05','06','07','08','09','10','11','12'];
-      const cfgMonths = summaryMonths.filter(mm => getGoalAmount(`${targetYear}-${mm}`, activeGoalGrp) > 0);
-      const totalGoal = cfgMonths.reduce((s, mm) => s + getGoalAmount(`${targetYear}-${mm}`, activeGoalGrp), 0);
-      const totalAct = cfgMonths.reduce((s, mm) => s + (byMonthCurr.get(mm) || 0), 0);
-      const overallPct = totalGoal > 0 ? (totalAct / totalGoal) * 100 : 0;
-
-      const selSet = new Set(STATE.selectedMonths), isYearMatched = STATE.selectedYear === targetYear;
       const unitBtns = [{ id: 'year', label: '연간' }, { id: 'half', label: '반기' }, { id: 'quarter', label: '분기' }, { id: 'month', label: '월별' }]
         .map(u => `<button type="button" data-goal-unit="${u.id}" class="goal-unit-btn px-2 py-0.5 rounded text-[11px] transition-all ${activeUnit === u.id ? 'font-bold bg-indigo-600 text-white shadow-sm' : 'font-medium text-slate-600 hover:text-slate-900'}">${u.label}</button>`).join('');
 
@@ -8118,11 +8133,9 @@ function updateQuickPeriod(available) {
       }).join('');
 
       const segHtml = segments.map(seg => {
-        const goalMonths = seg.months.filter(mm => getGoalAmount(`${targetYear}-${mm}`, activeGoalGrp) > 0);
-        const segGoal = goalMonths.reduce((s, mm) => s + getGoalAmount(`${targetYear}-${mm}`, activeGoalGrp), 0);
-        const segAct = goalMonths.reduce((s, mm) => s + (byMonthCurr.get(mm) || 0), 0);
+        const {goalMonths, goal:segGoal, act:segAct} = goalStats(seg.months, activeGoalGrp, byMonthCurr);
         const segPrevAct = isYoyActive ? goalMonths.reduce((s, mm) => s + (byMonthPrev.get(mm) || 0), 0) : 0;
-        const isSelSeg = isYearMatched && STATE.selectedMonths.length > 0 && seg.months.length === STATE.selectedMonths.length && seg.months.every(m => selSet.has(m));
+        const isSelSeg = selSet.size > 0 && seg.months.length === selSet.size;
 
         let paceNote = '';
         if (seg.months.length === 1 && segGoal > 0) {
@@ -8136,7 +8149,7 @@ function updateQuickPeriod(available) {
 
         const grpLabel = activeGoalGrp === 'ALL' ? '' : ` [${activeGoalGrp}]`;
         const partialNote = (goalMonths.length > 0 && goalMonths.length < seg.months.length) ? `${goalMonths.map(m => `${Number(m)}월`).join('·')} 목표기준` : '';
-        const tipPayload = escapeHtml(JSON.stringify({ title: `${targetYear}년 ${seg.label}${grpLabel}`, partialNote, goal: segGoal, act: segAct, prevAct: segPrevAct, isYoy: isYoyActive, prevYear: prevYearStr, paceNote }));
+        const tipPayload = escapeHtml(JSON.stringify({ title: `${seg.title}${grpLabel}`, partialNote, goal: segGoal, act: segAct, prevAct: segPrevAct, isYoy: isYoyActive, prevYear: prevYearStr, paceNote }));
 
         return '<button type="button" class="goal-strap-seg'+(isSelSeg?' ring-2':'')+'" data-seg-months="'+seg.months.join(',')+'" data-seg-has-goal="'+(segGoal>0?'1':'0')+'" data-target-year="'+targetYear+'" data-tip="'+tipPayload+'"></button>';
       }).join('');
@@ -8150,11 +8163,7 @@ function updateQuickPeriod(available) {
           <b>${value.toFixed(1)}%</b></span>`;
       };
       const minis=hasAnyGroupGoalForYear(targetYear)?targetGrpNames.map(g=>{
-        const months=summaryMonths.filter(mm=>getGoalAmount(targetYear+'-'+mm,g)>0);
-        const amount=months.reduce((s,mm)=>s+getGoalAmount(targetYear+'-'+mm,g),0);
-        const map=byGroupMonthCurr.get(g);
-        const actual=months.reduce((s,mm)=>s+(map?.get(mm)||0),0);
-        const rate=amount?100*actual/amount:0;
+        const {goal:amount, act:actual, rate} = goalStats(summaryMonths, g, byGroupMonthCurr.get(g));
         const hex=getProductGroupColor(g),name=escapeHtml(g);
         const tip=amount?fmtWon(actual)+' / '+fmtWon(amount)+' ('+rate.toFixed(1)+'%)':'목표 미설정';
         return `<button type="button" class="goal-grp-btn gc-mini" data-goal-grp="${name}" aria-pressed="${activeGoalGrp===g}" title="${name} · ${tip}" style="--gc-ink:${hex}">
@@ -8163,7 +8172,7 @@ function updateQuickPeriod(available) {
       }).join(''):'';
       const summary=totalGoal>0?`<strong>${overallPct.toFixed(1)}%</strong><small title="${fmtWon(totalAct)} / ${fmtWon(totalGoal)}">${fmtManWon(totalAct)} / ${fmtManWon(totalGoal)}</small>`:'<small>목표 미설정</small>';
       container.innerHTML=`<div class="gc-wrap">
-        <div class="gc-top"><h3><i data-lucide="target"></i>${targetYear}년 목표</h3>
+        <div class="gc-top"><h3><i data-lucide="target"></i>${periodTitle} 목표</h3>
           <div class="gc-grps">${grpTabsHtml}</div>
           <div class="gc-units">${unitBtns}</div>
           <button class="btn-quick-edit-goal btn-std btn-secondary" type="button" data-open-goal-year="${targetYear}"><i data-lucide="settings-2"></i>목표 설정</button></div>
@@ -8174,11 +8183,11 @@ function updateQuickPeriod(available) {
         const stats=JSON.parse(btn.dataset.tip);
         const done=stats.goal>0, rate=done?stats.act*100/stats.goal:0;
         const short=segments[i].shortLabel;
-        const pct=rate.toFixed(activeUnit==='month'?0:1)+'%';
+        const pct=rate.toFixed(activeUnit==='month' && segments.length > 6 ? 0 : 1)+'%';
         btn.setAttribute('aria-label',stats.title+' '+(done?pct:'목표 미설정, 목표 설정 열기'));
         btn.setAttribute('aria-pressed',String(btn.classList.contains('ring-2')));
         btn.style.setProperty('--gc-level',level(rate)+'%');
-        btn.style.setProperty('--gc-ink',strokes[i%4]);
+        btn.style.setProperty('--gc-ink',strokes[segments[i].index%4]);
         // When actual sales exceed the target, the full rail represents actual sales.
         if (done && stats.act > stats.goal) {
           btn.classList.add('gc-over');
@@ -8895,28 +8904,38 @@ function updateQuickPeriod(available) {
       }
       renderProductRows();
     }
-    function renderProductRows() {
+    function renderProductRows(moreButton = null) {
       const data = getFilteredDatasets();
       const {curr,isYoyActive} = data;
-      const prods = getFilteredProductsList();
-      updateSortHeaderIndicators('products', STATE.productSort);
-      document.getElementById('productTableCountBadge').textContent = `${fmtNum(prods.length)}개`;
-      const visibleProds = prods.slice(0, STATE.productRenderLimit);
+      const prods = moreButton ? listedProducts : getFilteredProductsList();
+      const offset = moreButton ? STATE.productRenderLimit : 0;
+      if (moreButton) {
+        STATE.productRenderLimit += TABLE_PAGE_SIZE;
+      } else {
+        updateSortHeaderIndicators('products', STATE.productSort);
+        document.getElementById('productTableCountBadge').textContent = fmtNum(prods.length) + '개';
+      }
+      const end = Math.min(prods.length, STATE.productRenderLimit);
       const colSpan = isYoyActive ? 16 : 14;
 
       const line=data.productSpark ??= window.deskSparks(curr,r=>r.code); const tbody = document.getElementById('productsTableBody');
       if (!prods.length) {
         tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-10 text-center text-slate-400">조건에 해당하는 제품 데이터가 없습니다.</td></tr>`;
       } else {
-        const rowsHtml = visibleProds.map((p, idx) => {
+        const rowsHtml = prods.slice(offset, end).map((p, idx) => {
           const retRateHtml = p.isHighReturnWarn
             ? `<span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap text-rose-600 font-bold" title="A등급 핵심 품목 중 반품률 10% 초과 주의"><span class="text-[10px]">▲</span>${p.retAmtRate.toFixed(2)}%</span>`
             : `<span class="whitespace-nowrap ${p.retAmtRate >= HIGH_RETURN_THRESHOLD ? 'text-rose-600 font-bold' : ''}">${p.retAmtRate.toFixed(2)}%</span>`;
-          return `<tr class="hover:bg-blue-50/50"><td class="py-2.5 px-2.5 text-center font-semibold text-slate-500"><label class="sd-check"><input type="checkbox" class="sd-pick" value="${escapeHtml(p.code)}" data-name="${escapeHtml(p.name)}" aria-label="${escapeHtml(p.name)} 선택">${idx + 1}</label></td><td class="py-2.5 px-2.5 text-center whitespace-nowrap">${renderAbcBadgeHtml(p.abcGrade)}</td><td class="py-2.5 px-3 font-mono text-slate-500 whitespace-nowrap">${escapeHtml(p.code)}</td><td class="py-2.5 px-3"><button type="button" data-code="${escapeHtml(p.code)}" class="open-product-modal text-left font-bold text-blue-700 hover:underline">${escapeHtml(p.name)}</button>${p.isNew ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 whitespace-nowrap">NEW</span>' : ''}</td><td class="py-2.5 px-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(p.group)}${p.rawGroup && p.rawGroup !== p.group ? `<span class="ml-1 text-[10px] text-slate-400">(${escapeHtml(p.rawGroup)})</span>` : ''}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(p.netSales)}${line(p.code)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(p.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(p.netSales, p.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${p.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right">${retRateHtml}</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${p.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${p.cumSharePct.toFixed(1)}%</td></tr>`;
+          return `<tr class="hover:bg-blue-50/50"><td class="py-2.5 px-2.5 text-center font-semibold text-slate-500"><label class="sd-check"><input type="checkbox" class="sd-pick" ${pickedProducts.has(String(p.code)) ? 'checked' : ''} value="${escapeHtml(p.code)}" data-name="${escapeHtml(p.name)}" aria-label="${escapeHtml(p.name)} 선택">${offset + idx + 1}</label></td><td class="py-2.5 px-2.5 text-center whitespace-nowrap">${renderAbcBadgeHtml(p.abcGrade)}</td><td class="py-2.5 px-3 font-mono text-slate-500 whitespace-nowrap">${escapeHtml(p.code)}</td><td class="py-2.5 px-3"><button type="button" data-code="${escapeHtml(p.code)}" class="open-product-modal text-left font-bold text-blue-700 hover:underline">${escapeHtml(p.name)}</button>${p.isNew ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 whitespace-nowrap">NEW</span>' : ''}</td><td class="py-2.5 px-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(p.group)}${p.rawGroup && p.rawGroup !== p.group ? `<span class="ml-1 text-[10px] text-slate-400">(${escapeHtml(p.rawGroup)})</span>` : ''}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(p.netSales)}${line(p.code)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(p.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(p.netSales, p.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${p.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right">${retRateHtml}</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${p.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${p.cumSharePct.toFixed(1)}%</td></tr>`;
         }).join('');
-        const moreRowHtml = prods.length > visibleProds.length
-          ? `<tr class="bg-slate-50"><td colspan="${colSpan}" class="py-3 text-center"><button type="button" data-more-table="products" class="btn-load-more-rows btn-std btn-secondary !h-8 !px-4 !text-xs">더 보기 (${visibleProds.length} / ${prods.length}개 표시 중 · +${Math.min(TABLE_PAGE_SIZE, prods.length - visibleProds.length)}개)</button></td></tr>`
+        const moreRowHtml = prods.length > end
+          ? `<tr class="bg-slate-50"><td colspan="${colSpan}" class="py-3 text-center"><button type="button" data-more-table="products" class="btn-load-more-rows btn-std btn-secondary !h-8 !px-4 !text-xs">더 보기 (${end} / ${prods.length}개 표시 중 · +${Math.min(TABLE_PAGE_SIZE, prods.length - end)}개)</button></td></tr>`
           : '';
+        if (moreButton) {
+          // Keep existing rows, selection and scroll position when loading the next page.
+          moreButton.closest('tr').outerHTML = rowsHtml + moreRowHtml;
+          return;
+        }
         tbody.innerHTML = rowsHtml + moreRowHtml;
       }
       listedProducts = prods;
@@ -11085,11 +11104,9 @@ document.querySelectorAll("button[data-paste]").forEach(b=>b.disabled=false);
           const tYear = segBtn.dataset.targetYear;
           if (segBtn.dataset.segHasGoal !== '1') { openMonthlyGoalModal(tYear); return; }
           const months = (segBtn.dataset.segMonths || '').split(',').filter(Boolean);
-          if (months.length === 12) { STATE.selectedYear = tYear; STATE.selectedMonths = []; STATE.lastClickedMonth = null; }
-          else {
-            const isSame = STATE.selectedYear === tYear && STATE.selectedMonths.length === months.length && months.every(m => STATE.selectedMonths.includes(m));
-            STATE.selectedYear = tYear; STATE.selectedMonths = isSame ? [] : months; STATE.lastClickedMonth = isSame ? null : months[months.length - 1];
-          }
+          const isSame = STATE.selectedMonths.length === months.length && months.every(m => STATE.selectedMonths.includes(m));
+          STATE.selectedMonths = months.length === 12 || isSame ? [] : months;
+          STATE.lastClickedMonth = STATE.selectedMonths.at(-1) || null;
           document.getElementById('quickPeriodSelect').value = ''; refreshAllViews();
         }
       });
@@ -11194,7 +11211,7 @@ document.querySelectorAll("button[data-paste]").forEach(b=>b.disabled=false);
         const moreBtn = e.target.closest('.btn-load-more-rows');
         if (moreBtn) {
           if (moreBtn.dataset.moreTable === 'clients') { STATE.clientRenderLimit += TABLE_PAGE_SIZE; renderClientRows(); }
-          else if (moreBtn.dataset.moreTable === 'products') { STATE.productRenderLimit += TABLE_PAGE_SIZE; renderProductRows(); }
+          else if (moreBtn.dataset.moreTable === 'products') renderProductRows(moreBtn);
           return;
         }
       });
@@ -11479,7 +11496,8 @@ applyTargetGoals(parseTargetGoalsWorkbook(await file.arrayBuffer()));
         const vMM = [...new Set(yRows.map(r => r.mm))].sort();
         const map = quickMonthGroups(vMM); STATE.lastClickedMonth = null;
         STATE.selectedMonths = map[v] || [];
-        if (['Q1','Q2','Q3','Q4'].includes(v)) STATE.goalStrapUnit = 'quarter';
+        if (v === 'LAST3') STATE.goalStrapUnit = 'month';
+        else if (['Q1','Q2','Q3','Q4'].includes(v)) STATE.goalStrapUnit = 'quarter';
         else if (['H1','H2'].includes(v)) STATE.goalStrapUnit = 'half';
         else if (v === 'ALL') STATE.goalStrapUnit = 'year';
         refreshAllViews();
@@ -13012,7 +13030,6 @@ else initV93();
 (function() {
   const CHEV_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"></path></svg>';
   let yearMenuEl = null;
-  let lastMonthInteractAt = 0;
   let isSyncingTabs = false;
   let tabObserver = null;
 
@@ -13044,27 +13061,6 @@ else initV93();
         if (btn.style.getPropertyValue(p)) btn.style.removeProperty(p);
       });
     }
-  }
-
-  /* 0) 월 필터 클릭 시 2026년 목표 단위(분기 -> 월별) 자동 변경 차단 */
-  function protectGoalStrapUnit() {
-    const st = getState();
-    if (!st || st._zV916GoalUnitProtected) return;
-    let unitVal = st.goalStrapUnit || 'quarter';
-    try {
-      Object.defineProperty(st, 'goalStrapUnit', {
-        configurable: true,
-        enumerable: true,
-        get: function() { return unitVal; },
-        set: function(next) {
-          if (Date.now() - lastMonthInteractAt < 650) {
-            return;
-          }
-          unitVal = next;
-        }
-      });
-      st._zV916GoalUnitProtected = true;
-    } catch (e) {}
   }
 
   /* 1) 헤더: VAT별도 기준(V4.6 같은 라인) & 데이터 기준일(엑셀 업로드 왼쪽, 규격 일치) */
@@ -13353,7 +13349,6 @@ else initV93();
   }
 
   function syncAll() {
-    protectGoalStrapUnit();
     syncHeaderBadges();
     syncTabs();
     syncYearDropdown();
@@ -13414,7 +13409,6 @@ else initV93();
   }
 
   function initV916() {
-    protectGoalStrapUnit();
     setupStructure();
     syncAll();
 
@@ -13423,23 +13417,8 @@ else initV93();
     setTimeout(syncAll, 360);
     setTimeout(syncAll, 800);
 
-    /* 캡처 단계 클릭 감지: 월 필터 클릭 시 목표 단위 자동 변경 차단 / 단위 버튼 직접 클릭 시 허용 */
-    document.addEventListener('click', function(e) {
-      const btn = e.target && e.target.closest ? e.target.closest('button') : null;
-      if (!btn) return;
-      if (btn.id === 'btnAllMonthsPill' || btn.classList.contains('month-pill') || btn.closest('#monthPillsContainer')) {
-        lastMonthInteractAt = Date.now();
-      } else {
-        const txt = (btn.textContent || '').replace(/\s+/g, ' ').trim();
-        if (/^(?:연간|반기|분기|월별)$/.test(txt)) {
-          lastMonthInteractAt = 0;
-        }
-      }
-    }, true);
-
     document.addEventListener('change', function(e) {
       if (e.target && e.target.id === 'quickPeriodSelect') {
-        lastMonthInteractAt = Date.now();
         setTimeout(syncAll, 10);
       }
     }, true);
@@ -14280,7 +14259,15 @@ html:root body .tab-panel .html-legend-pill{border-radius:20px!important;padding
 html:root body .tab-panel .html-legend-pill .w-2\.5{border-radius:50%!important}
 html:root body #captureDashTrendCard #dashHtmlLegendBar {border:0!important;margin:5px 0 10px!important}
 /* Long reports scroll over a fixed wallpaper. Keep the glass tint without blurring a full table. */
-
+/* Override the desktop host's .bg-white.rounded-xl and table header blur as well. */
+html:root body :is(#captureProductsTableCard,#captureClientsTableCard,#clientDetailCard),
+html:root body table.sd-report-table thead th {
+  backdrop-filter:none!important;
+}
+html:root body :is(#captureProductsTableCard,#captureClientsTableCard)>.overflow-x-auto {
+  contain:paint;
+  transform:translateZ(0);
+}
 html:root body[data-report-tab=products]>header,html:root body[data-report-tab=clients]>header{
   backdrop-filter:none!important;background:linear-gradient(140deg,var(--sd-thin),transparent 65%)!important
 }
@@ -14324,7 +14311,7 @@ html:root.dark body #productsTableBody .open-product-modal,
 html:root.dark body #groupSummaryBar :is(.text-blue-700,.text-blue-900){color:#abcfff!important}
 html:root.dark body :is(#productsTableBody,#clientsTableBody,#pmClientsTbody,#groupSummaryBar) .text-emerald-600:not([class*="bg-"]){color:#61e3bc!important}
 
-html:root body .desk-spark {width:66px!important;height:17px!important;display:block!important;margin:4px 0 0 auto!important;overflow:visible}
+html:root body .desk-spark {width:66px!important;height:17px!important;display:block!important;margin:4px 0 0 auto!important;overflow:hidden}
 html:root body .tab-panel table.sd-report-table {border-collapse:separate!important;border-spacing:0 3px!important;font-variant-numeric:tabular-nums}
 html:root body .tab-panel table.sd-report-table thead th {font-size:12px!important;text-wrap:nowrap;background:var(--sd-thin)!important;color:var(--sd-sub)!important;border:none!important;padding-block:13px!important}
 html:root body .tab-panel table.sd-report-table tr>:first-child{border-radius:14px 0 0 14px!important}
@@ -14349,7 +14336,7 @@ html:root body #dashboardGoalPaceCard .gc-top button.btn-quick-edit-goal{display
 .gc-pct{align-items:flex-start;flex-direction:column;gap:2px;min-width:132px;white-space:nowrap}
 .gc-pct strong{font-size:24px;font-weight:740;line-height:1.07;letter-spacing:-.055em}
 .gc-pct small,.gc-copy small{font-size:11.5px;color:var(--sd-sub);font-weight:530}
-.gc-track{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.gc-track{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(104px,100%),1fr));gap:6px}
 
 html:root body#sales-desktop main #dashboardGoalPaceCard .gc-track button.goal-strap-seg{
   display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;
@@ -14388,7 +14375,10 @@ html:root body#sales-desktop main #dashboardGoalPaceCard button.gc-mini[aria-pre
 .gc-dial svg{width:100%;height:100%;color:var(--gc-ink);overflow:visible}
 .gc-dial b{font-size:10px;font-variant-numeric:tabular-nums;letter-spacing:-.045em;font-weight:680}
 .gc-empty{font-size:19px;color:var(--sd-dim)}
-@container(max-width:1230px){}
+@container(max-width:1465px){.gc-month:has(>:nth-child(12)){grid-template-columns:repeat(6,minmax(0,1fr))}}
+@container(max-width:930px){.gc-main{flex-wrap:wrap}.gc-track.gc-month{flex-basis:100%}}
+@container(max-width:660px){.gc-month:has(>:nth-child(12)){grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container(max-width:440px){.gc-month:has(>:nth-child(12)){grid-template-columns:repeat(3,minmax(0,1fr))}}
 @container(max-width:930px){.gc-minis{grid-template-columns:repeat(2,minmax(0,1fr))}.gc-top .gc-units{margin-left:0}.gc-main{gap:6px}.gc-pct{min-width:108px}}
 @media(prefers-reduced-motion:no-preference){
   @keyframes gc-fill {from{width:0%}to{width:var(--gc-level)}}
@@ -14762,7 +14752,7 @@ window.deskSparks=(rows,groupKey)=>{
     const max=Math.max(0,...v),min=Math.min(0,...v),d=(max-min)||1;
     const path=Array.from(v,(a,i)=>(i===0?'M':'L')+(1+62*i/(v.length-1)).toFixed(1)+' '+(2+13*(max-a)/d).toFixed(1)).join(' ');
     const tone=v[v.length-1]>=v[0]?'#0ab691':'#ef7a44';
-    return '<svg class="desk-spark" viewBox="0 0 64 17" role="img" aria-label="'+(daily?'일별':'월별')+' 순매출 추이" style="color:'+tone+'"><path d="'+path+' L63 17H1Z" fill="currentColor" fill-opacity=".09"/><path d="'+path+'" fill="none" stroke="currentColor" pathLength="100" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    return '<svg class="desk-spark" viewBox="0 0 64 17" role="img" aria-label="'+(daily?'일별':'월별')+' 순매출 추이" style="color:'+tone+'"><path d="'+path+' L63 17H1Z" fill="currentColor" fill-opacity=".09"/><path d="'+path+'" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   }
 };
 </script>
