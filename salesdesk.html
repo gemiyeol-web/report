@@ -3813,7 +3813,8 @@ html:root{scrollbar-gutter:stable}
 body{padding:clamp(12px,1.6vw,28px) 0 24px!important;gap:14px!important;min-width:980px!important;overflow-x:visible!important}
 body>:where(header,main,.sd-tools,#z-v916-filter-bar){width:var(--sd-width)!important;max-width:1760px!important;min-width:0!important;margin:0 auto!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
 body>#z-v916-filter-bar,body main>.tab-panel>.bg-white,body .tab-panel>.grid>.bg-white,body main #dashboardKpiGrid>div,body main #emptyStateHero{
- background:var(--sd-glass)!important;box-shadow:var(--sd-rim),var(--sd-shadow)!important;border:0!important;border-radius:25px!important;backdrop-filter:blur(30px) saturate(118%)!important}
+ background:var(--sd-glass)!important;box-shadow:var(--sd-rim),var(--sd-shadow)!important;border:0!important;border-radius:25px!important;}
+body #z-v916-filter-bar,body main>.tab-panel>.bg-white:where(:not(#captureProductsTableCard,#captureClientsTableCard,#clientDetailCard)),body .tab-panel>.grid>.bg-white,body main #dashboardKpiGrid>div,body main #emptyStateHero{backdrop-filter:blur(30px) saturate(118%)!important}
 #zalnet-theme-switch .zalnet-theme-opt{height:33px!important;width:36px!important;padding:0!important}
 #zalnet-theme-switch .zalnet-theme-opt svg{width:17px!important;height:17px!important}
 #zalnet-theme-switch .zalnet-theme-opt.is-active{background:var(--sd-mat)!important;box-shadow:var(--sd-rim),var(--sd-key)!important;color:var(--sd-accent)!important}
@@ -4923,7 +4924,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-lg font-bold tracking-tight text-slate-900">잘넷 매출분석기</h1>
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">VAT별도 기준</span>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v4.8</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v4.9</span>
               <span id="headerRefDateBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 tabular-nums"></span>
             </div>
             <p id="headerDatasetStatus" class="text-xs text-slate-500 truncate">ERP 납품출고처리현황 엑셀 파일을 업로드해 주세요. (브라우저 자동 저장)</p>
@@ -5462,7 +5463,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
         </div>
 
         <div class="overflow-x-auto custom-scroll">
-          <table class="w-full text-xs text-left border-collapse">
+          <table class="sd-report-table w-full text-xs text-left border-collapse">
             <thead class="bg-slate-50 text-slate-600 border-y border-slate-200">
               <tr>
                 <th class="py-3 px-3 font-semibold text-center w-12">순위</th>
@@ -5609,12 +5610,21 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
             </button>
           </div>
         </div>
-
+        <div id="sd-selection">
+          <b id="sd-picked-count" aria-live="polite">제품 선택</b>
+          <span id="sd-picked-summary">제품 왼쪽을 체크하면 합산 실적을 볼 수 있습니다.</span>
+          <div class="sd-select-tools">
+            <button type="button" id="sd-review" class="btn-std btn-secondary" hidden aria-expanded="false" aria-controls="sd-pick-list">선택 목록</button>
+            <button type="button" id="sd-clear" class="btn-std btn-secondary" hidden>선택 해제</button>
+            <button type="button" id="sd-analyze" class="btn-std btn-primary" disabled>합산 분석</button>
+          </div>
+          <div id="sd-pick-list" class="w-full" hidden></div>
+        </div>
         <div class="overflow-x-auto custom-scroll">
-          <table class="w-full text-xs text-left border-collapse">
+          <table class="sd-report-table w-full text-xs text-left border-collapse">
             <thead class="bg-slate-50 text-slate-600 border-y border-slate-200">
               <tr>
-                <th class="py-3 px-2.5 font-semibold text-center w-12 whitespace-nowrap">순번</th>
+<th class="py-3 px-2.5 text-center"><label class="sd-check"><input type="checkbox" id="sd-pick-all" aria-label="검색 결과 전체 선택">순번</label></th>
                 <th data-sort-table="products" data-sort-key="abcGrade" data-sort-type="string" class="py-3 px-2.5 font-semibold text-center w-24 whitespace-nowrap cursor-pointer select-none hover:bg-slate-100 transition-colors">ABC등급<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
                 <th data-sort-table="products" data-sort-key="code" data-sort-type="string" class="py-3 px-3 font-semibold whitespace-nowrap cursor-pointer select-none hover:bg-slate-100 transition-colors">품목코드<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
                 <th data-sort-table="products" data-sort-key="name" data-sort-type="string" class="py-3 px-3 font-semibold cursor-pointer select-none hover:bg-slate-100 transition-colors">품명 (클릭 시 상세 분석)<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
@@ -5666,6 +5676,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
         </div>
 
         <div class="p-6 overflow-y-auto space-y-5 custom-scroll">
+<details id="sd-picked-details" hidden><summary></summary><div></div></details>
           <div id="pmKpiRow" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
           <div class="bg-slate-50/70 rounded-xl border border-slate-200 p-4">
             <div class="flex items-center justify-between gap-2 mb-2">
@@ -7800,8 +7811,7 @@ function updateQuickPeriod(available) {
     }
 
     function getChannelFilteredClientsList() {
-      const { periodCarryOnly } = getFilteredDatasets();
-      let list = aggregateByClient(periodCarryOnly, []);
+      let list = reportClients(getFilteredDatasets());
       if (STATE.selectedClientChannelFilter !== 'ALL') list = list.filter(c => c.channel === STATE.selectedClientChannelFilter);
       return list;
     }
@@ -8464,11 +8474,22 @@ function updateQuickPeriod(available) {
       return { isMultiFiltered, targetList, unified: isMultiFiltered ? null : targetList[0], allC, allP, activeYms, prevYear, isYoyActive };
     }
 
+    function reportClients(data) {
+      return data.clients ??= aggregateByClient(data.periodCarryOnly,data.periodPrevCarry);
+    }
     function renderClientsTab() {
       renderGlobalClientPopover();
-      const { periodCarryOnly, periodPrevCarry, isYoyActive } = getFilteredDatasets();
+      renderClientRows();
+      const activeCtx = getActiveClientDrilldownContext();
+      const detailCard = document.getElementById('clientDetailCard'), reopenBtn = document.getElementById('btnReopenFilteredDetail');
+      if (activeCtx && !STATE.clientDetailDismissed) { detailCard.classList.remove('hidden'); reopenBtn.classList.add('hidden'); renderClientDetailCard(); }
+      else { detailCard.classList.add('hidden'); reopenBtn.classList.toggle('hidden', !(STATE.selectedGlobalClients.length > 0 && STATE.clientDetailDismissed)); }
+    }
+    function renderClientRows() {
+      const data = getFilteredDatasets();
+      const { periodCarryOnly, isYoyActive } = data;
       const kw = (document.getElementById('clientSearchInput').value || '').trim().toLowerCase();
-      let clients = aggregateByClient(periodCarryOnly, periodPrevCarry);
+      let clients = reportClients(data);
 
       if (STATE.selectedClientChannelFilter !== 'ALL') clients = clients.filter(c => c.channel === STATE.selectedClientChannelFilter);
       if (kw) clients = clients.filter(c => c.unified.toLowerCase().includes(kw) || c.rawAccounts.some(r => r.toLowerCase().includes(kw)));
@@ -8480,20 +8501,18 @@ function updateQuickPeriod(available) {
       const visibleClients = clients.slice(0, STATE.clientRenderLimit);
       const colSpan = isYoyActive ? 15 : 13;
 
-      const line=window.deskSparks(periodCarryOnly,r=>r._unified||resolveUnifiedClient(r.rawClient)); const tbody = document.getElementById('clientsTableBody');
+      const line=data.clientSpark ??= window.deskSparks(periodCarryOnly,r=>r._unified||resolveUnifiedClient(r.rawClient)); const tbody = document.getElementById('clientsTableBody');
       if (!clients.length) {
         tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-10 text-center text-slate-400">표시할 거래처 데이터가 없습니다.</td></tr>`;
       } else {
-        const rowsHtml = visibleClients.map((c, idx) => `<tr data-unified="${escapeHtml(c.unified)}" class="client-row cursor-pointer transition-colors ${highlightedSet.has(c.unified) ? 'bg-blue-50/80' : 'hover:bg-slate-50'}"><td class="py-2.5 px-3 text-center font-semibold text-slate-500">${idx + 1}</td><td class="py-2.5 px-2.5 text-center">${renderChannelBadgeHtml(c.channel, true)}</td><td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(c.unified)}${c.rawAccounts.length > 1 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-blue-50 text-blue-700 border border-blue-200">${c.rawAccounts.length}개 통합</span>` : ''}</td><td class="py-2.5 px-2.5 text-right text-slate-600">${fmtNum(c.totalCount)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(c.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(c.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(c.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(c.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(c.netSales)}${line(c.unified)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(c.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(c.netSales, c.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${c.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right ${c.retAmtRate >= HIGH_RETURN_THRESHOLD ? 'text-rose-600 font-bold' : ''}">${c.retAmtRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${c.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${c.cumSharePct.toFixed(1)}%</td></tr>`).join('');
+        const rowsHtml = visibleClients.map((c, idx) => `<tr data-unified="${escapeHtml(c.unified)}" class="client-row cursor-pointer ${highlightedSet.has(c.unified) ? 'bg-blue-50/80' : 'hover:bg-slate-50'}"><td class="py-2.5 px-3 text-center font-semibold text-slate-500">${idx + 1}</td><td class="py-2.5 px-2.5 text-center">${renderChannelBadgeHtml(c.channel, true)}</td><td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(c.unified)}${c.rawAccounts.length > 1 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-blue-50 text-blue-700 border border-blue-200">${c.rawAccounts.length}개 통합</span>` : ''}</td><td class="py-2.5 px-2.5 text-right text-slate-600">${fmtNum(c.totalCount)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(c.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(c.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(c.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(c.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(c.netSales)}${line(c.unified)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(c.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(c.netSales, c.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${c.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right ${c.retAmtRate >= HIGH_RETURN_THRESHOLD ? 'text-rose-600 font-bold' : ''}">${c.retAmtRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${c.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${c.cumSharePct.toFixed(1)}%</td></tr>`).join('');
         const moreRowHtml = clients.length > visibleClients.length
           ? `<tr class="bg-slate-50"><td colspan="${colSpan}" class="py-3 text-center"><button type="button" data-more-table="clients" class="btn-load-more-rows btn-std btn-secondary !h-8 !px-4 !text-xs">더 보기 (${visibleClients.length} / ${clients.length}개 표시 중 · +${Math.min(TABLE_PAGE_SIZE, clients.length - visibleClients.length)}개)</button></td></tr>`
           : '';
         tbody.innerHTML = rowsHtml + moreRowHtml;
       }
 
-      const detailCard = document.getElementById('clientDetailCard'), reopenBtn = document.getElementById('btnReopenFilteredDetail');
-      if (activeCtx && !STATE.clientDetailDismissed) { detailCard.classList.remove('hidden'); reopenBtn.classList.add('hidden'); renderClientDetailCard(); }
-      else { detailCard.classList.add('hidden'); reopenBtn.classList.toggle('hidden', !(STATE.selectedGlobalClients.length > 0 && STATE.clientDetailDismissed)); }
+
     }
 
     function openClientDetail(u) {
@@ -8688,6 +8707,110 @@ function updateQuickPeriod(available) {
       return `<span class="inline-flex items-center justify-center whitespace-nowrap px-2 py-0.5 rounded-full text-[11px] font-bold border ${styles[grade] || styles.C}">${grade}등급</span>`;
     }
 
+    // The selection belongs to the open report, independent of the current search and table page.
+    const pickedProducts = new Map();
+    let listedProducts = [];
+    const productNode = id => document.getElementById(id);
+    function reportProducts(data, group = 'ALL') {
+      if (!data.productIndex) {
+        const abc = computeProductAbcMap(data.curr);
+        const all = aggregateByProduct(data.curr, data.prev, data.isYoyActive, abc);
+        data.productIndex = {abc, all, byCode:new Map(all.map(p => [String(p.code), p]))};
+      }
+      const index = data.productIndex;
+      if (group === 'ALL') return index.all;
+      if (index.group !== group) {
+        const matches = r => r.group === group;
+        index.subset = aggregateByProduct(data.curr.filter(matches), data.prev.filter(matches), data.isYoyActive, index.abc);
+        index.group = group;
+      }
+      return index.subset;
+    }
+    function syncProductSelection() {
+      const data = getFilteredDatasets();
+      reportProducts(data);
+      const totals = data.productIndex.byCode;
+      const count = pickedProducts.size;
+      let net = 0, qty = 0, refunds = 0, gross = 0, missing = 0;
+      for (const code of pickedProducts.keys()) {
+        const item = totals.get(code);
+        if (!item) { missing++; continue; }
+        net += item.netSales; qty += item.netQty; refunds += item.returnAmt; gross += item.grossSales;
+      }
+      const checks = productNode('productsTableBody').querySelectorAll('.sd-pick');
+      for (const box of checks) {
+        const chosen = pickedProducts.has(box.value);
+        if (box.checked !== chosen) box.checked = chosen;
+      }
+      const matches = listedProducts.reduce((sum,p) => sum + Number(pickedProducts.has(String(p.code))), 0);
+      const all = productNode('sd-pick-all');
+      all.disabled = !listedProducts.length;
+      all.checked = matches > 0 && matches === listedProducts.length;
+      all.indeterminate = matches > 0 && !all.checked;
+      all.title = '검색 결과 ' + listedProducts.length + '개 전체 선택 또는 해제 (더 보기 포함)';
+      all.setAttribute('aria-label', all.title);
+      productNode('sd-picked-count').textContent = count ? '선택 ' + fmtNum(count) + '개' : '제품 선택';
+      productNode('sd-picked-summary').innerHTML = count
+        ? `순매출 <strong>${fmtWon(net)}</strong>　순판매 <strong>${fmtNum(qty)}개</strong>　금액 반품률 <strong>${(gross > 0 ? refunds/gross*100 : 0).toFixed(2)}%</strong>` +
+          (matches < count ? ' · 목록 밖 ' + (count-matches) + '개 포함' : '') + (missing ? ' · 당기 실적 없음 ' + missing + '개' : '')
+        : '제품을 체크해 합산하세요. 검색어를 바꿔도 선택이 유지됩니다.';
+      productNode('sd-analyze').disabled = count === missing;
+      productNode('sd-clear').hidden = !count;
+      const review = productNode('sd-review'), list = productNode('sd-pick-list');
+      review.hidden = !count;
+      if (!count) review.setAttribute('aria-expanded','false');
+      list.hidden = review.getAttribute('aria-expanded') !== 'true';
+      list.replaceChildren();
+      if (!list.hidden) {
+        for (const [code,name] of pickedProducts) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.dataset.removeProduct = code;
+          button.textContent = name + ' · ' + code + ' ×';
+          button.setAttribute('aria-label', name + ' ' + code + ' 선택 해제');
+          list.append(button);
+        }
+      }
+    }
+    function bindProductSelection() {
+      const setPicked = (code, name, checked) => checked ? pickedProducts.set(String(code),name) : pickedProducts.delete(String(code));
+      productNode('productsTableBody').addEventListener('change', e => {
+        if (!e.target.matches('.sd-pick')) return;
+        setPicked(e.target.value,e.target.dataset.name,e.target.checked);
+        syncProductSelection();
+      });
+      productNode('sd-pick-all').addEventListener('change', e => {
+        for (const p of listedProducts) setPicked(p.code,p.name,e.target.checked);
+        syncProductSelection();
+      });
+      productNode('sd-clear').onclick = () => { pickedProducts.clear(); syncProductSelection(); };
+      productNode('sd-review').onclick = e => {
+        e.currentTarget.setAttribute('aria-expanded', String(productNode('sd-pick-list').hidden));
+        syncProductSelection();
+      };
+      productNode('sd-pick-list').onclick = e => {
+        const button = e.target.closest('[data-remove-product]');
+        if (button) { pickedProducts.delete(button.dataset.removeProduct); syncProductSelection(); }
+      };
+      productNode('sd-analyze').onclick = () => {
+        if (pickedProducts.size) openProductDetailModal(new Set(pickedProducts.keys()));
+      };
+    }
+    function productScope(rows, target) {
+      return target instanceof Set ? rows.filter(r => target.has(String(r.code))) : rows.filter(r => String(r.code) === String(target));
+    }
+    function pickedTitle(codes) { return '선택 제품 ' + fmtNum(codes.size) + '개 합산'; }
+    function showPickedBreakdown(codes, data) {
+      const details = productNode('sd-picked-details');
+      details.hidden = !codes;
+      if (!codes) return;
+      reportProducts(data);
+      details.querySelector('summary').textContent = '합산 제품별 순매출 · ' + formatActiveYmsLabel(data.activeYms);
+      details.querySelector('div').innerHTML = [...codes].map(code => {
+        const p = data.productIndex.byCode.get(code);
+        return `<p><span>${escapeHtml(p?.name || pickedProducts.get(code))} · ${escapeHtml(code)}</span><b>${p ? fmtNum(p.netQty)+'개　'+fmtWon(p.netSales) : '당기 실적 없음'}</b></p>`;
+      }).join('');
+    }
     function renderProductsTab() {
       const { curr, prev, activeYms, prevYear, isYoyActive } = getFilteredDatasets();
       const groups = aggregateByGroup(curr, prev), totM = calcMetrics(curr);
@@ -8752,14 +8875,18 @@ function updateQuickPeriod(available) {
           }
         });
       }
-
+      renderProductRows();
+    }
+    function renderProductRows() {
+      const data = getFilteredDatasets();
+      const {curr,isYoyActive} = data;
       const prods = getFilteredProductsList();
       updateSortHeaderIndicators('products', STATE.productSort);
       document.getElementById('productTableCountBadge').textContent = `${fmtNum(prods.length)}개`;
       const visibleProds = prods.slice(0, STATE.productRenderLimit);
       const colSpan = isYoyActive ? 16 : 14;
 
-      const line=window.deskSparks(curr,r=>r.code); const tbody = document.getElementById('productsTableBody');
+      const line=data.productSpark ??= window.deskSparks(curr,r=>r.code); const tbody = document.getElementById('productsTableBody');
       if (!prods.length) {
         tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-10 text-center text-slate-400">조건에 해당하는 제품 데이터가 없습니다.</td></tr>`;
       } else {
@@ -8767,21 +8894,19 @@ function updateQuickPeriod(available) {
           const retRateHtml = p.isHighReturnWarn
             ? `<span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap text-rose-600 font-bold" title="A등급 핵심 품목 중 반품률 10% 초과 주의"><span class="text-[10px]">▲</span>${p.retAmtRate.toFixed(2)}%</span>`
             : `<span class="whitespace-nowrap ${p.retAmtRate >= HIGH_RETURN_THRESHOLD ? 'text-rose-600 font-bold' : ''}">${p.retAmtRate.toFixed(2)}%</span>`;
-          return `<tr class="hover:bg-blue-50/50 transition-colors"><td class="py-2.5 px-2.5 text-center font-semibold text-slate-500">${idx + 1}</td><td class="py-2.5 px-2.5 text-center whitespace-nowrap">${renderAbcBadgeHtml(p.abcGrade)}</td><td class="py-2.5 px-3 font-mono text-slate-500 whitespace-nowrap">${escapeHtml(p.code)}</td><td class="py-2.5 px-3"><button type="button" data-code="${escapeHtml(p.code)}" class="open-product-modal text-left font-bold text-blue-700 hover:underline">${escapeHtml(p.name)}</button>${p.isNew ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 whitespace-nowrap">NEW</span>' : ''}</td><td class="py-2.5 px-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(p.group)}${p.rawGroup && p.rawGroup !== p.group ? `<span class="ml-1 text-[10px] text-slate-400">(${escapeHtml(p.rawGroup)})</span>` : ''}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(p.netSales)}${line(p.code)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(p.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(p.netSales, p.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${p.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right">${retRateHtml}</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${p.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${p.cumSharePct.toFixed(1)}%</td></tr>`;
+          return `<tr class="hover:bg-blue-50/50"><td class="py-2.5 px-2.5 text-center font-semibold text-slate-500"><label class="sd-check"><input type="checkbox" class="sd-pick" value="${escapeHtml(p.code)}" data-name="${escapeHtml(p.name)}" aria-label="${escapeHtml(p.name)} 선택">${idx + 1}</label></td><td class="py-2.5 px-2.5 text-center whitespace-nowrap">${renderAbcBadgeHtml(p.abcGrade)}</td><td class="py-2.5 px-3 font-mono text-slate-500 whitespace-nowrap">${escapeHtml(p.code)}</td><td class="py-2.5 px-3"><button type="button" data-code="${escapeHtml(p.code)}" class="open-product-modal text-left font-bold text-blue-700 hover:underline">${escapeHtml(p.name)}</button>${p.isNew ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 whitespace-nowrap">NEW</span>' : ''}</td><td class="py-2.5 px-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(p.group)}${p.rawGroup && p.rawGroup !== p.group ? `<span class="ml-1 text-[10px] text-slate-400">(${escapeHtml(p.rawGroup)})</span>` : ''}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(p.netSales)}${line(p.code)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(p.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(p.netSales, p.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${p.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right">${retRateHtml}</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${p.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${p.cumSharePct.toFixed(1)}%</td></tr>`;
         }).join('');
         const moreRowHtml = prods.length > visibleProds.length
           ? `<tr class="bg-slate-50"><td colspan="${colSpan}" class="py-3 text-center"><button type="button" data-more-table="products" class="btn-load-more-rows btn-std btn-secondary !h-8 !px-4 !text-xs">더 보기 (${visibleProds.length} / ${prods.length}개 표시 중 · +${Math.min(TABLE_PAGE_SIZE, prods.length - visibleProds.length)}개)</button></td></tr>`
           : '';
         tbody.innerHTML = rowsHtml + moreRowHtml;
       }
+      listedProducts = prods;
+      syncProductSelection();
     }
 
     function getFilteredProductsList() {
-      const { curr, prev, isYoyActive } = getFilteredDatasets();
-      const globalAbcMap = computeProductAbcMap(curr);
-      const fC = STATE.selectedGroup === 'ALL' ? curr : curr.filter(r => r.group === STATE.selectedGroup);
-      const fP = STATE.selectedGroup === 'ALL' ? prev : prev.filter(r => r.group === STATE.selectedGroup);
-      let list = aggregateByProduct(fC, fP, isYoyActive, globalAbcMap);
+      let list = reportProducts(getFilteredDatasets(), STATE.selectedGroup);
       const kw = (document.getElementById('productSearchInput').value || '').trim().toLowerCase();
       if (STATE.selectedAbcFilter !== 'ALL') list = list.filter(p => p.abcGrade === STATE.selectedAbcFilter);
       if (STATE.highReturnOnly) list = list.filter(p => p.isHighReturnWarn || p.retAmtRate >= HIGH_RETURN_THRESHOLD || p.retQtyRate >= HIGH_RETURN_THRESHOLD);
@@ -8794,18 +8919,23 @@ function updateQuickPeriod(available) {
     function openProductDetailModal(code) {
       STATE.modalProductCode = code;
       const { curr, prev, activeYms, prevYear, isYoyActive } = getFilteredDatasets();
-      const globalAbcMap = computeProductAbcMap(curr);
-      const pC = curr.filter(r => r.code === code), pP = prev.filter(r => r.code === code);
+      const multi = code instanceof Set;
+      const pC = productScope(curr,code), pP = productScope(prev,code);
       if (!pC.length) return;
       const s = pC[0], m = calcMetrics(pC), pm = calcMetrics(pP);
-      const abcInfo = globalAbcMap.get(code) || { grade: 'C' };
-
+      for (const id of ['pmAbcBadge','pmGroupBadge','pmCodeBadge','pmNewBadge','pmWarnBadge']) productNode(id).hidden = multi;
+      showPickedBreakdown(multi ? code : null, getFilteredDatasets());
+      if (multi) {
+        productNode('pmTitle').textContent = pickedTitle(code);
+      } else {
+        const abcInfo = computeProductAbcMap(curr).get(code) || { grade: 'C' };
       document.getElementById('pmAbcBadge').textContent = `${abcInfo.grade}등급 (파레토)`;
       document.getElementById('pmGroupBadge').textContent = s.group;
       document.getElementById('pmCodeBadge').textContent = s.code;
       document.getElementById('pmNewBadge').classList.toggle('hidden', !(isYoyActive && pm.grossSales === 0 && pm.returnAmt === 0));
       document.getElementById('pmWarnBadge').classList.toggle('hidden', !(abcInfo.grade === 'A' && (m.retAmtRate > ABC_A_WARN_RETURN_THRESHOLD || m.retQtyRate > ABC_A_WARN_RETURN_THRESHOLD)));
       document.getElementById('pmTitle').textContent = s.name;
+      }
       renderStandardKpiRow('pmKpiRow', m, pm, prevYear, isYoyActive, 'blue');
 
       const pTs = buildTimeSeries(pC, pP, activeYms, isYoyActive);
@@ -8820,7 +8950,7 @@ function updateQuickPeriod(available) {
       document.getElementById('pmReturnReasonsSummary').innerHTML = buildReturnReasonBadgesHtml(pC);
       const rets = pC.filter(r => r.isReturn).slice(0, 30);
       document.getElementById('pmReturnReasonsList').innerHTML = !rets.length ? `<p class="py-6 text-center text-slate-400">반품 건이 없습니다.</p>`
-        : rets.map(r => `<div class="p-2.5 rounded-lg bg-rose-50/50 border border-rose-100"><div class="flex justify-between text-[11px] text-slate-500"><span>${r.date} · <strong>${escapeHtml(r._unified || resolveUnifiedClient(r.rawClient))}</strong></span><span class="text-rose-600 font-bold">${fmtNum(r.qty)}개 / ${fmtWon(r.supplyAmt)}</span></div><p class="text-slate-700 mt-1">${escapeHtml(r.note || '(비고 사유 없음)')}</p></div>`).join('');
+        : rets.map(r => `<div class="p-2.5 rounded-lg bg-rose-50/50 border border-rose-100"><div class="flex justify-between text-[11px] text-slate-500"><span>${r.date} · <strong>${escapeHtml(r._unified || resolveUnifiedClient(r.rawClient))}</strong></span><span class="text-rose-600 font-bold">${fmtNum(r.qty)}개 / ${fmtWon(r.supplyAmt)}</span></div>${multi ? `<div class="mt-1 font-semibold">${escapeHtml(r.name)} · ${escapeHtml(r.code)}</div>` : ""}<p class="text-slate-700 mt-1">${escapeHtml(r.note || '(비고 사유 없음)')}</p></div>`).join('');
 
       const modal = document.getElementById('productDetailModal');
       modal.classList.remove('hidden'); refreshIcons(modal);
@@ -8851,9 +8981,9 @@ function updateQuickPeriod(available) {
         targetPrev = prev.filter(r => r.group === STATE.selectedGroup);
         chartTitle = `[${STATE.selectedGroup}] 품목그룹 순매출·실적 추이`;
       } else if (scope === 'product' && STATE.modalProductCode) {
-        targetCurr = curr.filter(r => r.code === STATE.modalProductCode);
-        targetPrev = prev.filter(r => r.code === STATE.modalProductCode);
-        chartTitle = `[${targetCurr[0]?.name || STATE.modalProductCode}] 제품 순매출·실적 추이`;
+        targetCurr = productScope(curr,STATE.modalProductCode);
+        targetPrev = productScope(prev,STATE.modalProductCode);
+        chartTitle = STATE.modalProductCode instanceof Set ? pickedTitle(STATE.modalProductCode)+' 순매출 추이' : '['+(targetCurr[0]?.name || STATE.modalProductCode)+'] 제품 순매출·실적 추이';
       }
 
       const ts = buildTimeSeries(targetCurr, targetPrev, activeYms, isYoyActive);
@@ -9454,6 +9584,7 @@ function applyTargetGoals({yearStr,goals}){
           precomputeClientMappings(); rebuildUniqueRawClientsCache();
           await saveStateToIndexedDB(STATE.allRows, { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt });
           syncYearsState();
+      pickedProducts.clear();
           STATE.selectedGlobalClients = []; STATE.selectedClientChannelFilter = 'ALL'; STATE.selectedClientUnified = null; STATE.clientDetailMode = 'SINGLE'; STATE.clientDetailDismissed = false; STATE.selectedClientRawAccount = 'ALL'; STATE.selectedClientGroupFilter = 'ALL'; STATE.selectedGroup = 'ALL'; STATE.selectedAbcFilter = 'ALL';
           renderChannelManageTable(); renderAliasRulesTable(); refreshAllViews();
           showToast('JSON 백업 복원 및 브라우저 저장이 완료되었습니다.', 'success');
@@ -9465,6 +9596,7 @@ function applyTargetGoals({yearStr,goals}){
     async function resetAllSalesData() {
       if (!(await showConfirmModal('저장된 모든 연도의 매출 데이터를 초기화할까요? (거래처 별칭 규칙·유통채널·목표 설정은 유지됩니다)'))) return;
       STATE.allRows = []; STATE.latestShipDate = null; STATE.lastUpdatedAt = null; STATE.availableYears = []; STATE.selectedYear = 'ALL'; STATE.selectedMonths = [];
+      pickedProducts.clear();
       STATE.selectedGlobalClients = []; STATE.selectedClientChannelFilter = 'ALL'; STATE.selectedClientUnified = null; STATE.clientDetailMode = 'SINGLE'; STATE.clientDetailDismissed = false; STATE.selectedClientRawAccount = 'ALL'; STATE.selectedClientGroupFilter = 'ALL'; STATE.selectedGroup = 'ALL'; STATE.selectedAbcFilter = 'ALL';
       precomputeClientMappings(); rebuildUniqueRawClientsCache();
       await saveStateToIndexedDB([], {});
@@ -9510,6 +9642,12 @@ function applyTargetGoals({yearStr,goals}){
       } else if (scope === 'product') {
         tSel.innerHTML = aggregateByProduct(periodCarryOnly, periodPrevCarry, isYoyActive).map(p => `<option value="${escapeHtml(p.code)}">[${escapeHtml(p.code)}] ${escapeHtml(p.name)}</option>`).join('');
         if (preset && [...tSel.options].some(o => o.value === preset)) tSel.value = preset;
+        if (preset instanceof Set) {
+          const multi = new Option(pickedTitle(preset), '', true, true);
+          multi.productCodes = preset;
+          tSel.prepend(multi);
+          tSel.selectedIndex = 0;
+        }
       }
     }
 
@@ -9586,6 +9724,12 @@ function applyTargetGoals({yearStr,goals}){
             title += ` [${STATE.pptClientGroupFilter}]`;
           }
         } else if (scope === 'group' && target) { sC = periodCarryOnly.filter(r => r.group === target); sP = periodPrevCarry.filter(r => r.group === target); title = `품목그룹 실적 분석 보고서 - ${target}`; }
+      else if (scope === 'product' && document.getElementById('pptScopeTargetSelect').selectedOptions[0]?.productCodes) {
+        const codes = document.getElementById('pptScopeTargetSelect').selectedOptions[0].productCodes;
+        sC = productScope(periodCarryOnly,codes);
+        sP = productScope(periodPrevCarry,codes);
+        title = pickedTitle(codes) + ' 실적 보고서';
+      }
         else if (scope === 'product' && target) { sC = periodCarryOnly.filter(r => r.code === target); sP = periodPrevCarry.filter(r => r.code === target); title = `제품 상세 실적 보고서 - ${truncateLabel(sC[0]?.name || target, 28)}`; }
         if (!sC.length) { showToast('선택 조건에 해당하는 데이터가 없습니다.', 'error'); return; }
 
@@ -10600,14 +10744,18 @@ function applyTargetGoals({yearStr,goals}){
     async function exportProductDetailExcel() {
       const code = STATE.modalProductCode; if (!code) return;
       const { curr, prev, activeYms, prevYear, isYoyActive } = getFilteredDatasets();
-      const pC = curr.filter(r => r.code === code), pP = prev.filter(r => r.code === code); if (!pC.length) return;
-      await ensureExcelJs(); const pName = pC[0].name, wb = new ExcelJS.Workbook(), periodLbl = formatActiveYmsLabel(activeYms), subBase = `품목: [${code}] ${pName} · 기간: ${periodLbl} · 기준일: ${STATE.latestShipDate || '-'}${isYoyActive ? ` · 전년(${prevYear}) 동기간 비교` : ''}`;
+      const pC = productScope(curr,code), pP = productScope(prev,code); if (!pC.length) return;
+      await ensureExcelJs(); const pName = code instanceof Set ? pickedTitle(code) : pC[0].name, wb = new ExcelJS.Workbook(), periodLbl = formatActiveYmsLabel(activeYms), subBase = `${code instanceof Set ? pName : '['+code+'] '+pName} · 기간: ${periodLbl} · 기준일: ${STATE.latestShipDate || '-'}${isYoyActive ? ` · 전년(${prevYear}) 동기간 비교` : ''}`;
       const mS = buildMonthlySheetData(pC, pP, activeYms, isYoyActive), cS = buildClientSheetData(pC, pP, isYoyActive), retRows = pC.filter(r => r.isReturn);
       const dmQtyS = buildSingleProductDayMonthMatrixSheetData(pC, activeYms);
       addStyledWorksheet(wb, { sheetName: '1_월별추이', title: `[${pName}] 월별 출고·반품 추이 (${periodLbl})`, subtitle: subBase, columns: mS.cols, rows: mS.rows, totalRow: mS.totalRow });
       addStyledWorksheet(wb, { sheetName: '2_거래처별판매분포', title: `[${pName}] 거래처별 판매·반품 분포 (${periodLbl})`, subtitle: subBase, columns: cS.cols, rows: cS.rows, totalRow: cS.totalRow });
       addStyledWorksheet(wb, { sheetName: '3_반품상세내역', title: `[${pName}] 반품 상세 내역 (${periodLbl})`, subtitle: `${subBase} · 총 ${retRows.length}건`, columns: returnDetailCols(true), rows: retRows.map(r => ({ date: r.date, unified: r._unified || resolveUnifiedClient(r.rawClient), rawClient: r.rawClient, group: r.group, code: r.code, name: r.name, retQty: Math.abs(r.qty), retAmt: Math.round(Math.abs(r.supplyAmt)), note: r.note })) });
       addStyledWorksheet(wb, { sheetName: '4_월별_일별_판매수량', title: `[${pName}] 월별·일별 순판매수량(정상-반품) 현황 (${periodLbl})`, subtitle: `${subBase} · 단위: 개 (행: 1~31일 / 열: 연월 / '-'는 해당 월에 없는 일자)`, columns: dmQtyS.cols, rows: dmQtyS.rows, totalRow: dmQtyS.totalRow });
+      if (code instanceof Set) {
+        const byProduct = buildProductSheetData(aggregateByProduct(pC,pP,isYoyActive),isYoyActive);
+        addStyledWorksheet(wb,{sheetName:'5_선택제품별실적',title:pName,subtitle:subBase,columns:byProduct.cols,rows:byProduct.rows,totalRow:byProduct.totalRow});
+      }
       await saveExcelWorkbook(wb, `잘넷_제품상세_${pName.replace(/[\\/:*?"<>|]/g, '_').slice(0, 30)}_${periodLbl.replace(/,\s*/g, '_')}.xlsx`);
     }
 
@@ -11027,8 +11175,8 @@ document.querySelectorAll("button[data-paste]").forEach(b=>b.disabled=false);
         const expBtn = e.target.closest('.btn-expand-chart'); if (expBtn) { openExpandedChartModal(expBtn.dataset.expandChart); return; }
         const moreBtn = e.target.closest('.btn-load-more-rows');
         if (moreBtn) {
-          if (moreBtn.dataset.moreTable === 'clients') { STATE.clientRenderLimit += TABLE_PAGE_SIZE; renderClientsTab(); }
-          else if (moreBtn.dataset.moreTable === 'products') { STATE.productRenderLimit += TABLE_PAGE_SIZE; renderProductsTab(); }
+          if (moreBtn.dataset.moreTable === 'clients') { STATE.clientRenderLimit += TABLE_PAGE_SIZE; renderClientRows(); }
+          else if (moreBtn.dataset.moreTable === 'products') { STATE.productRenderLimit += TABLE_PAGE_SIZE; renderProductRows(); }
           return;
         }
       });
@@ -11489,8 +11637,8 @@ applyTargetGoals(parseTargetGoalsWorkbook(await file.arrayBuffer()));
       document.getElementById('btnTrendModeRet').addEventListener('click', () => { STATE.trendLineMode = 'ret'; updateTrendModeButtons(); renderDashboard(); });
 
       document.getElementById('clientsTableBody').addEventListener('click', (e) => { const row = e.target.closest('.client-row'); if (row) openClientDetail(row.dataset.unified); });
-      document.getElementById('clientSearchInput').addEventListener('input', () => { STATE.clientRenderLimit = TABLE_PAGE_SIZE; renderClientsTab(); });
-      document.getElementById('clientSortSelect').addEventListener('change', (e) => { const key = e.target.value; STATE.clientSort = { key, dir: ['channel', 'unified'].includes(key) ? 'asc' : 'desc' }; STATE.clientRenderLimit = TABLE_PAGE_SIZE; renderClientsTab(); });
+      document.getElementById('clientSearchInput').addEventListener('input', () => { STATE.clientRenderLimit = TABLE_PAGE_SIZE; renderClientRows(); });
+      document.getElementById('clientSortSelect').addEventListener('change', (e) => { const key = e.target.value; STATE.clientSort = { key, dir: ['channel', 'unified'].includes(key) ? 'asc' : 'desc' }; STATE.clientRenderLimit = TABLE_PAGE_SIZE; renderClientRows(); });
       document.getElementById('cdRawAccountPills').addEventListener('click', (e) => { const b = e.target.closest('.cd-raw-pill'); if (b) { STATE.selectedClientRawAccount = b.dataset.raw; renderClientDetailCard(); } });
       document.getElementById('cdProductSearch').addEventListener('input', renderClientDetailCard);
       document.getElementById('cdProductSort').addEventListener('change', (e) => { STATE.cdProductSort = { key: e.target.value, dir: 'desc' }; renderClientDetailCard(); });
@@ -11502,8 +11650,8 @@ applyTargetGoals(parseTargetGoalsWorkbook(await file.arrayBuffer()));
         if (!prop) return;
         STATE[prop] = STATE[prop].key === key ? { key, dir: STATE[prop].dir === 'desc' ? 'asc' : 'desc' } : { key, dir: isStr ? 'asc' : 'desc' };
 
-        if (tbl === 'clients') { const s = document.getElementById('clientSortSelect'); if (s && [...s.options].some(o => o.value === key)) s.value = key; STATE.clientRenderLimit = TABLE_PAGE_SIZE; renderClientsTab(); }
-        else if (tbl === 'products') { const s = document.getElementById('productSortSelect'); if (s && [...s.options].some(o => o.value === key)) s.value = key; STATE.productRenderLimit = TABLE_PAGE_SIZE; renderProductsTab(); }
+        if (tbl === 'clients') { const s = document.getElementById('clientSortSelect'); if (s && [...s.options].some(o => o.value === key)) s.value = key; STATE.clientRenderLimit = TABLE_PAGE_SIZE; renderClientRows(); }
+        else if (tbl === 'products') { const s = document.getElementById('productSortSelect'); if (s && [...s.options].some(o => o.value === key)) s.value = key; STATE.productRenderLimit = TABLE_PAGE_SIZE; renderProductRows(); }
         else if (tbl === 'cdProduct' || tbl === 'cdReturn') { if (tbl === 'cdProduct') { const s = document.getElementById('cdProductSort'); if (s && [...s.options].some(o => o.value === key)) s.value = key; } renderClientDetailCard(); }
         else if (tbl === 'pmClient' && STATE.modalProductCode) openProductDetailModal(STATE.modalProductCode);
       });
@@ -11530,8 +11678,8 @@ applyTargetGoals(parseTargetGoalsWorkbook(await file.arrayBuffer()));
       document.querySelectorAll('.abc-filter-btn').forEach(btn => btn.addEventListener('click', () => { STATE.selectedAbcFilter = btn.dataset.abc; STATE.productRenderLimit = TABLE_PAGE_SIZE; renderProductsTab(); }));
       document.getElementById('btnHighReturnToggle').addEventListener('click', (e) => { STATE.highReturnOnly = !STATE.highReturnOnly; STATE.productRenderLimit = TABLE_PAGE_SIZE; e.currentTarget.className = `btn-std ${STATE.highReturnOnly ? 'btn-danger-outline !bg-rose-50 !border-rose-400 font-bold' : 'btn-secondary'}`; renderProductsTab(); });
       document.getElementById('btnNewProductToggle').addEventListener('click', (e) => { STATE.newProductOnly = !STATE.newProductOnly; STATE.productRenderLimit = TABLE_PAGE_SIZE; e.currentTarget.className = `btn-std ${STATE.newProductOnly ? 'btn-secondary !bg-amber-50 !border-amber-400 !text-amber-800 font-bold' : 'btn-secondary'}`; renderProductsTab(); });
-      document.getElementById('productSearchInput').addEventListener('input', () => { STATE.productRenderLimit = TABLE_PAGE_SIZE; renderProductsTab(); });
-      document.getElementById('productSortSelect').addEventListener('change', (e) => { const key = e.target.value; STATE.productSort = { key, dir: ['abcGrade', 'code', 'name', 'group'].includes(key) ? 'asc' : 'desc' }; STATE.productRenderLimit = TABLE_PAGE_SIZE; renderProductsTab(); });
+      document.getElementById('productSearchInput').addEventListener('input', () => { STATE.productRenderLimit = TABLE_PAGE_SIZE; renderProductRows(); });
+      document.getElementById('productSortSelect').addEventListener('change', (e) => { const key = e.target.value; STATE.productSort = { key, dir: ['abcGrade', 'code', 'name', 'group'].includes(key) ? 'asc' : 'desc' }; STATE.productRenderLimit = TABLE_PAGE_SIZE; renderProductRows(); });
       document.getElementById('btnResetProductsFilters').addEventListener('click', () => {
         STATE.selectedGroup = 'ALL';
         STATE.selectedAbcFilter = 'ALL';
@@ -11548,6 +11696,7 @@ applyTargetGoals(parseTargetGoalsWorkbook(await file.arrayBuffer()));
         refreshIcons(document.getElementById('panel-products'));
         showToast('제품 분석 필터 및 정렬이 초기화되었습니다.', 'info');
       });
+      bindProductSelection();
       document.body.addEventListener('click', (e) => { const btn = e.target.closest('.open-product-modal'); if (btn) openProductDetailModal(btn.dataset.code); });
       document.getElementById('btnCloseProductModal').addEventListener('click', () => document.getElementById('productDetailModal').classList.add('hidden'));
       document.getElementById('btnProductModalPpt').addEventListener('click', () => { document.getElementById('productDetailModal').classList.add('hidden'); openPptReportModal('product', STATE.modalProductCode); });
@@ -11658,6 +11807,7 @@ applyTargetGoals(parseTargetGoalsWorkbook(await file.arrayBuffer()));
       Object.entries(DEFAULT_2026_GROUP_GOALS).forEach(([ym, obj]) => { STATE.monthlyGoals[ym] = { ...obj }; });
       localStorage.setItem(STORAGE_KEY_GOALS, JSON.stringify(STATE.monthlyGoals));
 
+      pickedProducts.clear();
       STATE.allRows = rows; STATE.latestShipDate = computeLatestShipDate(rows); STATE.lastUpdatedAt = formatNowTimestamp(); STATE.compareYoy = true;
       precomputeClientMappings(); rebuildUniqueRawClientsCache();
       await saveStateToIndexedDB(STATE.allRows, { latestShipDate: STATE.latestShipDate, lastUpdatedAt: STATE.lastUpdatedAt });
@@ -14111,11 +14261,56 @@ html:root body :is(#dashboardKpiGrid,#groupSummaryBar)>:hover {translate:0 0!imp
 html:root body .tab-panel .html-legend-pill{border-radius:20px!important;padding:5px 10px!important}
 html:root body .tab-panel .html-legend-pill .w-2\.5{border-radius:50%!important}
 html:root body #captureDashTrendCard #dashHtmlLegendBar {border:0!important;margin:5px 0 10px!important}
+/* Long reports scroll over a fixed wallpaper. Keep the glass tint without blurring a full table. */
+
+html:root body[data-report-tab=products]>header,html:root body[data-report-tab=clients]>header{
+  backdrop-filter:none!important;background:linear-gradient(140deg,var(--sd-thin),transparent 65%)!important
+}
+html:root body :is(#clientsTableBody,#productsTableBody) tr{transition:none!important}
+html:root body #productsTableBody tr:has(.sd-pick:checked)>td{
+  background:color-mix(in srgb,var(--sd-accent) 11%,var(--sd-thin))!important
+}
+html:root body #productsTableBody tr:has(.sd-pick:checked)>td:first-child{box-shadow:inset 3px 0 var(--sd-accent)}
+#captureProductsTableCard .sd-check{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-width:46px;cursor:pointer;font-size:11px
+}
+#captureProductsTableCard .sd-check input{
+  appearance:auto!important;accent-color:var(--sd-accent);width:15px!important;height:15px!important;min-height:0!important;margin:0!important;cursor:pointer
+}
+#sd-selection{
+  position:sticky;top:8px;z-index:8;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;
+  margin:0 0 12px;padding:8px 12px 8px 16px;background:var(--sd-pop);color:var(--sd-sub);font-size:12px;
+  border-radius:17px;box-shadow:var(--sd-rim),var(--sd-key);font-variant-numeric:tabular-nums
+}
+html.desk-hosted #sd-selection{top:54px}
+#sd-selection b{color:var(--sd-accent);font-size:13px}
+#sd-selection strong{color:var(--sd-text);margin-left:5px;font-size:13px}
+#sd-selection .sd-select-tools{display:flex;gap:6px;margin-left:auto;align-items:center}
+html:root body #sd-selection button{height:32px!important;padding:0 12px!important;white-space:nowrap;font-size:12px!important}
+html:root body #sd-selection #sd-analyze{background:var(--sd-sig)!important;color:white!important}
+html:root body #sd-selection button:disabled{opacity:.5!important;cursor:default}
+html:root body #sd-selection [hidden],html:root body #sd-pick-list[hidden]{display:none!important}
+#sd-pick-list{display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-height:90px;overflow:auto;scrollbar-width:thin}
+html:root body #sd-pick-list button{border-radius:16px!important;background:var(--sd-mat)!important;color:var(--sd-text)!important;box-shadow:var(--sd-rim)!important;font-size:12px!important;padding:5px 10px!important;overflow-wrap:anywhere}
+#sd-pick-list button:hover{outline:1px solid var(--sd-accent)}
+#sd-picked-details{font-size:12px;color:var(--sd-sub);margin-bottom:12px}
+#sd-picked-details summary{cursor:pointer;font-weight:650;color:var(--sd-accent)}
+#sd-picked-details div{max-height:135px;overflow:auto;margin-top:5px}
+#sd-picked-details p{display:flex;gap:12px;align-items:baseline;padding:6px;border-bottom:1px solid var(--sd-line)}
+#sd-picked-details p b{margin-left:auto;white-space:nowrap}
+html:root body #captureProductModalBox [hidden]{display:none!important}
+
+html:root.dark body :is(#productsTableBody,#clientsTableBody,#pmClientsTbody) td.text-rose-600{color:#ff9da9!important}
+html:root.dark body :is(#productsTableBody,#clientsTableBody,#pmClientsTbody) td.text-blue-700,
+html:root.dark body #productsTableBody .open-product-modal,
+html:root.dark body #groupSummaryBar :is(.text-blue-700,.text-blue-900){color:#abcfff!important}
+html:root.dark body :is(#productsTableBody,#clientsTableBody,#pmClientsTbody,#groupSummaryBar) .text-emerald-600:not([class*="bg-"]){color:#61e3bc!important}
+
 html:root body .desk-spark {width:66px!important;height:17px!important;display:block!important;margin:4px 0 0 auto!important;overflow:visible}
-html:root body .tab-panel table:has(:is(#clientsTableBody,#productsTableBody)) {border-collapse:separate!important;border-spacing:0 3px!important;font-variant-numeric:tabular-nums}
-html:root body .tab-panel table:has(:is(#clientsTableBody,#productsTableBody)) thead th {font-size:12px!important;text-wrap:nowrap;background:var(--sd-thin)!important;color:var(--sd-sub)!important;border:none!important;padding-block:13px!important}
-html:root body .tab-panel table:has(:is(#clientsTableBody,#productsTableBody)) tr>:first-child{border-radius:14px 0 0 14px!important}
-html:root body .tab-panel table:has(:is(#clientsTableBody,#productsTableBody)) tr>:last-child{border-radius:0 14px 14px 0!important}
+html:root body .tab-panel table.sd-report-table {border-collapse:separate!important;border-spacing:0 3px!important;font-variant-numeric:tabular-nums}
+html:root body .tab-panel table.sd-report-table thead th {font-size:12px!important;text-wrap:nowrap;background:var(--sd-thin)!important;color:var(--sd-sub)!important;border:none!important;padding-block:13px!important}
+html:root body .tab-panel table.sd-report-table tr>:first-child{border-radius:14px 0 0 14px!important}
+html:root body .tab-panel table.sd-report-table tr>:last-child{border-radius:0 14px 14px 0!important}
 html:root body .tab-panel :is(#clientsTableBody,#productsTableBody)>tr>td{border:none!important;padding-block:10px!important;vertical-align:middle!important}
 html:root body .tab-panel :is(#clientsTableBody,#productsTableBody)>tr:hover>td{background:var(--sd-mat)!important}
 html:root body .tab-panel :is(#clientsTableBody,#productsTableBody)>tr>td:nth-child(1){font-weight:700!important;color:var(--sd-dim)!important}
@@ -14180,11 +14375,9 @@ html:root body#sales-desktop main #dashboardGoalPaceCard button.gc-mini[aria-pre
 @media(prefers-reduced-motion:no-preference){
   @keyframes gc-fill {from{width:0%}to{width:var(--gc-level)}}
   @keyframes gc-spin {from{stroke-dasharray:0 100}to{stroke-dasharray:var(--gc-value) 100}}
-  @keyframes gc-draw {from{stroke-dashoffset:115}to{stroke-dashoffset:0}}
   @keyframes sd-dialog-show {from{opacity:.3;transform:translateY(9px) scale(.98)}to{opacity:1;transform:none}}
   .gc-rail i{animation:gc-fill .8s cubic-bezier(.2,.72,.18,1) both}
   .gc-value {animation:gc-spin .82s cubic-bezier(.22,.72,.22,1) both}
-  .desk-spark path[stroke]{stroke-dasharray:115;animation:gc-draw .62s ease-out}
   #sd-settings-backdrop:not([hidden]) #panel-settings{animation:sd-dialog-show .3s cubic-bezier(.2,.81,.2,1)}
 }
 
