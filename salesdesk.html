@@ -247,7 +247,25 @@ body :is(button,input,select,textarea,[role=button]):focus-visible{outline:2px s
     border-radius: 0 !important;
   }
   #dashAnomalyBody [data-briefing] > div:first-child { flex-wrap: wrap; }
-  #dashAnomalyBody [data-briefing] > div + div { border-top: 1px solid var(--briefing-line) !important; }
+#dashAnomalyBody [data-briefing] > div + div {
+  padding: 6px 14px !important;
+  gap: 12px !important;
+  min-height: 32px;
+  border-top: 1px solid var(--briefing-line) !important;
+}
+#dashAnomalyBody [data-briefing] > div + div > span:last-child {
+  white-space: nowrap;
+  text-align: right;
+}
+#dashAnomalyBody {container-type: inline-size;}
+@container (max-width: 510px) {
+  #dashAnomalyBody > .grid {grid-template-columns: minmax(0,1fr) !important;}
+  #dashAnomalyBody [data-briefing] > div + div {padding-inline: 10px !important;}
+}
+@container (max-width: 365px) {
+  #dashAnomalyBody [data-briefing=returns] > div + div {flex-wrap: wrap;gap: 3px !important;}
+  #dashAnomalyBody [data-briefing=returns] > div + div > span:last-child {margin-left: auto;}
+}
   #dashAnomalyBody [data-briefing] > div > :is(span,button):first-child {
     min-width: 0;
     color: var(--briefing-text) !important;
@@ -4924,7 +4942,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
             <div class="flex items-center gap-2 flex-wrap">
               <h1 class="text-lg font-bold tracking-tight text-slate-900">잘넷 매출분석기</h1>
               <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 border border-blue-200">VAT별도 기준</span>
-              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v4.9</span>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">v4.9.1</span>
               <span id="headerRefDateBadge" class="hidden text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 tabular-nums"></span>
             </div>
             <p id="headerDatasetStatus" class="text-xs text-slate-500 truncate">ERP 납품출고처리현황 엑셀 파일을 업로드해 주세요. (브라우저 자동 저장)</p>
@@ -8397,14 +8415,14 @@ function updateQuickPeriod(available) {
                 <span class="font-bold text-emerald-900 flex items-center gap-1"><i data-lucide="trending-up" class="w-3.5 h-3.5 text-emerald-600"></i>매출 상승 주도 TOP 2</span>
                 <span class="text-[10px] text-emerald-700">${compLabel || '-'}</span>
               </div>
-              ${risers.length ? risers.map(c => `<div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-emerald-100"><span class="font-bold text-slate-800 truncate">${escapeHtml(c.unified)}</span><span class="font-extrabold text-emerald-600 shrink-0">+${fmtManWon(c.yoyDiff)}원</span></div>`).join('') : `<p class="text-[11px] text-slate-400 py-2">비교 기간 상승 거래처 없음</p>`}
+              ${risers.length ? risers.map(c => `<div class="flex items-center justify-between bg-white rounded-lg border border-emerald-100"><span title="${escapeHtml(c.unified)}" class="font-bold text-slate-800 truncate">${escapeHtml(c.unified)}</span><span class="font-extrabold text-emerald-600 shrink-0">+${fmtManWon(c.yoyDiff)}원</span></div>`).join('') : `<p class="text-[11px] text-slate-400 py-2">비교 기간 상승 거래처 없음</p>`}
             </div>
             <div data-briefing="falling" class="p-3 rounded-xl bg-rose-50/70 border border-rose-200 space-y-1.5">
               <div class="flex items-center justify-between">
                 <span class="font-bold text-rose-900 flex items-center gap-1"><i data-lucide="trending-down" class="w-3.5 h-3.5 text-rose-600"></i>매출 하락 주의 TOP 2</span>
                 <span class="text-[10px] text-rose-700">${compLabel || '-'}</span>
               </div>
-              ${fallers.length ? fallers.map(c => `<div class="flex items-center justify-between bg-white px-2.5 py-1.5 rounded-lg border border-rose-100"><span class="font-bold text-slate-800 truncate">${escapeHtml(c.unified)}</span><span class="font-extrabold text-rose-600 shrink-0">${fmtManWon(c.yoyDiff)}원</span></div>`).join('') : `<p class="text-[11px] text-slate-400 py-2">비교 기간 하락 거래처 없음</p>`}
+              ${fallers.length ? fallers.map(c => `<div class="flex items-center justify-between bg-white rounded-lg border border-rose-100"><span title="${escapeHtml(c.unified)}" class="font-bold text-slate-800 truncate">${escapeHtml(c.unified)}</span><span class="font-extrabold text-rose-600 shrink-0">${fmtManWon(c.yoyDiff)}원</span></div>`).join('') : `<p class="text-[11px] text-slate-400 py-2">비교 기간 하락 거래처 없음</p>`}
             </div>
           </div>
           <div data-briefing="returns" class="p-3 rounded-xl bg-amber-50/70 border border-amber-200 text-xs space-y-1.5 tabular-nums">
@@ -8412,7 +8430,7 @@ function updateQuickPeriod(available) {
               <span class="font-bold text-amber-950 flex items-center gap-1.5"><i data-lucide="shield-alert" class="w-3.5 h-3.5 text-amber-600"></i>A등급 핵심 품목 중 반품률 10% 초과 주의 (${warnProds.length}건)</span>
               <span class="text-[10px] text-amber-700">파레토 상위 70% 품목 기준</span>
             </div>
-            ${warnProds.length ? warnProds.map(p => `<div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-amber-100"><button type="button" data-code="${escapeHtml(p.code)}" class="open-product-modal font-bold text-slate-800 hover:text-blue-700 hover:underline truncate text-left">${escapeHtml(p.name)}</button><span class="shrink-0 font-bold text-rose-600">반품률 ${p.retAmtRate.toFixed(1)}% <span class="text-slate-400 font-normal">(${fmtManWon(p.returnAmt)}원)</span></span></div>`).join('') : `<p class="text-[11px] text-emerald-700 font-medium py-1">현재 A등급 핵심 품목 중 반품률 10% 초과 이상 품목이 없습니다.</p>`}
+            ${warnProds.length ? warnProds.map(p => `<div class="flex items-center justify-between gap-2 bg-white rounded-lg border border-amber-100"><button type="button" title="${escapeHtml(p.name)}" data-code="${escapeHtml(p.code)}" class="open-product-modal font-bold text-slate-800 hover:text-blue-700 hover:underline truncate text-left">${escapeHtml(p.name)}</button><span class="shrink-0 font-bold text-rose-600">반품률 ${p.retAmtRate.toFixed(1)}% <span class="text-slate-400 font-normal">(${fmtManWon(p.returnAmt)}원)</span></span></div>`).join('') : `<p class="text-[11px] text-emerald-700 font-medium py-1">현재 A등급 핵심 품목 중 반품률 10% 초과 이상 품목이 없습니다.</p>`}
           </div>`;
       }
     }
