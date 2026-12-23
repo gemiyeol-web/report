@@ -1,0 +1,263 @@
+@layer salesglass{html:root {
+  --ld-tint:#4941cd;--ld-ink:#394252;
+  --ld-rim:inset 1px 1.5px 1px #fff,inset -1px -1px 1px #ffffffeb,0 2px 5px #19325113,0 5px 14px #2c477414;
+  --ld-chip:linear-gradient(142deg,#ffffffec,#ffffff91 58%,#ffffffdb);
+  --ld-track:linear-gradient(138deg,#8999c127, #c1d2ed2e 62%,#ffffff55);
+  --ld-stroke:#ffffffc9;
+}
+html:root:is(.dark,.theme-dark,.zalnet-dark) {
+  --ld-tint:#ccd2ff;--ld-ink:#e0ebff;
+  --ld-rim:inset 1px 1.5px 1px #ffffff69,inset -1px -1px 1px #ffffff44,0 3px 9px #03071c33;
+  --ld-chip:linear-gradient(144deg,#fdfdff46,#c3deff21 58%,#eafaff35);
+  --ld-track:linear-gradient(138deg,#05071a61,#8695c924);
+  --ld-stroke:#dae5ff45;
+}
+html:root body [data-lens]{position:relative!important;isolation:isolate}
+html:root body [data-lens]::after {
+  content:""!important;position:absolute!important;inset:0 auto auto 0!important;margin:0!important;
+  width:var(--lens-w,0px)!important;height:var(--lens-h,0px)!important;
+  transform:translate3d(var(--lens-x,0px),var(--lens-y,0px),0);
+  box-sizing:border-box!important;pointer-events:none!important;display:block!important;
+  background:var(--ld-chip)!important;box-shadow:var(--ld-rim)!important;
+  border-radius:100px!important;z-index:-1!important;opacity:0;
+  transition:transform .34s cubic-bezier(.2,.72,.25,1),width .34s cubic-bezier(.2,.72,.25,1),
+    height .34s cubic-bezier(.2,.72,.25,1),opacity .17s ease;
+}
+html:root body [data-lens][data-shine]::after{opacity:1}
+html:root body [data-lens=card]::after,html:root body [data-lens=over]::after {
+  z-index:6!important;
+  background:linear-gradient(154deg,#ffffff26,transparent 44%,#c3dcff19 70%,#ffffff21)!important;
+  box-shadow:inset 1px 1.4px 1px var(--ld-stroke),inset -1px -1px 1px var(--ld-stroke),inset 0 0 0 2px #7184fd6b,inset 0 0 18px #b1cbff30,0 4px 13px #264ea518!important;
+  border-radius:18px!important;
+}
+html:root body [data-lens=over]::after {border-radius:100px!important}
+html:root body :is(#bd-theme-switch,#zalnet-theme-switch).ld-theme {
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  position:relative!important;inset:auto!important;width:max-content!important;height:auto!important;
+  flex:none!important;padding:4px!important;gap:0!important;margin:0 auto!important;
+  box-shadow:inset 0 2px 6px #12194819,var(--ld-rim)!important;
+  background:var(--ld-track)!important;border:0!important;border-radius:44px!important;
+}
+html:root body :is(#bd-theme-switch,#zalnet-theme-switch).ld-theme button.zalnet-theme-opt {
+  display:grid!important;place-items:center!important;align-items:center!important;justify-content:center!important;position:relative!important;
+  height:32px!important;width:43px!important;min-width:0!important;min-height:0!important;
+  padding:0!important;margin:0!important;border:0!important;border-radius:40px!important;
+  background:none!important;box-shadow:none!important;color:var(--ld-ink)!important;cursor:pointer!important;
+  transition:color .22s,scale .28s!important;
+}
+html:root body :is(#bd-theme-switch,#zalnet-theme-switch).ld-theme button:is(.is-active,:hover) {
+  color:var(--ld-tint)!important;
+}
+html:root body :is(#bd-theme-switch,#zalnet-theme-switch).ld-theme button svg {
+  color:inherit!important;stroke:currentColor!important;display:block!important;fill:none!important;
+  width:17px!important;height:17px!important;opacity:1!important
+}
+html:root body :is(#bd-theme-switch,#zalnet-theme-switch).ld-theme button:active{scale:.88}
+html:root body :is(#bd-theme-switch,#zalnet-theme-switch).ld-theme button:focus-visible{outline:2px solid var(--ld-tint)!important}
+html:root.z-lg-rail-collapsed body #bd-theme-switch.ld-theme,
+html:root body.sd-compact #zalnet-theme-switch.ld-theme{flex-direction:column!important}
+html:root.z-lg-rail-collapsed body #bd-theme-switch.ld-theme .zalnet-theme-opt,
+html:root body.sd-compact #zalnet-theme-switch.ld-theme .zalnet-theme-opt{width:34px!important}
+@media(prefers-reduced-motion:reduce){html:root body [data-lens]::after{transition:none!important}}
+
+/* Keep user work visible through a separate settings surface. */
+html:root.settings-open {overflow:hidden!important}
+html:root body #sd-settings-backdrop[hidden] {display:none!important}
+html:root body #sd-settings-backdrop:not([hidden]) {
+  position:fixed!important;inset:0!important;z-index:41!important;display:grid!important;
+  place-items:center!important;background:rgba(23,34,67,.18)!important;
+  backdrop-filter:blur(13px) saturate(1.12)!important;overscroll-behavior:contain;
+}
+html:root body #sd-settings-backdrop #panel-settings {
+  width:min(904px,calc(100vw - 80px))!important;height:auto!important;max-height:calc(100dvh - 58px)!important;
+  overflow:auto!important;padding:22px 24px 23px!important;overscroll-behavior:contain;
+  border:1px solid var(--ld-stroke)!important;border-radius:30px!important;
+  background:linear-gradient(146deg,#ffffffeb,#eaf3ffcc 58%,#f7f9ffdb)!important;
+  box-shadow:var(--sd-rim),0 24px 80px #07153c32!important;scrollbar-width:thin;
+}
+html:root.dark body #sd-settings-backdrop #panel-settings {background:linear-gradient(142deg,#252e47f2,#151e36dd 68%,#252946ea)!important}
+html:root body #sd-settings-backdrop.sd-has-child #panel-settings {visibility:hidden!important}
+html:root body #sd-settings-backdrop.sd-has-child {background:none!important;backdrop-filter:none!important;pointer-events:none}
+html:root body #sd-settings-backdrop #panel-settings>.bg-white{padding:0!important;margin:0!important;background:none!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important}
+html:root body #panel-settings .sd-pref-head{display:flex;align-items:center;justify-content:space-between;margin:0 0 5px}
+html:root body #panel-settings .sd-pref-head h2{font-weight:760;font-size:22px;color:var(--sd-text);letter-spacing:-.04em}
+html:root body #sd-pref-close{display:grid;place-items:center;border:none;color:var(--sd-text);background:var(--ld-chip);box-shadow:var(--ld-rim);width:34px;height:34px;border-radius:50%}
+html:root body #sd-pref-close:hover{color:var(--sd-accent);scale:1.05}
+html:root body #sd-settings-backdrop #panel-settings .grid{grid-template-columns:1fr 1fr!important;gap:13px!important}
+html:root body #sd-settings-backdrop #panel-settings .grid>.rounded-2xl{padding:17px!important;background:var(--sd-mat)!important}
+html:root body #sd-settings-backdrop #panel-settings .grid>.rounded-2xl:last-child:nth-child(odd){grid-column:1/-1!important}
+html:root body #panel-settings [id^=hubCard]{background:none!important;box-shadow:none!important;padding:7px 0!important}
+html:root body #panel-settings>.bg-white>div:first-child{padding:0 0 12px!important;border:0!important}
+html:root body #panel-settings h4 {font-size:15px!important}
+html:root body #sales-navigation>button[aria-expanded=true]{background:var(--sd-lens)!important;box-shadow:var(--ld-rim)!important;color:var(--sd-accent)!important}
+@media(max-height:780px){
+ html:root body #sd-settings-backdrop #panel-settings{padding:14px 21px!important;max-height:calc(100dvh - 28px)!important}
+ html:root body #sd-settings-backdrop #panel-settings .grid>.rounded-2xl{padding:12px 16px!important;gap:6px!important}
+ html:root body #sd-settings-backdrop #panel-settings .grid{gap:10px!important}
+}
+/* Sliding, refractive highlights over selection strips. */
+html:root body#sales-desktop [data-lens=segment]:not(:has(>#btnTrendModeNet)){
+  display:inline-flex!important;max-width:100%!important;gap:2px!important;
+  align-items:center!important;padding:4px!important;background:var(--ld-track)!important;
+  border:0!important;box-shadow:inset 0 1px 4px #29385512,inset 0 -1px 1px var(--ld-stroke)!important;border-radius:24px!important;
+}
+html:root body#sales-desktop :is(#dashboardGoalPaceCard,.tab-panel,.fixed) [data-lens=segment]>button:is(.gran-mode-btn,.goal-unit-btn,.goal-grp-btn,.abc-filter-btn,[id^=btnTrendMode]) {
+  background:transparent!important;border:none!important;box-shadow:none!important;
+  font-size:12px!important;font-weight:610!important;padding:0 10px!important;
+  border-radius:20px!important;height:28px!important;white-space:nowrap!important;
+  color:var(--sd-sub)!important;-webkit-text-fill-color:currentColor!important;transition:color .2s ease!important;
+}
+html:root body#sales-desktop :is(#dashboardGoalPaceCard,.tab-panel,.fixed) [data-lens=segment]>button:is(.bg-blue-600,.bg-indigo-600,.btn-primary,:hover):not(.btn-expand-chart) {
+  color:var(--sd-accent)!important;font-weight:710!important;
+}
+html:root body#sales-desktop #captureDashTrendCard [data-lens=segment]>button[id^=btnTrendMode] {height:33px!important}
+html:root body #groupSummaryBar .group-filter-card {
+  border:1px solid var(--sd-line)!important;box-shadow:inset 1px 1px var(--ld-stroke)!important;
+  background:var(--sd-mat)!important;border-radius:17px!important
+}
+html:root body #sales-navigation #z-v916-filter-bar #monthPillsContainer[data-lens=over]::after{border-radius:13px!important}
+html:root body #dashboardKpiGrid[data-lens=card]::after{border-radius:24px!important}
+html:root body :is(#dashboardKpiGrid,#groupSummaryBar)>:hover {translate:0 0!important;transform:none!important}
+html:root body .tab-panel .html-legend-pill{border-radius:20px!important;padding:5px 10px!important}
+html:root body .tab-panel .html-legend-pill .w-2\.5{border-radius:50%!important}
+html:root body #captureDashTrendCard #dashHtmlLegendBar {border:0!important;margin:5px 0 10px!important}
+/* Long reports scroll over a fixed wallpaper. Keep the glass tint without blurring a full table. */
+/* Override the desktop host's .bg-white.rounded-xl and table header blur as well. */
+html:root body :is(#captureProductsTableCard,#captureClientsTableCard,#clientDetailCard),
+html:root body table.sd-report-table thead th {
+  backdrop-filter:none!important;
+}
+html:root body :is(#captureProductsTableCard,#captureClientsTableCard)>.overflow-x-auto {
+  contain:paint;
+  transform:translateZ(0);
+}
+html:root body[data-report-tab=products]>header,html:root body[data-report-tab=clients]>header{
+  backdrop-filter:none!important;background:linear-gradient(140deg,var(--sd-thin),transparent 65%)!important
+}
+html:root body :is(#clientsTableBody,#productsTableBody) tr{transition:none!important}
+html:root body #productsTableBody tr:has(.sd-pick:checked)>td{
+  background:color-mix(in srgb,var(--sd-accent) 11%,var(--sd-thin))!important
+}
+html:root body #productsTableBody tr:has(.sd-pick:checked)>td:first-child{box-shadow:inset 3px 0 var(--sd-accent)}
+#captureProductsTableCard .sd-check{
+  display:flex;align-items:center;justify-content:center;gap:6px;min-width:46px;cursor:pointer;font-size:11px
+}
+#captureProductsTableCard .sd-check input{
+  appearance:auto!important;accent-color:var(--sd-accent);width:15px!important;height:15px!important;min-height:0!important;margin:0!important;cursor:pointer
+}
+#sd-selection{
+  position:sticky;top:8px;z-index:8;display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;
+  margin:0 0 12px;padding:8px 12px 8px 16px;background:var(--sd-pop);color:var(--sd-sub);font-size:12px;
+  border-radius:17px;box-shadow:var(--sd-rim),var(--sd-key);font-variant-numeric:tabular-nums
+}
+html.desk-hosted #sd-selection{top:54px}
+#sd-selection b{color:var(--sd-accent);font-size:13px}
+#sd-selection strong{color:var(--sd-text);margin-left:5px;font-size:13px}
+#sd-selection .sd-select-tools{display:flex;gap:6px;margin-left:auto;align-items:center}
+html:root body #sd-selection button{height:32px!important;padding:0 12px!important;white-space:nowrap;font-size:12px!important}
+html:root body #sd-selection #sd-analyze{background:var(--sd-sig)!important;color:white!important}
+html:root body #sd-selection button:disabled{opacity:.5!important;cursor:default}
+html:root body #sd-selection [hidden],html:root body #sd-pick-list[hidden]{display:none!important}
+#sd-pick-list{display:flex;align-items:center;gap:6px;flex-wrap:wrap;max-height:90px;overflow:auto;scrollbar-width:thin}
+html:root body #sd-pick-list button{border-radius:16px!important;background:var(--sd-mat)!important;color:var(--sd-text)!important;box-shadow:var(--sd-rim)!important;font-size:12px!important;padding:5px 10px!important;overflow-wrap:anywhere}
+#sd-pick-list button:hover{outline:1px solid var(--sd-accent)}
+#sd-picked-details{font-size:12px;color:var(--sd-sub);margin-bottom:12px}
+#sd-picked-details summary{cursor:pointer;font-weight:650;color:var(--sd-accent)}
+#sd-picked-details div{max-height:135px;overflow:auto;margin-top:5px}
+#sd-picked-details p{display:flex;gap:12px;align-items:baseline;padding:6px;border-bottom:1px solid var(--sd-line)}
+#sd-picked-details p b{margin-left:auto;white-space:nowrap}
+html:root body #captureProductModalBox [hidden]{display:none!important}
+
+html:root.dark body :is(#productsTableBody,#clientsTableBody,#pmClientsTbody) td.text-rose-600{color:#ff9da9!important}
+html:root.dark body :is(#productsTableBody,#clientsTableBody,#pmClientsTbody) td.text-blue-700,
+html:root.dark body #productsTableBody .open-product-modal,
+html:root.dark body #groupSummaryBar :is(.text-blue-700,.text-blue-900){color:#abcfff!important}
+html:root.dark body :is(#productsTableBody,#clientsTableBody,#pmClientsTbody,#groupSummaryBar) .text-emerald-600:not([class*="bg-"]){color:#61e3bc!important}
+
+html:root body .desk-spark {width:66px!important;height:17px!important;display:block!important;margin:4px 0 0 auto!important;overflow:hidden}
+html:root body .tab-panel table.sd-report-table {border-collapse:separate!important;border-spacing:0 3px!important;font-variant-numeric:tabular-nums}
+html:root body .tab-panel table.sd-report-table thead th {font-size:12px!important;text-wrap:nowrap;background:var(--sd-thin)!important;color:var(--sd-sub)!important;border:none!important;padding-block:13px!important}
+html:root body .tab-panel table.sd-report-table tr>:first-child{border-radius:14px 0 0 14px!important}
+html:root body .tab-panel table.sd-report-table tr>:last-child{border-radius:0 14px 14px 0!important}
+html:root body .tab-panel :is(#clientsTableBody,#productsTableBody)>tr>td{border:none!important;padding-block:10px!important;vertical-align:middle!important}
+html:root body .tab-panel :is(#clientsTableBody,#productsTableBody)>tr:hover>td{background:var(--sd-mat)!important}
+html:root body .tab-panel :is(#clientsTableBody,#productsTableBody)>tr>td:nth-child(1){font-weight:700!important;color:var(--sd-dim)!important}
+html:root body .tab-panel :is(#clientsTableBody,#productsTableBody)>tr>td:has(.desk-spark){font-size:13px!important;white-space:nowrap!important;color:var(--sd-text)!important}
+html:root body .tab-panel :is(#clientsTableBody,#productsTableBody)>tr>.yoy-col :is(span,b){border-radius:16px!important}
+
+/* Segmented target indicators use the same scale for every period and group. */
+html:root body#sales-desktop main #dashboardGoalPaceCard {padding:16px 20px 17px!important;container-type:inline-size}
+.gc-wrap{display:grid;gap:14px;color:var(--sd-text);font-variant-numeric:tabular-nums;min-width:0}
+.gc-top,.gc-top h3,.gc-main,.gc-pct,.gc-ticks{display:flex;align-items:center}
+.gc-top{gap:10px;flex-wrap:wrap}
+.gc-top h3{font-size:15px;white-space:nowrap;font-weight:740;gap:7px;letter-spacing:-.035em;margin-right:3px}
+.gc-top svg{width:17px;height:17px;color:var(--sd-accent)}
+.gc-top .gc-grps{overflow:auto;scrollbar-width:none}
+.gc-top .gc-units{margin-left:auto}
+html:root body #dashboardGoalPaceCard .gc-top button.btn-quick-edit-goal{display:flex!important;gap:6px!important;padding:0 13px!important;align-items:center!important;min-height:33px!important;font-size:12px!important;border-radius:19px!important}
+.gc-main{gap:16px}
+.gc-pct{align-items:flex-start;flex-direction:column;gap:2px;min-width:132px;white-space:nowrap}
+.gc-pct strong{font-size:24px;font-weight:740;line-height:1.07;letter-spacing:-.055em}
+.gc-pct small,.gc-copy small{font-size:11.5px;color:var(--sd-sub);font-weight:530}
+.gc-track{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(104px,100%),1fr));gap:6px}
+
+html:root body#sales-desktop main #dashboardGoalPaceCard .gc-track button.goal-strap-seg{
+  display:flex!important;flex-direction:column!important;justify-content:center!important;align-items:stretch!important;
+  overflow:visible!important;min-width:0!important;width:100%!important;min-height:48px!important;
+  background:transparent!important;padding:4px 8px 6px!important;gap:10px!important;
+  border:none!important;box-shadow:none!important;border-radius:14px!important;outline:none!important;
+  color:var(--sd-text)!important;cursor:pointer
+}
+html:root body #dashboardGoalPaceCard .gc-track[data-lens]::after {border-radius:14px!important}
+.gc-ticks{justify-content:space-between;gap:2px;line-height:1;white-space:nowrap}
+.gc-ticks b{font-size:12px;font-weight:700}
+.gc-ticks em{font-style:normal;font-size:12px;font-weight:630;color:var(--sd-sub)}
+.gc-rail{position:relative;width:100%;height:10px;display:block;border-radius:10px;background:var(--ld-track);box-shadow:inset 0 1px 3px #14245220,0 1px 1px var(--ld-stroke)}
+.gc-rail i{display:block;position:relative;width:var(--gc-level);height:100%;border-radius:10px;box-shadow:inset 0 1px 1px #ffffff70,inset 0 -1px 1px #28355c12;background:linear-gradient(95deg,var(--gc-ink),color-mix(in srgb,var(--gc-ink),white 17%))}
+.goal-strap-seg.gc-over .gc-rail i{
+ background:linear-gradient(to right,var(--gc-ink),color-mix(in srgb,var(--gc-ink),white 17%) var(--gc-target),#ef334c var(--gc-target),#ef334c)
+}
+.gc-rail i::after{content:"";position:absolute;top:50%;right:0;transform:translate(50%,-50%);height:19px;width:19px;border-radius:50%;
+ background:radial-gradient(ellipse at 32% 14%,#fffe 0%,#ffffff41 32%,transparent 59%),linear-gradient(140deg,#ffffff39,#f2f5ff22 55%,#ffffff78);
+ box-shadow:0 2px 4px #22356827,inset 1px 1.6px 1px #fff,inset -1px -1.5px 1px #fffd,0 0 0 1px #57639524;backdrop-filter:blur(1.5px) saturate(150%)}
+.gc-month .gc-ticks :is(b,em){font-size:11px;letter-spacing:-.035em}
+
+.gc-minis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(175px,100%),1fr));gap:10px}
+html:root body#sales-desktop main #dashboardGoalPaceCard button.gc-mini{
+  display:flex!important;justify-content:space-between!important;align-items:center!important;gap:6px!important;
+  height:auto!important;min-width:0!important;padding:9px 13px!important;
+  border:0!important;border-radius:17px!important;box-shadow:var(--sd-rim),0 2px 6px #3652780b!important;
+  background:var(--sd-mat)!important;color:var(--sd-text)!important;text-align:left!important
+}
+html:root body#sales-desktop main #dashboardGoalPaceCard button.gc-mini[aria-pressed=true]{box-shadow:var(--sd-rim),inset 0 0 0 2px var(--gc-ink)!important}
+.gc-copy{display:grid;gap:3px;min-width:0}
+.gc-copy strong,.gc-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gc-copy strong{font-size:13px;font-weight:680}
+.gc-dial{width:52px;height:52px;flex:none;display:grid;place-items:center;position:relative}
+.gc-dial svg,.gc-dial b{grid-area:1/1}
+.gc-dial svg{width:100%;height:100%;color:var(--gc-ink);overflow:visible}
+.gc-dial b{font-size:10px;font-variant-numeric:tabular-nums;letter-spacing:-.045em;font-weight:680}
+.gc-empty{font-size:19px;color:var(--sd-dim)}
+@container(max-width:1465px){.gc-month:has(>:nth-child(12)){grid-template-columns:repeat(6,minmax(0,1fr))}}
+@container(max-width:930px){.gc-main{flex-wrap:wrap}.gc-track.gc-month{flex-basis:100%}}
+@container(max-width:660px){.gc-month:has(>:nth-child(12)){grid-template-columns:repeat(4,minmax(0,1fr))}}
+@container(max-width:440px){.gc-month:has(>:nth-child(12)){grid-template-columns:repeat(3,minmax(0,1fr))}}
+@container(max-width:930px){.gc-minis{grid-template-columns:repeat(2,minmax(0,1fr))}.gc-top .gc-units{margin-left:0}.gc-main{gap:6px}.gc-pct{min-width:108px}}
+@media(prefers-reduced-motion:no-preference){
+  @keyframes gc-fill {from{width:0%}to{width:var(--gc-level)}}
+  @keyframes gc-spin {from{stroke-dasharray:0 100}to{stroke-dasharray:var(--gc-value) 100}}
+  @keyframes sd-dialog-show {from{opacity:.3;transform:translateY(9px) scale(.98)}to{opacity:1;transform:none}}
+  .gc-rail i{animation:gc-fill .8s cubic-bezier(.2,.72,.18,1) both}
+  .gc-value {animation:gc-spin .82s cubic-bezier(.22,.72,.22,1) both}
+  #sd-settings-backdrop:not([hidden]) #panel-settings{animation:sd-dialog-show .3s cubic-bezier(.2,.81,.2,1)}
+}
+
+html:root body#sales-desktop #sd-settings-backdrop #panel-settings #sd-pref-title {font-size:22px!important;font-weight:750!important;letter-spacing:-.035em!important}
+html:root.dark body#sales-desktop .tab-panel .html-legend-pill[data-series-key=normQty]:not(.line-through) {color:#67f8cd!important;background:#156e6133!important;box-shadow:inset 0 0 0 1px #3abfa463!important}
+html:root.dark body#sales-desktop .tab-panel .html-legend-pill[data-series-key=normQty] .bg-teal-600 {background:#52edbc!important}
+html:root body #dashboardGoalPaceCard .gc-dial b{font-size:10.5px}
+html:root body #dashboardGoalPaceCard .gc-rail,.gc-rail i,.gc-ticks,.gc-copy,.gc-dial{pointer-events:none}
+html:root body #dashboardGoalPaceCard button.goal-strap-seg:focus-visible{outline:2px solid var(--sd-accent)!important}
+html:root body #dashboardGoalPaceCard .gc-track button.goal-strap-seg[aria-pressed=true] {background:var(--sd-thin)!important}
+
+}

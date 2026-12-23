@@ -1,0 +1,126 @@
+<section id="emptyStateHero" class="mb-6 bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center transition-colors"
+             ondragover="event.preventDefault(); this.classList.add('border-blue-500','bg-blue-50/40');"
+             ondragleave="this.classList.remove('border-blue-500','bg-blue-50/40');"
+             ondrop="handleDropExcel(event)"><div class="sd-illustration" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="200" height="164" viewBox="0 0 200 164" fill="none">
+<defs>
+ <linearGradient id="plate" x2=".7" y2="1"><stop stop-color="#fff" stop-opacity=".9"/><stop offset=".46" stop-color="#c9d0ff" stop-opacity=".55"/><stop offset="1" stop-color="#6b6aff" stop-opacity=".54"/></linearGradient>
+ <linearGradient id="face" x2=".83" y2=".93"><stop stop-color="#d2fcff"/><stop offset=".19" stop-color="#62e5ff"/><stop offset=".5" stop-color="#4882ff"/><stop offset=".92" stop-color="#3930dc"/></linearGradient>
+ <linearGradient id="deep" x2=".6" y2=".95"><stop stop-color="#a8c8ff"/><stop offset=".43" stop-color="#675dff"/><stop offset="1" stop-color="#381aca"/></linearGradient>
+ <linearGradient id="rim" x2=".7" y2="1"><stop stop-color="#fff"/><stop offset=".6" stop-color="#fbffff" stop-opacity=".16"/><stop offset="1" stop-color="#ffffff" stop-opacity=".92"/></linearGradient>
+ <linearGradient id="glow" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".72"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+ <filter id="shade" x="-.4" y="-.4" width="1.9" height="2"><feDropShadow dx="1" dy="8" stdDeviation="8" flood-color="#210990" flood-opacity=".26"/></filter>
+</defs>
+<g filter="url(#shade)" transform="rotate(-10 100 87)">
+<rect x="36" y="21" width="121" height="116" rx="29" fill="url(#deep)" stroke="url(#rim)" stroke-width="2"/>
+<path d="m62 69 21-19 16 9 26-20m-12 0h12v12" stroke="#fff" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+</g>
+<g filter="url(#shade)">
+ <rect x="38" y="53" width="132" height="92" rx="25" fill="url(#plate)" stroke="url(#rim)" stroke-width="2.5"/>
+ <path d="M40 116V78Q40 55 64 55H151Q136 99 40 116Z" fill="url(#glow)" opacity=".46"/>
+ <g stroke="url(#rim)" stroke-width="1.6">
+ <rect x="62" y="95" width="21" height="33" rx="7" fill="url(#face)"/>
+ <rect x="94" y="78" width="21" height="50" rx="7" fill="url(#face)"/>
+ <rect x="126" y="62" width="21" height="66" rx="7" fill="url(#deep)"/>
+ </g>
+</g>
+</svg>
+</div><h2>매출 데이터를 불러오세요</h2><p>ERP <strong>납품출고처리현황</strong> 엑셀 파일을 이곳에 끌어다 놓거나 선택하세요.<br>여러 파일을 함께 올리면 월별로 합쳐서 자동 저장합니다.</p>
+      <div class="flex items-center justify-center gap-2 flex-wrap">
+        <label class="btn-std btn-primary">
+          <i data-lucide="file-up" class="w-4 h-4"></i>
+          <span>엑셀 파일 선택</span>
+          <input type="file" id="inputHeroExcel" accept=".xls,.xlsx" multiple class="hidden" />
+        </label><button type="button" class="btn-std btn-secondary" disabled data-paste="sales" onclick="openSheetPaste('sales')" aria-label="엑셀 표 붙여넣기" title="엑셀 표 붙여넣기"><i data-lucide="clipboard-paste" class="w-4 h-4"></i><span>엑셀 표 붙여넣기</span></button>
+        <label class="btn-std btn-secondary">
+          <i data-lucide="folder-open" class="w-4 h-4 text-amber-600"></i>
+          <span>백업 복원</span>
+          <input type="file" id="inputHeroJson" accept=".json" class="hidden" />
+        </label>
+        <button type="button" id="btnLoadSampleData" class="btn-std btn-indigo">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+          <span>샘플 데이터 보기</span>
+        </button>
+      </div><small class="sd-hint">XLS · XLSX &nbsp;&nbsp; | &nbsp;&nbsp; 부가세 별도 공급가 기준</small>
+    </section>
+
+    <!-- ===== [UI-02] 탭 1: 종합 대시보드 ===== -->
+    <section id="panel-dashboard" class="tab-panel flex flex-col gap-6">
+      <!-- 예상매출 반영 상태 안내 배너 -->
+      <div id="dashboardForecastNoticeBanner" class="hidden px-4 py-2.5 rounded-xl bg-sky-50 border border-sky-200 flex flex-wrap items-center justify-between gap-2 text-xs text-sky-950">
+        <div class="flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-sky-600 shrink-0"></i>
+          <span id="dashboardForecastNoticeText" class="font-semibold">-</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button type="button" id="btnBannerManageForecast" class="btn-std btn-secondary !h-7 !px-2.5 !text-[11px] !border-sky-300 !text-sky-800">내역 수정</button>
+          <button type="button" id="btnBannerToggleForecastOff" class="btn-std btn-sky !h-7 !px-2.5 !text-[11px]">확정 실적만 보기</button>
+        </div>
+      </div>
+
+      <!-- 1줄 통합 목표 매출 게이지 스트랩 바 -->
+      <div id="dashboardGoalPaceCard" class="hidden bg-white rounded-xl border border-indigo-200 px-4 py-2 shadow-sm"></div>
+
+      <!-- 5대 핵심 KPI 카드 그리드 -->
+      <div id="dashboardKpiGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4"></div>
+
+      <!-- 1단 메인 차트: 월별/일별 선택 + HTML 알약형 범례 -->
+      <div id="captureDashTrendCard" class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 id="dashTrendTitle" class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="trending-up" class="w-4 h-4 text-blue-600"></i>
+              <span>순매출 추이</span>
+            </h3>
+            <p id="dashTrendSubtitle" class="text-xs text-slate-500">표시할 항목을 선택하면 PPT에도 반영됩니다</p>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5">
+              <button type="button" data-gran="month" class="gran-mode-btn px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white shadow-sm">월별 보기</button>
+              <button type="button" data-gran="day" class="gran-mode-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">일별 보기</button>
+            </div>
+            <button type="button" id="btnTrendModeNet" class="btn-std btn-primary !h-8 !px-2.5 !text-xs">순매출 중심</button>
+            <button type="button" id="btnTrendModeAll" class="btn-std btn-secondary !h-8 !px-2.5 !text-xs">총출고·반품 포함</button>
+            <button type="button" id="btnTrendModeRet" class="btn-std btn-secondary !h-8 !px-2.5 !text-xs">반품률(%) 추이</button>
+            <button type="button" data-expand-chart="dashboard" class="btn-expand-chart btn-std btn-secondary !h-8 !px-2.5 !text-xs" title="추이 그래프를 전체 화면 팝업으로 크게 보기">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-slate-600"></i><span>크게 보기</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- HTML 알약형 범례 바 -->
+        <div id="dashHtmlLegendBar" class="flex items-center gap-1.5 flex-wrap mb-3 pb-2.5 border-b border-slate-100"></div>
+
+        <div id="dashTrendLayoutWrap" class="flex flex-col lg:flex-row items-stretch gap-5">
+          <div id="dashTrendCanvasBox" data-expand-chart="dashboard" class="h-80 relative flex-1 min-w-0 overflow-hidden transition-all cursor-zoom-in" title="더블클릭 또는 [크게 보기]로 확대">
+            <canvas id="chartMonthlyTrend"></canvas>
+          </div>
+          <div id="dashTrendSideSummary" class="hidden w-full lg:w-[340px] shrink-0 bg-slate-50 rounded-xl border border-slate-200 p-4 flex flex-col justify-between"></div>
+        </div>
+      </div>
+
+      <!-- 2단 차트: 통합거래처 TOP 10 (6열) + 품목그룹 비중 도넛 (3열) + 유통채널 비중 도넛 (3열) -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div id="captureDashTopClientsCard" class="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="award" class="w-4 h-4 text-indigo-600"></i>
+                통합거래처별 순매출 TOP 10
+              </h3>
+              <p class="text-xs text-slate-500">막대를 클릭하면 해당 거래처 상세 분석으로 바로 이동합니다</p>
+            </div>
+          </div>
+          <div class="h-80 relative"><canvas id="chartTopClients"></canvas></div>
+        </div>
+
+        <div id="captureDashGroupShareCard" class="lg:col-span-3 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                <i data-lucide="pie-chart" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+                <span class="truncate">품목그룹별 매출 비중</span>
+              </h3>
+              <p class="text-xs text-slate-500 truncate">순매출 구성비 (클릭 이동)</p>
+            </div>
+          </div>
+          <div class="h-80 relative">

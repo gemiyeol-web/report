@@ -1,0 +1,119 @@
+<button type="button" id="btnResetAliasPresets" class="btn-std btn-secondary !h-8 !px-3 !text-xs">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i><span>기본 프리셋 복원</span>
+            </button>
+            <button type="button" data-close-modal="modalSettingsAlias" class="btn-std btn-primary !h-8 !px-3 !text-xs">
+              <i data-lucide="check" class="w-3.5 h-3.5"></i><span>적용 및 닫기</span>
+            </button>
+          </div>
+        </div>
+        <div class="p-6 overflow-y-auto space-y-4 custom-scroll">
+          <!-- 미등록 거래처 자동 감지 (다중 선택 일괄 등록 + 원클릭 즉시 추가) -->
+          <div id="unmappedClientsCard" class="hidden bg-amber-50/70 rounded-xl border border-amber-200 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-bold text-amber-900 flex items-center gap-1.5">
+                  <i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i>
+                  <span>별칭 규칙 미등록 거래처 감지 (배지 클릭 시 즉시 추가 · 체크박스 선택 시 다중 일괄 등록)</span>
+                </h4>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="relative">
+                  <i data-lucide="search" class="w-3 h-3 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                  <input type="text" id="inputUnmappedSearch" placeholder="미등록 거래처 검색..." class="search-ux-input h-7 pl-7 pr-6 text-xs border border-amber-300 rounded-lg bg-white w-40 focus:outline-none focus:border-amber-500" />
+                  <button type="button" data-target="inputUnmappedSearch" class="search-clear-btn hidden absolute right-1.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                    <i data-lucide="x" class="w-3 h-3"></i>
+                  </button>
+                </div>
+                <span id="unmappedCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">0건</span>
+              </div>
+            </div>
+
+            <div id="unmappedClientsWrap" class="flex flex-wrap gap-1.5 max-h-44 overflow-y-auto custom-scroll pr-1"></div>
+
+            <!-- 다중 선택 일괄 통합 등록 바 -->
+            <div id="unmappedBatchBar" class="hidden flex flex-wrap items-center gap-2 pt-2.5 border-t border-amber-200/80">
+              <span id="unmappedSelectedCountBadge" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-200/80 text-amber-950">선택됨: 0개</span>
+              <input type="text" id="inputBatchUnmappedUnified" data-unified-ac="true" data-channel-target="selectBatchUnmappedChannel" autocomplete="off" placeholder="일괄 통합할 거래처명 입력/검색..." class="h-8 px-2.5 text-xs border border-amber-300 rounded-lg bg-white w-48 font-semibold focus:outline-none focus:border-blue-500" />
+              <select id="selectBatchUnmappedChannel" class="h-8 px-2 text-xs border border-amber-300 rounded-lg bg-white font-semibold text-violet-700"></select>
+              <button type="button" id="btnApplyBatchUnmapped" class="btn-std btn-primary !h-8 !px-3 !text-xs">
+                <i data-lucide="layers" class="w-3.5 h-3.5"></i><span>선택 일괄 등록</span>
+              </button>
+              <button type="button" id="btnClearBatchUnmapped" class="btn-std btn-secondary !h-8 !px-2.5 !text-xs">선택 해제</button>
+            </div>
+          </div>
+
+          <!-- 통합 거래처명 일괄 변경 바 -->
+          <div class="flex flex-wrap items-center gap-2 p-3 bg-indigo-50/60 rounded-xl border border-indigo-200">
+            <span class="text-xs font-bold text-indigo-800 flex items-center gap-1">
+              <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>통합 거래처명 일괄 변경:
+            </span>
+            <select id="selectBulkRenameFrom" class="h-9 px-3 text-xs border border-indigo-200 rounded-lg bg-white min-w-[150px] font-semibold"></select>
+            <i data-lucide="arrow-right" class="w-4 h-4 text-indigo-400"></i>
+            <input type="text" id="inputBulkRenameTo" data-unified-ac="true" autocomplete="off" placeholder="새 통합 거래처명 입력/검색..." class="h-9 px-3 text-xs border border-indigo-200 rounded-lg bg-white w-48" />
+            <button type="button" id="btnBulkRenameUnified" class="btn-std btn-indigo"><span>일괄 변경</span></button>
+          </div>
+
+          <!-- 개별 별칭 규칙 추가 폼 -->
+          <form id="formAddAlias" class="flex flex-wrap items-center gap-2 p-3 bg-slate-50 rounded-xl border border-slate-200">
+            <input type="text" id="inputAliasRaw" placeholder="원본 거래처 패턴 (예: 주식회사 카카오*)" required class="h-9 px-3 text-xs border border-slate-300 rounded-lg bg-white flex-1 min-w-[180px]" />
+            <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400"></i>
+            <input type="text" id="inputAliasUnified" data-unified-ac="true" data-channel-target="selectAliasChannel" autocomplete="off" placeholder="통합 거래처명 입력/검색..." required class="h-9 px-3 text-xs border border-slate-300 rounded-lg bg-white w-44" />
+            <select id="selectAliasChannel" class="h-9 px-2.5 text-xs border border-slate-300 rounded-lg bg-white font-semibold text-violet-700"></select>
+            <button type="submit" class="btn-std btn-primary"><i data-lucide="plus" class="w-4 h-4"></i><span>규칙 추가</span></button>
+          </form>
+
+          <!-- 등록된 별칭 통합 규칙 필터 및 검색 바 -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold text-slate-700">등록된 매핑 규칙</span>
+              <span id="aliasFilterCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 tabular-nums">전체 0개</span>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <select id="selectAliasFilterChannel" class="h-8 px-2.5 text-xs border border-slate-300 rounded-lg bg-white font-semibold text-slate-700 focus:outline-none focus:border-indigo-500">
+                <option value="ALL">전체 유통채널</option>
+              </select>
+              <div class="relative">
+                <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                <input type="text" id="inputAliasFilterSearch" placeholder="원본 또는 통합 거래처명 검색..." class="search-ux-input h-8 pl-8 pr-7 text-xs border border-slate-300 rounded-lg bg-white w-52 focus:outline-none focus:border-indigo-500" />
+                <button type="button" data-target="inputAliasFilterSearch" class="search-clear-btn hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 등록된 별칭 통합 규칙 테이블 -->
+          <div class="overflow-x-auto max-h-[340px] custom-scroll border border-slate-200 rounded-xl">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200 z-10">
+                <tr>
+                  <th class="py-2.5 px-3 font-semibold">원본 거래처 패턴 (수정 잠금)</th>
+                  <th class="py-2.5 px-3 font-semibold">통합 거래처명</th>
+                  <th class="py-2.5 px-3 font-semibold w-32">유통채널</th>
+                  <th class="py-2.5 px-3 font-semibold text-right w-28">관리</th>
+                </tr>
+              </thead>
+              <tbody id="aliasRulesTbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 전용 설정 팝업 모달 3: 유통채널 관리 ===== -->
+    <div id="modalSettingsChannel" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-2xl w-full overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-2 bg-slate-50">
+          <div class="flex items-center gap-2">
+            <i data-lucide="git-fork" class="w-5 h-5 text-violet-600"></i>
+            <h3 class="text-base font-bold text-slate-900">유통채널 및 채널 색상 관리</h3>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnAutoAssignChannelColors" class="btn-std btn-secondary !h-8 !px-3 !text-xs border-violet-200 text-violet-700 hover:bg-violet-50" title="등록된 모든 유통채널에 서로 겹치지 않는 고유 색상을 임의로 자동 배정합니다">
+              <i data-lucide="shuffle" class="w-3.5 h-3.5"></i><span>겹치지 않는 색상 자동 지정</span>
+            </button>
+            <button type="button" data-close-modal="modalSettingsChannel" class="btn-std btn-secondary !h-8 !px-2.5"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+        <div class="p-6 space-y-4">
+          

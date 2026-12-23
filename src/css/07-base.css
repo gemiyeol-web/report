@@ -1,0 +1,44 @@
+
+    
+    body {
+      font-family: 'Pretendard', 'Malgun Gothic', '맑은 고딕', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .btn-std {
+      height: 36px;
+      padding-left: 14px;
+      padding-right: 14px;
+      gap: 6px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      border-radius: 0.5rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+      cursor: pointer;
+    }
+    .btn-std:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background-color: #2563eb; color: #ffffff; border: 1px solid #2563eb; }
+    .btn-primary:hover:not(:disabled) { background-color: #1d4ed8; }
+    .btn-secondary { background-color: #ffffff; color: #334155; border: 1px solid #cbd5e1; }
+    .btn-secondary:hover:not(:disabled) { background-color: #f1f5f9; border-color: #94a3b8; }
+    .btn-indigo { background-color: #4f46e5; color: #ffffff; border: 1px solid #4f46e5; }
+    .btn-indigo:hover:not(:disabled) { background-color: #4338ca; }
+    .btn-emerald { background-color: #059669; color: #ffffff; border: 1px solid #059669; }
+    .btn-emerald:hover:not(:disabled) { background-color: #047857; }
+    .btn-amber { background-color: #d97706; color: #ffffff; border: 1px solid #d97706; }
+    .btn-amber:hover:not(:disabled) { background-color: #b45309; }
+    .btn-sky { background-color: #0284c7; color: #ffffff; border: 1px solid #0284c7; }
+    .btn-sky:hover:not(:disabled) { background-color: #0369a1; }
+    .btn-danger-outline { background-color: #ffffff; color: #dc2626; border: 1px solid #fecaca; }
+    .btn-danger-outline:hover:not(:disabled) { background-color: #fef2f2; }
+
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .custom-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+  

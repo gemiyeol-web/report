@@ -1,0 +1,144 @@
+<div id="hubCardDataSummary" class="text-xs text-slate-700 bg-white p-3.5 rounded-xl border border-slate-200 space-y-1 tabular-nums"></div>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" id="btnOpenModalData" class="btn-std btn-primary flex-1">
+                <i data-lucide="folder-cog" class="w-4 h-4"></i><span>데이터 및 백업 관리 열기</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 허브 카드 2: 거래처 별칭 매핑 및 유통채널 연결 -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 flex flex-col justify-between gap-4 hover:border-indigo-300 transition-colors">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
+                    <i data-lucide="users" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h4 class="text-sm font-bold text-slate-900">거래처 별칭 매핑 관리</h4>
+                    <p class="text-xs text-slate-500">원본 계정 통합 규칙, 유통채널 지정 및 미등록 감지</p>
+                  </div>
+                </div>
+              </div>
+              <div id="hubCardAliasSummary" class="text-xs text-slate-700 bg-white p-3.5 rounded-xl border border-slate-200 space-y-1 tabular-nums"></div>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" id="btnOpenModalAlias" class="btn-std btn-indigo flex-1">
+                <i data-lucide="sliders" class="w-4 h-4"></i><span>거래처 매핑 관리 열기</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 허브 카드 3: 유통채널 관리 (추가 · 수정 · 삭제) -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 flex flex-col justify-between gap-4 hover:border-violet-300 transition-colors">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-10 h-10 rounded-xl bg-violet-100 text-violet-700 flex items-center justify-center">
+                    <i data-lucide="git-fork" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h4 class="text-sm font-bold text-slate-900">유통채널 관리 (추가 · 수정 · 삭제)</h4>
+                    <p class="text-xs text-slate-500">채널 추가, 이름 수정 시 자동 동기화, 삭제 시 기타 전환</p>
+                  </div>
+                </div>
+              </div>
+              <div id="hubCardChannelSummary" class="text-xs text-slate-700 bg-white p-3.5 rounded-xl border border-slate-200 space-y-1.5"></div>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" id="btnOpenModalChannel" class="btn-std btn-primary !bg-violet-600 !border-violet-600 hover:!bg-violet-700 flex-1">
+                <i data-lucide="tags" class="w-4 h-4"></i><span>유통채널 관리 열기</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 허브 카드 4: 월별 목표 매출 설정 & 마감 페이스 -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 flex flex-col justify-between gap-4 hover:border-emerald-300 transition-colors">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                    <i data-lucide="target" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h4 class="text-sm font-bold text-slate-900">월별 목표 매출 설정</h4>
+                    <p class="text-xs text-slate-500">연·월별 목표(만원 단위) 및 잔여 영업일 마감 페이스 연동</p>
+                  </div>
+                </div>
+              </div>
+              <div id="hubCardGoalSummary" class="text-xs text-slate-700 bg-white p-3.5 rounded-xl border border-slate-200 space-y-1 tabular-nums"></div>
+            </div>
+            <div class="flex items-center gap-2 pt-1">
+              <button type="button" id="btnOpenModalGoal" class="btn-std btn-emerald flex-1">
+                <i data-lucide="calendar-check" class="w-4 h-4"></i><span>월별 목표 매출 설정 열기</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 허브 카드 5: 마감 예상매출 입력 및 관리 -->
+          <div class="md:col-span-2 rounded-2xl border border-slate-200 bg-sky-50/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-sky-300 transition-colors">
+            <div class="space-y-2 flex-1">
+              <div class="flex items-center gap-2.5">
+                <div class="w-10 h-10 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center shrink-0">
+                  <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <h4 class="text-sm font-bold text-slate-900">마감 예상매출 입력 및 관리 (월말 조기 보고용)</h4>
+                  <p class="text-xs text-slate-500">월말 마감 전 오후 예상 출고분을 가상 전표로 합산하고, 실제 마감 엑셀 재업로드 시 중복 집계를 자동 차단합니다.</p>
+                </div>
+              </div>
+              <div id="hubCardForecastSummary" class="text-xs text-slate-700 bg-white p-3 rounded-xl border border-slate-200 tabular-nums"></div>
+            </div>
+            <div class="shrink-0">
+              <button type="button" id="btnOpenModalForecastHub" class="btn-std btn-sky w-full sm:w-auto">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i><span>마감 예상매출 관리 열기</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 전용 설정 팝업 모달 1: 데이터 및 백업 관리 ===== -->
+    <div id="modalSettingsData" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div class="flex items-center gap-2">
+            <i data-lucide="database" class="w-5 h-5 text-blue-600"></i>
+            <h3 class="text-base font-bold text-slate-900">데이터 업로드 · JSON 백업 및 초기화</h3>
+          </div>
+          <button type="button" data-close-modal="modalSettingsData" class="btn-std btn-secondary !h-8 !px-2.5"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="p-6 space-y-4">
+          <div id="settingsDataSummary" class="text-xs text-slate-700 space-y-1.5 bg-slate-50 p-4 rounded-xl border border-slate-200 tabular-nums"></div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="btn-std btn-primary w-full">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i><span>ERP 엑셀 추가 업로드</span>
+              <input type="file" id="inputModalExcel" accept=".xls,.xlsx" multiple class="hidden" />
+            </label><button type="button" class="btn-std btn-secondary" disabled data-paste="sales" onclick="openSheetPaste('sales')" aria-label="ERP 표 붙여넣기" title="ERP 표 붙여넣기"><i data-lucide="clipboard-paste" class="w-4 h-4"></i><span>ERP 표 붙여넣기</span></button>
+            <button type="button" id="btnExportJsonBackup" class="btn-std btn-indigo w-full">
+              <i data-lucide="save" class="w-4 h-4"></i><span>전체 데이터+설정 JSON 저장</span>
+            </button>
+            <label class="btn-std btn-secondary w-full">
+              <i data-lucide="upload" class="w-4 h-4 text-blue-600"></i><span>JSON 백업 파일 복원</span>
+              <input type="file" id="inputJsonRestore" accept=".json" class="hidden" />
+            </label>
+            <button type="button" id="btnResetAllData" class="btn-std btn-danger-outline w-full">
+              <i data-lucide="trash-2" class="w-4 h-4"></i><span>매출 데이터 전체 초기화</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 전용 설정 팝업 모달 2: 거래처 별칭 매핑 관리 ===== -->
+    <div id="modalSettingsAlias" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-4xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div class="flex items-center gap-2">
+            <i data-lucide="users" class="w-5 h-5 text-indigo-600"></i>
+            <h3 class="text-base font-bold text-slate-900">거래처 별칭 통합 및 유통채널 매핑 관리</h3>
+          </div>
+          <div class="flex items-center gap-2">
+            

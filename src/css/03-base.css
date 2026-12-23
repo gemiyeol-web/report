@@ -1,0 +1,68 @@
+
+@layer deskLayout {
+  #captureDashAnomalyCard {
+    --briefing-text: #23364c;
+    --briefing-muted: #51637b;
+    --briefing-line: #53709325;
+    --briefing-fill: linear-gradient(150deg,#ffffff74,#eef6ff32);
+    --briefing-positive: #0a725d;
+    --briefing-negative: #b5244d;
+    --briefing-alert: #85521a;
+  }
+  html:is(.dark,.theme-dark,.zalnet-dark) #captureDashAnomalyCard {
+    --briefing-text: #e6f0ff;
+    --briefing-muted: #b3c5df;
+    --briefing-line: #a2c4f132;
+    --briefing-fill: linear-gradient(150deg,#b4cef529,#29416b25);
+    --briefing-positive: #73e4c7;
+    --briefing-negative: #ff9bb4;
+    --briefing-alert: #ffc98a;
+  }
+  #dashAnomalyBody [data-briefing] {
+    padding: 11px 12px !important;
+    background: var(--briefing-fill) !important;
+    border: 1px solid var(--briefing-line) !important;
+    border-radius: 14px !important;
+    color: var(--briefing-text) !important;
+  }
+  #dashAnomalyBody [data-briefing] > div {
+    gap: 8px !important;
+    min-height: 28px;
+    padding: 4px 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  #dashAnomalyBody [data-briefing] > div:first-child { flex-wrap: wrap; }
+#dashAnomalyBody [data-briefing] > div + div {
+  padding: 6px 14px !important;
+  gap: 12px !important;
+  min-height: 32px;
+  border-top: 1px solid var(--briefing-line) !important;
+}
+#dashAnomalyBody [data-briefing] > div + div > span:last-child {
+  white-space: nowrap;
+  text-align: right;
+}
+#dashAnomalyBody {container-type: inline-size;}
+@container (max-width: 510px) {
+  #dashAnomalyBody > .grid {grid-template-columns: minmax(0,1fr) !important;}
+  #dashAnomalyBody [data-briefing] > div + div {padding-inline: 10px !important;}
+}
+@container (max-width: 365px) {
+  #dashAnomalyBody [data-briefing=returns] > div + div {flex-wrap: wrap;gap: 3px !important;}
+  #dashAnomalyBody [data-briefing=returns] > div + div > span:last-child {margin-left: auto;}
+}
+  #dashAnomalyBody [data-briefing] > div > :is(span,button):first-child {
+    min-width: 0;
+    color: var(--briefing-text) !important;
+  }
+  #dashAnomalyBody [data-briefing] > div:first-child > span:last-child,
+  #dashAnomalyBody [data-briefing] > div > span:last-child > span {
+    color: var(--briefing-muted) !important;
+  }
+  #dashAnomalyBody [data-briefing=rising] :is(svg,.text-emerald-600) { color: var(--briefing-positive) !important; }
+  #dashAnomalyBody [data-briefing=falling] :is(svg,.text-rose-600),
+  #dashAnomalyBody [data-briefing=returns] .text-rose-600 { color: var(--briefing-negative) !important; }
+  #dashAnomalyBody [data-briefing=returns] svg { color: var(--briefing-alert) !important; }
+}

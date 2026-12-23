@@ -1,0 +1,126 @@
+<tbody id="targetGroupEditorTbody" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 p-3 bg-emerald-50/60 rounded-xl border border-emerald-200">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-bold text-emerald-900">대상 연도:</span>
+              <select id="selectGoalYear" class="h-8 px-3 text-xs font-bold border border-emerald-300 rounded-lg bg-white"></select>
+              <label class="btn-std btn-secondary !h-8 !px-2.5 !text-xs !border-emerald-300 !text-emerald-800" title="잘넷 월별 매출 목표 엑셀(.xlsx, .xls) 파일을 불러옵니다">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-600"></i><span>목표 엑셀 불러오기</span>
+                <input type="file" id="inputGoalExcel" accept=".xls,.xlsx" class="hidden" />
+              </label><button type="button" class="btn-std btn-secondary" disabled data-paste="goal" onclick="openSheetPaste('goal')" aria-label="목표 표 붙여넣기" title="목표 표 붙여넣기"><i data-lucide="clipboard-paste" class="w-4 h-4"></i><span>목표 표 붙여넣기</span></button>
+              <button type="button" id="btnLoad2026DefaultGoals" class="btn-std btn-secondary !h-8 !px-2.5 !text-xs !border-indigo-300 !text-indigo-700">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i><span>2026년 기본 목표 채우기</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <select id="selectBulkGoalGroup" class="h-8 px-2 text-xs font-semibold border border-emerald-300 rounded-lg bg-white text-slate-700"></select>
+              <input type="number" id="inputBulkGoalManwon" placeholder="월 일괄 입력(만원)" class="h-8 px-2.5 text-xs border border-emerald-300 rounded-lg bg-white w-36" />
+              <button type="button" id="btnApplyBulkGoal" class="btn-std btn-secondary !h-8 !px-2.5 !text-xs">12개월 일괄 적용</button>
+            </div>
+          </div>
+
+          <div id="goalMonthsGrid" class="overflow-x-auto border border-slate-200 rounded-xl tabular-nums"></div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <span id="goalModalYearTotalText" class="text-xs font-bold text-slate-700 tabular-nums">연간 목표 합계: 0원</span>
+            <div class="flex items-center gap-2">
+              <button type="button" data-close-modal="modalSettingsGoal" class="btn-std btn-secondary">닫기</button>
+              <button type="button" id="btnSaveMonthlyGoals" class="btn-std btn-emerald">
+                <i data-lucide="check" class="w-4 h-4"></i><span>목표 매출 저장 및 대시보드 반영</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 전용 설정 팝업 모달 5: 마감 예상매출 입력 및 관리 ===== -->
+    <div id="modalSettingsForecast" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-sky-50/70">
+          <div class="flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-5 h-5 text-sky-600"></i>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">마감 예상매출 입력 및 관리 (VAT별도)</h3>
+              <p class="text-[11px] text-slate-500">실제 ERP 데이터는 보존되며, 활성화된 예상매출만 대시보드·차트·목표 달성률·PPT·엑셀에 동적 합산됩니다.</p>
+            </div>
+          </div>
+          <button type="button" data-close-modal="modalSettingsForecast" class="btn-std btn-secondary !h-8 !px-2.5"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+
+        <div class="p-6 overflow-y-auto space-y-5 custom-scroll">
+          <!-- 예상매출 신규 등록 / 수정 폼 -->
+          <form id="formAddForecast" class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+            <div class="flex items-center justify-between">
+              <span id="forecastFormModeTitle" class="text-xs font-bold text-sky-900">새 마감 예상매출 등록</span>
+              <button type="button" id="btnCancelEditForecast" class="hidden text-xs text-slate-500 hover:underline">수정 취소</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">기준 일자 <span class="text-rose-500">*</span></label>
+                <input type="date" id="inputForecastDate" required class="h-9 px-2.5 text-xs border border-slate-300 rounded-lg bg-white w-full tabular-nums" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">예상 순매출 (만원 · VAT별도) <span class="text-rose-500">*</span></label>
+                <div class="flex items-center gap-1">
+                  <input type="number" step="any" id="inputForecastManwon" placeholder="예: 2500" required class="h-9 px-2.5 text-xs font-bold text-right border border-slate-300 rounded-lg bg-white w-full tabular-nums focus:outline-none focus:border-sky-500" />
+                  <span class="text-xs font-semibold text-slate-500 shrink-0">만원</span>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">메모 / 구분 <span class="text-rose-500">*</span></label>
+                <input type="text" id="inputForecastMemo" placeholder="예: 11/30 오후 이커머스 마감분" required class="h-9 px-2.5 text-xs border border-slate-300 rounded-lg bg-white w-full" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">통합거래처 지정 (선택 · 채널 연동)</label>
+                <input type="text" id="inputForecastClient" data-unified-ac="true" autocomplete="off" placeholder="미지정 시 '마감 예상매출'" class="h-9 px-2.5 text-xs border border-slate-300 rounded-lg bg-white w-full" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">품목그룹 지정 (선택)</label>
+                <select id="selectForecastGroup" class="h-9 px-2.5 text-xs border border-slate-300 rounded-lg bg-white w-full">
+                  <option value="마감예상">미지정 (마감예상)</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-500 mb-1">예상 출고수량 (선택)</label>
+                <div class="flex items-center gap-1">
+                  <input type="number" id="inputForecastQty" placeholder="0" class="h-9 px-2.5 text-xs text-right border border-slate-300 rounded-lg bg-white w-full tabular-nums" />
+                  <span class="text-xs text-slate-500 shrink-0">개</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between pt-1">
+              <span class="text-[11px] text-slate-500">※ 해당 월의 실제 마감 엑셀이 추후 업로드되면 중복 합산 방지를 위해 자동 해제됩니다.</span>
+              <button type="submit" id="btnSubmitForecast" class="btn-std btn-sky">
+                <i data-lucide="plus" class="w-4 h-4"></i><span>예상매출 반영하기</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- 등록된 예상매출 내역 테이블 -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold text-slate-800">등록된 마감 예상매출 목록</h4>
+              <span id="forecastModalTotalSummary" class="text-xs font-bold text-sky-700 tabular-nums">활성 합계: 0원</span>
+            </div>
+            <div class="overflow-x-auto max-h-64 custom-scroll border border-slate-200 rounded-xl">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2.5 px-2.5 font-semibold text-center w-12">반영</th>
+                    <th class="py-2.5 px-2.5 font-semibold text-center w-24">기준일자</th>
+                    <th class="py-2.5 px-2.5 font-semibold">구분 / 메모</th>
+                    <th class="py-2.5 px-2.5 font-semibold">거래처 · 품목그룹</th>
+                    <th class="py-2.5 px-2.5 font-semibold text-right">예상 순매출</th>
+                    <th class="py-2.5 px-2.5 font-semibold text-right w-24">관리</th>
+                  </tr>
+                </thead>
+                

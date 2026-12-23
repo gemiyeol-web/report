@@ -1,0 +1,144 @@
+<tbody id="forecastListTbody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ===== [UI-07] 공용 모달: 600 DPI 초고화질 PPT 보고서 생성 모달 ===== -->
+  <div id="pptReportModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <div class="flex items-center gap-2">
+          <i data-lucide="presentation" class="w-5 h-5 text-indigo-600"></i>
+          <h3 class="text-base font-bold text-slate-900">초고화질(600 DPI) PPT 보고서 생성</h3>
+        </div>
+        <button type="button" id="btnClosePptModal" class="btn-std btn-secondary !h-8 !px-2.5">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-700">1. 보고서 분석 대상 선택</label>
+          <select id="pptScopeType" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-lg bg-white font-medium">
+            <option value="all">종합 대시보드 전체 (표지 + KPI + 추이 + 거래처 TOP10 + 품목그룹·채널 도넛 + 상세표)</option>
+            <option value="group">특정 품목그룹 집중 분석 (품목그룹 상세 전체 구성)</option>
+            <option value="client">특정 거래처 집중 분석 (통합 또는 개별 계정 + 품목그룹 구성표)</option>
+            <option value="product">특정 개별 제품 집중 분석</option>
+          </select>
+          <div id="pptScopeTargetWrap" class="hidden pt-1 space-y-2">
+            <select id="pptScopeTargetSelect" class="w-full h-9 px-3 text-xs border border-slate-300 rounded-lg bg-white"></select>
+            <select id="pptScopeRawAccountSelect" class="hidden w-full h-9 px-3 text-xs border border-indigo-200 rounded-lg bg-indigo-50/40"></select>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-lg bg-blue-50/70 border border-blue-200 text-xs text-blue-900 flex items-center justify-between">
+          <span>적용 기간: <strong id="pptActivePeriodText">-</strong></span>
+          <span id="pptYoyNote" class="text-indigo-700 font-semibold"></span>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+          <span class="text-xs font-bold text-slate-700 block">그래프 표시 항목 및 금액·YoY 라벨 (화면 상태 연동)</span>
+          <div class="flex flex-wrap gap-3 text-xs">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkPptSeriesCurrNet" checked class="rounded text-blue-600" /><span class="font-semibold text-blue-700">당기 순매출</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkPptSeriesNormQty" class="rounded text-teal-600" /><span class="font-semibold text-teal-700">출고수량(개)</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkPptSeriesPrevNet" checked class="rounded text-indigo-600" /><span class="font-semibold text-indigo-700">전년 순매출</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkPptSeriesGross" class="rounded text-sky-600" /><span class="text-slate-700">총출고매출</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" id="chkPptSeriesRet" class="rounded text-rose-600" /><span class="text-slate-700">반품액</span></label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer border-l border-slate-300 pl-3"><input type="checkbox" id="chkPptShowBarLabels" checked class="rounded text-emerald-600" /><span class="font-semibold text-emerald-700">막대 위 금액·YoY(%) 라벨</span></label>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label class="block text-xs font-bold text-slate-700">2. 포함할 슬라이드 구성 (모든 금액 VAT별도 기준)</label>
+          <label class="flex items-center gap-2.5 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs"><input type="checkbox" id="chkPptCover" checked class="rounded text-indigo-600" /><span><strong>보고서 표지 슬라이드</strong> (제목 · 데이터 기준일 · 자동 핵심 요약 브리핑)</span></label>
+          <label class="flex items-center gap-2.5 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs"><input type="checkbox" id="chkPptKpi" checked class="rounded text-indigo-600" /><span><strong>핵심 KPI 요약 슬라이드</strong> (순매출 1번 강조 + 총출고·반품·반품률 비교표)</span></label>
+          <label class="flex items-center gap-2.5 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs"><input type="checkbox" id="chkPptTrend" checked class="rounded text-indigo-600" /><span><strong>순매출·실적 추이 차트</strong></span></label>
+          <label class="flex items-center gap-2.5 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs"><input type="checkbox" id="chkPptChartsExtra" checked class="rounded text-indigo-600" /><span><strong>주요 거래처 TOP 10 & 품목그룹·유통채널 구성 차트/표</strong> (거래처 내 품목그룹 포함)</span></label>
+          <label class="flex items-center gap-2.5 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs"><input type="checkbox" id="chkPptBreakdown" checked class="rounded text-indigo-600" /><span><strong>세부 실적 TOP 15 상세 요약표</strong></span></label>
+          <label class="flex items-center gap-2.5 p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer text-xs"><input type="checkbox" id="chkPptReturns" checked class="rounded text-indigo-600" /><span><strong>고반품 리스크 상위 품목 점검표</strong></span></label>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
+        <button type="button" id="btnCancelPpt" class="btn-std btn-secondary">취소</button>
+        <button type="button" id="btnGeneratePpt" class="btn-std btn-indigo">
+          <i data-lucide="file-down" class="w-4 h-4"></i><span>PPT 다운로드</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 공용 모달: 추이 차트 크게 보기(확대 팝업) -->
+  <div id="chartExpandModal" class="hidden fixed inset-0 z-[55] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-[96vw] max-w-[1520px] h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded bg-blue-600 text-white">차트 확대 보기</span>
+            <h3 id="expandChartTitle" class="text-base font-bold text-slate-900">-</h3>
+          </div>
+          <p id="expandChartSubtitle" class="text-xs text-slate-500 mt-0.5">아래 항목 버튼을 눌러 그래프 표시 항목을 전환할 수 있습니다</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+            <button type="button" data-gran="month" class="gran-mode-btn px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white">월별 보기</button>
+            <button type="button" data-gran="day" class="gran-mode-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">일별 보기</button>
+          </div>
+          <button type="button" id="btnExpandToggleBarLabels" class="btn-std btn-emerald !h-8 !px-2.5 !text-xs">
+            <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+            <span id="btnExpandToggleBarLabelsText">금액 라벨: ON</span>
+          </button>
+          <button type="button" id="btnExpandToggleYoy" class="btn-std btn-secondary !h-8 !px-2.5 !text-xs">
+            <i data-lucide="git-compare" class="w-3.5 h-3.5 text-indigo-600"></i>
+            <span id="btnExpandToggleYoyLabel">전년도 비교: OFF</span>
+          </button>
+          <button type="button" id="btnCloseExpandChartModal" class="btn-std btn-secondary !h-8 !px-3 !text-xs">
+            <i data-lucide="x" class="w-4 h-4"></i><span>닫기</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="px-5 pt-3 pb-2 border-b border-slate-100 bg-white">
+        <div id="expandChartLegendBar" class="flex items-center gap-1.5 flex-wrap"></div>
+      </div>
+
+      <div class="flex-1 p-5 min-h-0 bg-white">
+        <div class="w-full h-full relative">
+          <canvas id="canvasExpandedChart"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 통합 거래처명 자동완성 플로팅 드롭다운 -->
+  <div id="unifiedClientAcDropdown" class="hidden fixed z-[80] bg-white rounded-xl border border-slate-300 shadow-2xl max-h-60 overflow-y-auto custom-scroll py-1 text-xs"></div>
+
+  <!-- 목표 게이지 스트랩 호버 상세 툴팁 -->
+  <div id="goalStrapTooltip" class="hidden fixed z-[75] pointer-events-none bg-slate-900/95 text-white rounded-xl border border-slate-700 shadow-2xl p-3.5 text-xs w-72 space-y-1.5 backdrop-blur-sm"></div>
+
+  <!-- 공용 토스트 알림 & 확인 모달 -->
+  
+
+  <div id="customConfirmModal" class="hidden fixed inset-0 z-[70] bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-sm w-full p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-9 h-9 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div class="space-y-1">
+          <h4 class="text-sm font-bold text-slate-900">확인</h4>
+          <p id="customConfirmMessage" class="text-xs text-slate-600 leading-relaxed">-</p>
+        </div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button type="button" id="btnCustomConfirmCancel" class="btn-std btn-secondary !h-8 !px-3 !text-xs">취소</button>
+        <button type="button" id="btnCustomConfirmOk" class="btn-std btn-primary !h-8 !px-3 !text-xs">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <script>

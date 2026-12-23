@@ -1,0 +1,132 @@
+<tbody id="productsTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== [UI-05] 공용 모달: 개별 제품 심층 분석 모달 ===== -->
+    <div id="productDetailModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div id="captureProductModalBox" class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 bg-slate-50">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="pmAbcBadge" class="text-xs font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">-</span>
+              <span id="pmGroupBadge" class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-100 text-blue-700">-</span>
+              <span id="pmCodeBadge" class="text-xs font-mono px-2 py-0.5 rounded bg-slate-200 text-slate-700">-</span>
+              <span id="pmNewBadge" class="hidden text-xs font-bold px-2 py-0.5 rounded bg-amber-100 text-amber-800">NEW</span>
+              <span id="pmWarnBadge" class="hidden text-xs font-bold px-2 py-0.5 rounded bg-rose-100 text-rose-700">반품주의</span>
+            </div>
+            <h3 id="pmTitle" class="text-lg font-bold text-slate-900 mt-1">-</h3>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="btnProductModalExcel" class="btn-std btn-emerald">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i><span>엑셀 다운</span>
+            </button>
+            <button type="button" id="btnProductModalPpt" class="btn-std btn-indigo">
+              <i data-lucide="presentation" class="w-4 h-4"></i><span>PPT 다운</span>
+            </button>
+            <button type="button" id="btnCloseProductModal" class="btn-std btn-secondary">
+              <i data-lucide="x" class="w-4 h-4"></i><span>닫기</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="p-6 overflow-y-auto space-y-5 custom-scroll">
+<details id="sd-picked-details" hidden><summary></summary><div></div></details>
+          <div id="pmKpiRow" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          <div class="bg-slate-50/70 rounded-xl border border-slate-200 p-4">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <h4 id="pmChartTitle" class="text-sm font-bold text-slate-800">제품 순매출 추이</h4>
+              <div class="flex items-center gap-1.5">
+                <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+                  <button type="button" data-gran="month" class="gran-mode-btn px-2 py-0.5 rounded text-[11px] font-bold bg-blue-600 text-white">월별</button>
+                  <button type="button" data-gran="day" class="gran-mode-btn px-2 py-0.5 rounded text-[11px] font-medium text-slate-600">일별</button>
+                </div>
+                <button type="button" data-expand-chart="product" class="btn-expand-chart btn-std btn-secondary !h-7 !px-2 !text-[11px]" title="추이 그래프 크게 보기">
+                  <i data-lucide="maximize-2" class="w-3 h-3 text-slate-600"></i><span>크게 보기</span>
+                </button>
+              </div>
+            </div>
+            <div id="pmHtmlLegendBar" class="flex items-center gap-1.5 flex-wrap mb-2"></div>
+            <div data-expand-chart="product" class="h-60 relative cursor-zoom-in" title="더블클릭 또는 [크게 보기]로 확대"><canvas id="chartProductModalTrend"></canvas></div>
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            <div class="lg:col-span-7 bg-white rounded-xl border border-slate-200 p-4">
+              <h4 class="text-sm font-bold text-slate-900 mb-2">거래처별 판매 및 반품 분포</h4>
+              <div class="overflow-x-auto max-h-64 custom-scroll">
+                <table class="w-full text-xs text-left border-collapse">
+                  <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
+                    <tr>
+                      <th data-sort-table="pmClient" data-sort-key="unified" data-sort-type="string" class="py-2 px-2.5 font-semibold cursor-pointer select-none hover:bg-slate-100 transition-colors">통합거래처<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
+                      <th data-sort-table="pmClient" data-sort-key="normQty" data-sort-type="number" class="py-2 px-2 font-semibold text-right cursor-pointer select-none hover:bg-slate-100 transition-colors">정상<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
+                      <th data-sort-table="pmClient" data-sort-key="returnQty" data-sort-type="number" class="py-2 px-2 font-semibold text-right cursor-pointer select-none hover:bg-slate-100 transition-colors">반품<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
+                      <th data-sort-table="pmClient" data-sort-key="netSales" data-sort-type="number" class="py-2 px-2 font-semibold text-right cursor-pointer select-none hover:bg-slate-100 transition-colors">순매출<span class="sort-arrow ml-1 text-blue-600 font-bold">▼</span></th>
+                      <th data-sort-table="pmClient" data-sort-key="yoyDiff" data-sort-type="number" class="yoy-col hidden py-2 px-2 font-semibold text-right cursor-pointer select-none hover:bg-slate-100 transition-colors">전년대비<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
+                      <th data-sort-table="pmClient" data-sort-key="retAmtRate" data-sort-type="number" class="py-2 px-2.5 font-semibold text-right cursor-pointer select-none hover:bg-slate-100 transition-colors">반품률<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
+                    </tr>
+                  </thead>
+                  <tbody id="pmClientsTbody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="lg:col-span-5 bg-white rounded-xl border border-slate-200 p-4">
+              <h4 class="text-sm font-bold text-slate-900 mb-2">반품 내역 및 사유 (ERP 비고)</h4>
+              <div id="pmReturnReasonsSummary" class="flex flex-wrap gap-1.5 mb-2.5"></div>
+              <div id="pmReturnReasonsList" class="space-y-2 max-h-56 overflow-y-auto custom-scroll text-xs"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== [UI-05B] 공용 모달: 거래처 반품 사유 상세 / 사유별 역추적 팝업 ===== -->
+    <div id="clientReturnReasonModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between gap-3 bg-rose-50/60">
+          <div>
+            <span id="crmBadge" class="text-[11px] font-bold px-2 py-0.5 rounded bg-rose-600 text-white">반품 사유 분석</span>
+            <h3 id="crmTitle" class="text-base font-bold text-slate-900 mt-1">-</h3>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnCrmExportExcel" class="btn-std btn-emerald !h-8 !px-3 !text-xs">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>엑셀 다운</span>
+            </button>
+            <button type="button" id="btnCloseCrmModal" class="btn-std btn-secondary !h-8 !px-3 !text-xs">
+              <i data-lucide="x" class="w-4 h-4"></i><span>닫기</span>
+            </button>
+          </div>
+        </div>
+        <div class="p-5 overflow-y-auto space-y-4 custom-scroll">
+          <div id="crmCategoryPills" class="flex flex-wrap gap-1.5"></div>
+          <div id="crmBodyContent" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== [UI-06] 탭 4: 설정 및 데이터 관리 (요약 허브 카드 + 전용 팝업 모달 구조) ===== -->
+    <section id="panel-settings" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5 pb-4 border-b border-slate-100">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">설정 및 데이터 관리</h3>
+            <p class="text-xs text-slate-500">데이터를 백업하거나 거래처, 유통채널, 매출 목표를 관리하세요.</p>
+          </div>
+          <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">이 기기에 자동 저장</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- 허브 카드 1: 데이터 업로드 & JSON 백업/복원 -->
+          <div class="rounded-2xl border border-slate-200 bg-slate-50/50 p-5 flex flex-col justify-between gap-4 hover:border-blue-300 transition-colors">
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+                    <i data-lucide="database" class="w-5 h-5"></i>
+                  </div>
+                  <div>
+                    <h4 class="text-sm font-bold text-slate-900">데이터 업로드 · JSON 백업/복원</h4>
+                    <p class="text-xs text-slate-500">ERP 엑셀 누적 병합 및 전체 데이터·규칙 백업</p>
+                  </div>
+                </div>
+              </div>
+              

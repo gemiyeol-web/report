@@ -1,0 +1,121 @@
+<form id="formAddChannel" class="p-3.5 bg-violet-50/60 rounded-xl border border-violet-200 space-y-2.5">
+            <div class="flex flex-wrap items-center gap-2">
+              <input type="text" id="inputNewChannelName" placeholder="새 유통채널명 입력 (예: 홈쇼핑, B2B직납)..." required class="h-9 px-3 text-xs border border-violet-200 rounded-lg bg-white flex-1 min-w-[180px]" />
+              <div class="flex items-center gap-1.5 bg-white px-2.5 h-9 rounded-lg border border-violet-200" title="컬러 피커 또는 RGB 값 입력">
+                <input type="color" id="inputNewChannelColorPicker" value="#0891b2" class="w-6 h-6 rounded cursor-pointer border-0 bg-transparent p-0" />
+                <span class="text-[11px] font-bold text-slate-400">RGB</span>
+                <input type="text" id="inputNewChannelRgb" value="8, 145, 178" placeholder="8, 145, 178" class="w-24 text-xs font-mono text-slate-700 focus:outline-none tabular-nums" />
+              </div>
+              <button type="submit" class="btn-std btn-primary !bg-violet-600 !border-violet-600 hover:!bg-violet-700"><i data-lucide="plus" class="w-4 h-4"></i><span>채널 추가</span></button>
+            </div>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[11px] font-semibold text-slate-500 mr-1">추천 팔레트:</span>
+                <div id="newChannelPaletteSwatches" class="flex items-center gap-1.5 flex-wrap"></div>
+              </div>
+              <button type="button" id="btnPickDistinctNewColor" class="text-[11px] font-bold text-violet-700 hover:underline flex items-center gap-1 cursor-pointer">
+                <i data-lucide="sparkles" class="w-3 h-3"></i><span>겹치지 않는 임의 색 추천</span>
+              </button>
+            </div>
+          </form>
+          <p class="text-[11px] text-slate-500">※ 각 채널의 <strong>[수정]</strong>을 누르면 이름과 색상을 변경할 수 있으며, 상단 <strong>[겹치지 않는 색상 자동 지정]</strong>으로 전체 채널 색상을 중복 없이 일괄 재배정할 수 있습니다.</p>
+          <div class="overflow-x-auto max-h-80 custom-scroll border border-slate-200 rounded-xl">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200 z-10">
+                <tr>
+                  <th class="py-2.5 px-3 font-semibold">유통채널명</th>
+                  <th class="py-2.5 px-3 font-semibold">채널 색상 (RGB / HEX)</th>
+                  <th class="py-2.5 px-3 font-semibold text-center w-24">매핑 규칙</th>
+                  <th class="py-2.5 px-3 font-semibold text-right w-28">관리</th>
+                </tr>
+              </thead>
+              <tbody id="channelManageTbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== 전용 설정 팝업 모달 4: 월별 목표 매출 설정 ===== -->
+    <div id="modalSettingsGoal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-5xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+          <div class="flex items-center gap-2">
+            <i data-lucide="target" class="w-5 h-5 text-emerald-600"></i>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">품목그룹별 · 월별 목표 매출 설정 (VAT별도 · 만원 단위)</h3>
+              <p id="goalModalSubtitle" class="text-[11px] text-slate-500">보이러 · 베이커리(로앤오일 포함) · 월드크래프트 · 벤타/보네이도/UVH(기타 품목 통합) 그룹별 월 목표 관리</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="btnToggleGoalGroupEditor" class="btn-std btn-secondary !h-8 !px-3 !text-xs !border-indigo-300 !text-indigo-700 hover:!bg-indigo-50">
+              <i data-lucide="palette" class="w-3.5 h-3.5"></i><span>품목그룹 · 색상 편집</span>
+            </button>
+            <button type="button" data-close-modal="modalSettingsGoal" class="btn-std btn-secondary !h-8 !px-2.5"><i data-lucide="x" class="w-4 h-4"></i></button>
+          </div>
+        </div>
+        <div class="p-6 overflow-y-auto space-y-4 custom-scroll">
+          <!-- 품목그룹 및 색상 편집 인라인 패널 (토글식) -->
+          <div id="goalGroupEditorPanel" class="hidden p-4 bg-slate-50 rounded-xl border border-indigo-200 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200">
+              <div>
+                <h4 class="text-xs font-bold text-indigo-950 flex items-center gap-1.5">
+                  <i data-lucide="folder-git-2" class="w-4 h-4 text-indigo-600"></i>
+                  <span>목표 품목그룹 · 그룹 색상(RGB) 및 ERP 원본 매핑 규칙 편집</span>
+                </h4>
+                <p class="text-[11px] text-slate-500 mt-0.5">새 품목그룹을 추가하거나 색상·순서·이름을 수정하면 대시보드 게이지 바, 도넛 차트, 품목그룹 카드에 즉시 반영됩니다.</p>
+              </div>
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <button type="button" id="btnAutoAssignGroupColors" class="btn-std btn-secondary !h-7 !px-2.5 !text-[11px] !border-indigo-200 !text-indigo-700 hover:!bg-indigo-50" title="등록된 모든 품목그룹에 서로 겹치지 않는 고유 색상을 임의로 자동 배정합니다">
+                  <i data-lucide="shuffle" class="w-3 h-3"></i><span>겹치지 않는 색상 자동 지정</span>
+                </button>
+                <button type="button" id="btnResetGoalGroupsDefault" class="btn-std btn-secondary !h-7 !px-2.5 !text-[11px]">
+                  <i data-lucide="rotate-ccw" class="w-3 h-3"></i><span>기본 4개 그룹 복원</span>
+                </button>
+                <button type="button" id="btnCloseGoalGroupEditor" class="btn-std btn-secondary !h-7 !px-2.5 !text-[11px]">접기</button>
+              </div>
+            </div>
+
+            <!-- 새 품목그룹 추가 폼 (색상 피커 + RGB + 추천 팔레트 포함) -->
+            <form id="formAddTargetGroup" class="p-3 bg-white rounded-lg border border-slate-200 space-y-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <input type="text" id="inputNewTargetGroupName" placeholder="새 품목그룹명 (예: 샤퍼이미지)" required class="h-8 px-2.5 text-xs font-bold border border-slate-300 rounded-lg bg-white w-44 focus:outline-none focus:border-indigo-500" />
+                <input type="text" id="inputNewTargetGroupRawMaps" placeholder="연결할 ERP 원본 품목그룹 (쉼표 구분, 예: 샤퍼이미지, 펄러비즈)" class="h-8 px-2.5 text-xs border border-slate-300 rounded-lg bg-white flex-1 min-w-[190px] focus:outline-none focus:border-indigo-500" />
+                <div class="flex items-center gap-1.5 bg-slate-50 px-2 h-8 rounded-lg border border-slate-300" title="컬러 피커 또는 RGB 값 입력">
+                  <input type="color" id="inputNewTargetGroupColorPicker" value="#0891b2" class="w-5 h-5 rounded cursor-pointer border-0 bg-transparent p-0" />
+                  <span class="text-[10px] font-bold text-slate-400">RGB</span>
+                  <input type="text" id="inputNewTargetGroupRgb" value="8, 145, 178" placeholder="8, 145, 178" class="w-24 text-xs font-mono text-slate-700 bg-transparent focus:outline-none tabular-nums" />
+                </div>
+                <button type="submit" class="btn-std btn-indigo !h-8 !px-3 !text-xs">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i><span>그룹 추가</span>
+                </button>
+              </div>
+              <div class="flex items-center justify-between gap-2 flex-wrap">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[11px] font-semibold text-slate-500 mr-1">추천 팔레트:</span>
+                  <div id="newTargetGroupPaletteSwatches" class="flex items-center gap-1.5 flex-wrap"></div>
+                </div>
+                <button type="button" id="btnPickDistinctNewGroupColor" class="text-[11px] font-bold text-indigo-700 hover:underline flex items-center gap-1 cursor-pointer">
+                  <i data-lucide="sparkles" class="w-3 h-3"></i><span>겹치지 않는 임의 색 추천</span>
+                </button>
+              </div>
+            </form>
+
+            <!-- ERP 데이터 내 미연결(기본 통합 그룹 소속) 원본 품목그룹 빠른 선택 칩 -->
+            <div id="unassignedRawGroupsBox" class="hidden space-y-1.5">
+              <span class="text-[11px] font-semibold text-slate-600 block">※ 업로드된 ERP 데이터 중 현재 '기본 통합 그룹'으로 합산 중인 원본 품목그룹 (클릭 시 위 입력칸에 추가):</span>
+              <div id="unassignedRawGroupsChips" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <!-- 현재 목표 품목그룹 목록 테이블 -->
+            <div class="overflow-x-auto border border-slate-200 rounded-lg bg-white">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                  <tr>
+                    <th class="py-2 px-3 font-semibold w-44">목표 품목그룹명</th>
+                    <th class="py-2 px-3 font-semibold w-56">그룹 색상 (RGB / HEX)</th>
+                    <th class="py-2 px-3 font-semibold">연결된 ERP 원본 품목그룹 (매핑 규칙)</th>
+                    <th class="py-2 px-3 font-semibold text-right w-32">관리</th>
+                  </tr>
+                </thead>
+                

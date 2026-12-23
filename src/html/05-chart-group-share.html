@@ -1,0 +1,147 @@
+<canvas id="chartGroupShare"></canvas></div>
+        </div>
+
+        <div id="captureDashChannelShareCard" class="lg:col-span-3 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-4">
+            <div class="min-w-0">
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5 truncate">
+                <i data-lucide="git-fork" class="w-4 h-4 text-violet-600 shrink-0"></i>
+                <span class="truncate">유통채널별 매출 비중</span>
+              </h3>
+              <p class="text-xs text-slate-500 truncate">채널별 순매출 구성비</p>
+            </div>
+          </div>
+          <div class="h-80 relative"><canvas id="chartChannelShare"></canvas></div>
+        </div>
+      </div>
+
+      <!-- 3단 BI 섹션: 월~일 요일별 출고 패턴 + 이상 징후 자동 브리핑 카드 -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div id="captureDashWeekdayCard" class="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-5 shadow-sm">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="calendar-days" class="w-4 h-4 text-blue-600"></i>
+                요일별 순매출 출고 패턴 (월~일)
+              </h3>
+              <p class="text-xs text-slate-500">선택 기간 내 요일별 누적 순매출 집중도 비교</p>
+            </div>
+          </div>
+          <div class="h-64 relative"><canvas id="chartWeekdayPattern"></canvas></div>
+        </div>
+
+        <div id="captureDashAnomalyCard" class="lg:col-span-6 bg-white rounded-xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="radar" class="w-4 h-4 text-amber-600"></i>
+                이상 징후 & 핵심 변동 자동 브리핑
+              </h3>
+              <p id="dashAnomalySubtitle" class="text-xs text-slate-500">거래처 증감 TOP 2 및 A등급 고반품 주의 품목 자동 탐지</p>
+            </div>
+          </div>
+          <div id="dashAnomalyBody" class="space-y-3 flex-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== [UI-03] 탭 2: 거래처별 상세 분석 ===== -->
+    <section id="panel-clients" class="tab-panel hidden space-y-6">
+      <div id="clientDetailCard" class="hidden bg-white rounded-xl border-2 border-blue-200 p-5 shadow-md space-y-5">
+        <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-xs font-semibold px-2 py-0.5 rounded bg-blue-600 text-white">거래처 상세 드릴다운</span>
+              <h3 id="cdTitle" class="text-lg font-bold text-slate-900">-</h3>
+              <span id="cdPeriodBadge" class="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-medium"></span>
+            </div>
+            <div class="mt-2.5 flex items-center gap-1.5 flex-wrap">
+              <span class="text-xs font-semibold text-slate-500 mr-1">계정 선택:</span>
+              <div id="cdRawAccountPills" class="flex items-center gap-1.5 flex-wrap"></div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button type="button" id="btnBackToMultiFiltered" class="hidden btn-std btn-secondary !border-blue-300 !text-blue-700 hover:!bg-blue-50">
+              <i data-lucide="layers" class="w-4 h-4"></i><span id="btnBackToMultiFilteredLabel">선택 거래처 합산 보기</span>
+            </button>
+            <button type="button" id="btnClientExcel" class="btn-std btn-emerald">
+              <i data-lucide="file-spreadsheet" class="w-4 h-4"></i><span>엑셀 다운</span>
+            </button>
+            <button type="button" id="btnClientPpt" class="btn-std btn-indigo">
+              <i data-lucide="presentation" class="w-4 h-4"></i><span>PPT 다운</span>
+            </button>
+            <button type="button" id="btnCloseClientDetail" class="btn-std btn-secondary">
+              <i data-lucide="x" class="w-4 h-4"></i><span>닫기</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="cdKpiRow" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+
+        <!-- 거래처 상세 차트: 좌측 추이 차트(유동폭) + 우측 거래처 내 품목그룹 구성 표(항상 표시 & 고정너비) -->
+        <div class="bg-slate-50/70 rounded-xl border border-slate-200 p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+            <div>
+              <h4 id="cdChartTitle" class="text-sm font-bold text-slate-800">선택 기간 순매출 추이</h4>
+              <p id="cdChartSubtitle" class="text-xs text-slate-500">우측 품목그룹 표에서 항목을 클릭하면 해당 품목그룹만으로 상세 분석됩니다</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <div class="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
+                <button type="button" data-gran="month" class="gran-mode-btn px-2.5 py-1 rounded-md text-xs font-bold bg-blue-600 text-white">월별 보기</button>
+                <button type="button" data-gran="day" class="gran-mode-btn px-2.5 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900">일별 보기</button>
+              </div>
+              <button type="button" data-expand-chart="client" class="btn-expand-chart btn-std btn-secondary !h-7 !px-2 !text-xs" title="추이 그래프 크게 보기">
+                <i data-lucide="maximize-2" class="w-3.5 h-3.5 text-slate-600"></i><span>크게 보기</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="cdHtmlLegendBar" class="flex items-center gap-1.5 flex-wrap mb-3"></div>
+
+          <div class="flex flex-col lg:flex-row items-stretch gap-4">
+            <div id="cdChartCanvasBox" data-expand-chart="client" class="h-64 relative flex-1 min-w-0 overflow-hidden cursor-zoom-in" title="더블클릭 또는 [크게 보기]로 확대">
+              <canvas id="chartClientDetailTrend"></canvas>
+            </div>
+            <!-- 항상 표시 & 고정 너비(lg:w-[340px]) 거래처 내 품목그룹 구성 표 -->
+            <div id="cdChartSideBox" class="w-full lg:w-[340px] shrink-0 bg-white rounded-xl border border-slate-200 p-3.5 flex flex-col justify-between"></div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <div class="xl:col-span-7 bg-white rounded-xl border border-slate-200 p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex items-center gap-2">
+                <h4 id="cdProductListTitle" class="text-sm font-bold text-slate-900">주력 품목 TOP 10</h4>
+                <span id="cdProductCountBadge" class="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">0개</span>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <div class="relative">
+                  <input type="text" id="cdProductSearch" placeholder="품명/코드 검색..." class="search-ux-input h-8 pl-2.5 pr-7 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 w-36" />
+                  <button type="button" data-target="cdProductSearch" class="search-clear-btn hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+                <select id="cdProductSort" class="h-8 px-2 text-xs border border-slate-300 rounded-lg bg-white">
+                  <option value="netSales">순매출순</option>
+                  <option value="normQty">정상수량순</option>
+                  <option value="retAmtRate">금액반품률순</option>
+                  <option value="yoyDiff">전년대비증감순</option>
+                </select>
+                <button type="button" id="btnToggleCdAllProducts" class="btn-std btn-secondary !h-8 !px-2.5 !text-xs">전체 보기</button>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400 mb-2">※ 금액 단위: 원 (공급가 기준) / 품명을 클릭하면 상세 분석창이 열립니다.</p>
+            <div class="overflow-x-auto max-h-96 custom-scroll">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-slate-50 text-slate-600 sticky top-0 border-b border-slate-200">
+                  <tr>
+                    <th data-sort-table="cdProduct" data-sort-key="name" data-sort-type="string" class="py-2 px-2.5 font-semibold cursor-pointer select-none hover:bg-slate-100 transition-colors">품명 (클릭 시 상세)<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
+                    <th data-sort-table="cdProduct" data-sort-key="normQty" data-sort-type="number" class="py-2 px-2 font-semibold text-right cursor-pointer select-none hover:bg-slate-100 transition-colors">정상<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
+                    <th data-sort-table="cdProduct" data-sort-key="returnQty" data-sort-type="number" class="py-2 px-2 font-semibold text-right cursor-pointer select-none hover:bg-slate-100 transition-colors">반품<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
+                    <th data-sort-table="cdProduct" data-sort-key="netSales" data-sort-type="number" class="py-2 px-2 font-semibold text-right cursor-pointer select-none hover:bg-slate-100 transition-colors">순매출<span class="sort-arrow ml-1 text-blue-600 font-bold">▼</span></th>
+                    <th data-sort-table="cdProduct" data-sort-key="yoyDiff" data-sort-type="number" class="yoy-col hidden py-2 px-2 font-semibold text-right cursor-pointer select-none hover:bg-slate-100 transition-colors">전년대비<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
+                    <th data-sort-table="cdProduct" data-sort-key="retAmtRate" data-sort-type="number" class="py-2 px-2.5 font-semibold text-right cursor-pointer select-none hover:bg-slate-100 transition-colors">반품률<span class="sort-arrow ml-1 text-slate-300">⇅</span></th>
+                  </tr>
+                </thead>
+                

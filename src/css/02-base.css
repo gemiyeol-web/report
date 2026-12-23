@@ -1,0 +1,175 @@
+
+@layer deskLayout {
+  html:root {
+    --desk-frame-gap: clamp(14px, 1.4vw, 24px);
+    --desk-content-gap: clamp(16px, 1.55vw, 26px);
+    --desk-rail-width: clamp(206px, 15.5vw, 242px);
+    --desk-frame-radius: 28px;
+    --desk-card-radius: 18px;
+    --desk-card-padding: clamp(14px, 1.25vw, 20px);
+    --desk-nav-height: 40px;
+    --desk-control-height: 36px;
+    --desk-control-radius: 12px;
+    --desk-history-fill: #ffffff9c;
+    --desk-history-edge: #567ca02f;
+    --desk-history-color: #233c60;
+    --desk-history-hover: #eff6ff;
+    --desk-focus: #2563eb;
+  }
+  html:root:is(.dark, .theme-dark, .zalnet-dark) {
+    --desk-history-fill: #3151817a;
+    --desk-history-edge: #a2bdf84a;
+    --desk-history-color: #edf4ff;
+    --desk-history-hover: #40649b;
+    --desk-focus: #9dbeff;
+  }
+  html:root.desk-hosted { --desk-frame-gap: 14px; }
+  @media (max-height: 700px) {
+    html:root { --desk-frame-gap: 12px; --desk-nav-height: 36px; }
+  }
+  :is(.mist-arrows, .sd-history) {
+    position: relative !important;
+    z-index: 2;
+    pointer-events: auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    gap: 0 !important;
+    padding: 2px !important;
+    box-sizing: border-box !important;
+    height: 40px !important;
+    border: 1px solid var(--desk-history-edge) !important;
+    border-radius: 999px !important;
+    background: var(--desk-history-fill) !important;
+    box-shadow: 0 2px 8px #15386217 !important;
+    color: var(--desk-history-color) !important;
+  }
+  :is(.mist-arrows, .sd-history)::after {
+    content: "" !important;
+    position: absolute !important;
+    inset: 10px auto 10px 50% !important;
+    width: 1px !important;
+    height: auto !important;
+    background: var(--desk-history-edge) !important;
+    pointer-events: none;
+  }
+  :is(.mist-arrows, .sd-history) > button {
+    position: relative !important;
+    pointer-events: auto !important;
+    touch-action: manipulation;
+    display: grid !important;
+    place-items: center !important;
+    width: 36px !important;
+    height: 34px !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 999px !important;
+    background: transparent !important;
+    color: inherit !important;
+    box-shadow: none !important;
+    opacity: 1 !important;
+  }
+  :is(.mist-arrows, .sd-history) > button > svg.desk-chevron {
+    display:block!important; width:18px!important; height:18px!important;
+    position:static!important; pointer-events:none; stroke:currentColor!important;
+    fill:none!important; opacity:1!important; visibility:visible!important;
+  }
+  :is(.mist-arrows, .sd-history) > button::before,
+  :is(.mist-arrows, .sd-history) > button::after { content: none !important; }
+  :is(.mist-arrows, .sd-history) > button:disabled { opacity: .33 !important; cursor: default !important; }
+  :is(.mist-arrows, .sd-history) > button:enabled:hover { background: var(--desk-history-hover) !important; }
+  :is(.mist-arrows, .sd-history) > button:focus-visible {
+    outline: 2px solid var(--desk-focus) !important;
+    outline-offset: -3px !important;
+  }
+  :is(#z-lg-rail-toggle, #sales-rail-toggle, .mist-quick, .mist-summary, .sd-export .btn-std) {
+    min-height: var(--desk-control-height) !important;
+    border-radius: var(--desk-control-radius) !important;
+  }
+  :is(#z-lg-rail-toggle, #sales-rail-toggle) {
+    width: var(--desk-control-height) !important;
+    min-width: var(--desk-control-height) !important;
+    height: var(--desk-control-height) !important;
+    padding: 0 !important;
+  }
+
+  html:root {
+    --sd-space: var(--desk-frame-gap) !important;
+    --sd-gutter: var(--desk-content-gap) !important;
+    --sd-radius: var(--desk-frame-radius) !important;
+    --sd-rail: var(--desk-rail-width) !important;
+  }
+  html:root body.sd-compact { --sd-rail: 76px !important; }
+  html:root body:not(.sd-compact) { --sd-rail: var(--desk-rail-width) !important; }
+  html:root body > header { padding: 16px 14px !important; }
+  #sales-navigation { gap: 4px !important; }
+  #sales-navigation > button {
+    min-height: var(--desk-nav-height) !important;
+    height: var(--desk-nav-height) !important;
+    font-size: 14px !important;
+    border-radius: 12px !important;
+  }
+  body > :is(main, .sd-tools) { max-width: 1740px !important; }
+  main .tab-panel > :is(.bg-white, .grid > .bg-white),
+  main #dashboardKpiGrid > div, main #emptyStateHero {
+    border-radius: var(--desk-card-radius) !important;
+  }
+  main #dashboardKpiGrid > div { padding: var(--desk-card-padding) !important; }
+}
+
+@layer deskLayout {
+  html:root body :is(#z-lg-rail-head, .sd-brand) {
+    box-sizing:border-box!important;
+    height:40px!important;
+    min-height:40px!important;
+    flex:0 0 40px!important;
+    padding:0 3px 0 10px!important;
+    align-items:center!important;
+    gap:4px!important;
+  }
+  html:root.z-lg-rail-collapsed #z-lg-rail-head,
+  html:root body.sd-compact:has(#sales-navigation) .sd-brand {
+    padding:0!important;
+    gap:0!important;
+    justify-content:center!important;
+  }
+  
+  
+  #z-lg-rail-top-slot .mist-section, #sales-navigation .sd-nav-group {
+    padding:0 12px!important;
+    height:21px!important;
+    line-height:21px!important;
+    font-size:12px!important;
+    font-weight:600!important;
+  }
+  
+  html:root body :is(#z-lg-rail-nav,#sales-navigation)>button {
+    height:var(--desk-nav-height)!important;
+    width:100%!important;
+    max-width:100%!important;
+    border-radius:999px!important;
+  }
+  html:root body :is(#z-lg-rail-toggle,#sales-rail-toggle) {
+    display:grid!important;place-items:center!important;
+    color:inherit!important;border:0!important;background:transparent!important;
+    box-shadow:none!important;border-radius:50%!important;
+  }
+  html:root body :is(#z-lg-rail-toggle,#sales-rail-toggle):hover {background:#ffffff40!important}
+  html:root body :is(#z-lg-rail-toggle,#sales-rail-toggle)>svg {
+    width:18px!important;height:18px!important;pointer-events:none;
+  }
+  html:root body :is(#z-lg-rail .flow-lens,#sales-navigation .sd-lens) {
+    border-radius:999px!important;
+    background:linear-gradient(155deg,#ffffffb8,#ffffff50 52%,#f4f9ff99)!important;
+    box-shadow:inset 1px 1.5px 1px #fff,inset -1px -1.5px 1px #fffd,inset 0 -3px 7px #fff7,0 4px 11px #24395720!important;
+    backdrop-filter:blur(11px) saturate(145%)!important;
+    overflow:hidden!important;
+  }
+  html:root:is(.dark,.theme-dark,.zalnet-dark) body :is(#z-lg-rail .flow-lens,#sales-navigation .sd-lens) {
+    background:linear-gradient(155deg,#ffffff42,#b4ccff20 55%,#c5deff32)!important;
+    box-shadow:inset 1px 1.5px 1px #fff8,inset -1px -1.5px 1px #fff5,0 4px 11px #0003!important;
+  }
+  
+  #sales-navigation .sd-lens>span {position:absolute;inset:0;opacity:0;background:linear-gradient(112deg,transparent 27%,#fff7 47%,transparent 62%)}
+}
