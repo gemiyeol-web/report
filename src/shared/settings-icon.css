@@ -1,0 +1,10 @@
+
+@layer deskLayout {
+  html:root body :is(#z-lg-tools-btn, #sales-navigation [data-tab=settings]) > .desk-settings-icon {
+    display: block !important;
+    width: 17px !important;
+    height: 17px !important;
+    flex: 0 0 17px !important;
+    stroke-width: 1.8 !important;
+  }
+}
