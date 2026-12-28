@@ -26,7 +26,7 @@ body{padding:clamp(12px,1.6vw,28px) 0 24px!important;gap:14px!important;min-widt
 body>:where(header,main,.sd-tools,#z-v916-filter-bar){width:var(--sd-width)!important;max-width:1760px!important;min-width:0!important;margin:0 auto!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
 body>#z-v916-filter-bar,body main>.tab-panel>.bg-white,body .tab-panel>.grid>.bg-white,body main #dashboardKpiGrid>div,body main #emptyStateHero{
  background:var(--sd-glass)!important;box-shadow:var(--sd-rim),var(--sd-shadow)!important;border:0!important;border-radius:25px!important;}
-body #z-v916-filter-bar,body main>.tab-panel>.bg-white:where(:not(#captureProductsTableCard,#captureClientsTableCard,#clientDetailCard)),body .tab-panel>.grid>.bg-white,body main #dashboardKpiGrid>div,body main #emptyStateHero{backdrop-filter:blur(30px) saturate(118%)!important}
+body #z-v916-filter-bar,body main>.tab-panel>.bg-white:where(:not(#captureProductsTableCard,#captureClientsTableCard,#clientDetailCard)),body .tab-panel>.grid>.bg-white,body main #dashboardKpiGrid>div,body main #emptyStateHero{backdrop-filter:blur(16px) saturate(118%)!important}
 #zalnet-theme-switch .zalnet-theme-opt{height:33px!important;width:36px!important;padding:0!important}
 #zalnet-theme-switch .zalnet-theme-opt svg{width:17px!important;height:17px!important}
 #zalnet-theme-switch .zalnet-theme-opt.is-active{background:var(--sd-mat)!important;box-shadow:var(--sd-rim),var(--sd-key)!important;color:var(--sd-accent)!important}
@@ -149,7 +149,7 @@ html:root body .fixed.inset-0>div:first-child{overflow:auto!important;max-height
 
 html:root body #emptyStateHero label:has(#inputHeroExcel) svg,html:root body .sd-tools label svg{stroke:white!important}
 html:root body #panel-dashboard>.grid>div,html:root body main .tab-panel>.bg-white{min-width:0!important}
-html:root body main #dashboardKpiGrid>div{backdrop-filter:blur(35px) saturate(115%)!important}
+html:root body main #dashboardKpiGrid>div{backdrop-filter:blur(16px) saturate(115%)!important}
 html:root body .fixed.inset-0{overscroll-behavior:contain}
 html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
 @media(max-width:1360px){
@@ -869,7 +869,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
     border-radius:23px!important;
     border:none!important;
     box-shadow:var(--sd-lens-glow),0 15px 44px #1624472e!important;
-    backdrop-filter:blur(24px)!important;
+    backdrop-filter:blur(16px)!important;
   }
   html:root #sales-navigation #z-v916-filter-bar #periodFilterBar:not(.hidden) {
     display:flex!important;
@@ -1026,7 +1026,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
     max-height:calc(100dvh - 28px)!important;
     overflow:auto!important;
     margin:0!important;
-    backdrop-filter:blur(23px)!important;
+    backdrop-filter:blur(16px)!important;
     color:var(--sd-text)!important;
   }
   html:root body #z-v916-year-menu {max-height:min(238px,45vh)!important;overflow:auto!important;z-index:76!important}

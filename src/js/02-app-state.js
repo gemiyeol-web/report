@@ -12,7 +12,6 @@
     const IDB_KEY = 'all_rows_v4';
     const HIGH_RETURN_THRESHOLD = 15.0;
     const ABC_A_WARN_RETURN_THRESHOLD = 10.0;
-    const TABLE_PAGE_SIZE = 100;
 
     /* 기본 목표 품목그룹 프리셋 및 2026년 기본 목표 (VAT별도 · 원 단위) - 매출 비중이 가장 큰 보이러 우선 배치 */
     const DEFAULT_TARGET_GROUP_CONFIGS = [
@@ -127,8 +126,6 @@
       modalProductCode: null,
       expandedChartScope: null,
       pptClientGroupFilter: 'ALL',
-      clientRenderLimit: TABLE_PAGE_SIZE,
-      productRenderLimit: TABLE_PAGE_SIZE,
       clientSort: { key: 'netSales', dir: 'desc' },
       productSort: { key: 'netSales', dir: 'desc' },
       cdProductSort: { key: 'netSales', dir: 'desc' },

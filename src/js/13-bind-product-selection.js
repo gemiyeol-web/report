@@ -104,39 +104,25 @@ function bindProductSelection() {
       }
       renderProductRows();
     }
-    function renderProductRows(moreButton = null) {
+    function renderProductRows() {
       const data = getFilteredDatasets();
       const {curr,isYoyActive} = data;
-      const prods = moreButton ? listedProducts : getFilteredProductsList();
-      const offset = moreButton ? STATE.productRenderLimit : 0;
-      if (moreButton) {
-        STATE.productRenderLimit += TABLE_PAGE_SIZE;
-      } else {
-        updateSortHeaderIndicators('products', STATE.productSort);
-        document.getElementById('productTableCountBadge').textContent = fmtNum(prods.length) + '개';
-      }
-      const end = Math.min(prods.length, STATE.productRenderLimit);
+      const prods = getFilteredProductsList();
+      updateSortHeaderIndicators('products', STATE.productSort);
+      document.getElementById('productTableCountBadge').textContent = fmtNum(prods.length) + '개';
       const colSpan = isYoyActive ? 16 : 14;
 
       const line=data.productSpark ??= window.deskSparks(curr,r=>r.code); const tbody = document.getElementById('productsTableBody');
       if (!prods.length) {
+        deskRows.clear(tbody);
         tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-10 text-center text-slate-400">조건에 해당하는 제품 데이터가 없습니다.</td></tr>`;
       } else {
-        const rowsHtml = prods.slice(offset, end).map((p, idx) => {
+        deskRows.render(tbody,prods,(p, idx) => {
           const retRateHtml = p.isHighReturnWarn
             ? `<span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap text-rose-600 font-bold" title="A등급 핵심 품목 중 반품률 10% 초과 주의"><span class="text-[10px]">▲</span>${p.retAmtRate.toFixed(2)}%</span>`
             : `<span class="whitespace-nowrap ${p.retAmtRate >= HIGH_RETURN_THRESHOLD ? 'text-rose-600 font-bold' : ''}">${p.retAmtRate.toFixed(2)}%</span>`;
-          return `<tr class="hover:bg-blue-50/50"><td class="py-2.5 px-2.5 text-center font-semibold text-slate-500"><label class="sd-check"><input type="checkbox" class="sd-pick" ${pickedProducts.has(String(p.code)) ? 'checked' : ''} value="${escapeHtml(p.code)}" data-name="${escapeHtml(p.name)}" aria-label="${escapeHtml(p.name)} 선택">${offset + idx + 1}</label></td><td class="py-2.5 px-2.5 text-center whitespace-nowrap">${renderAbcBadgeHtml(p.abcGrade)}</td><td class="py-2.5 px-3 font-mono text-slate-500 whitespace-nowrap">${escapeHtml(p.code)}</td><td class="py-2.5 px-3"><button type="button" data-code="${escapeHtml(p.code)}" class="open-product-modal text-left font-bold text-blue-700 hover:underline">${escapeHtml(p.name)}</button>${p.isNew ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 whitespace-nowrap">NEW</span>' : ''}</td><td class="py-2.5 px-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(p.group)}${p.rawGroup && p.rawGroup !== p.group ? `<span class="ml-1 text-[10px] text-slate-400">(${escapeHtml(p.rawGroup)})</span>` : ''}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(p.netSales)}${line(p.code)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(p.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(p.netSales, p.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${p.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right">${retRateHtml}</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${p.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${p.cumSharePct.toFixed(1)}%</td></tr>`;
-        }).join('');
-        const moreRowHtml = prods.length > end
-          ? `<tr class="bg-slate-50"><td colspan="${colSpan}" class="py-3 text-center"><button type="button" data-more-table="products" class="btn-load-more-rows btn-std btn-secondary !h-8 !px-4 !text-xs">더 보기 (${end} / ${prods.length}개 표시 중 · +${Math.min(TABLE_PAGE_SIZE, prods.length - end)}개)</button></td></tr>`
-          : '';
-        if (moreButton) {
-          // Keep existing rows, selection and scroll position when loading the next page.
-          moreButton.closest('tr').outerHTML = rowsHtml + moreRowHtml;
-          return;
-        }
-        tbody.innerHTML = rowsHtml + moreRowHtml;
+          return `<tr class="hover:bg-blue-50/50"><td class="py-2.5 px-2.5 text-center font-semibold text-slate-500"><label class="sd-check"><input type="checkbox" class="sd-pick" ${pickedProducts.has(String(p.code)) ? 'checked' : ''} value="${escapeHtml(p.code)}" data-name="${escapeHtml(p.name)}" aria-label="${escapeHtml(p.name)} 선택">${idx + 1}</label></td><td class="py-2.5 px-2.5 text-center whitespace-nowrap">${renderAbcBadgeHtml(p.abcGrade)}</td><td class="py-2.5 px-3 font-mono text-slate-500 whitespace-nowrap">${escapeHtml(p.code)}</td><td class="py-2.5 px-3"><button type="button" data-code="${escapeHtml(p.code)}" class="open-product-modal text-left font-bold text-blue-700 hover:underline">${escapeHtml(p.name)}</button>${p.isNew ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 whitespace-nowrap">NEW</span>' : ''}</td><td class="py-2.5 px-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(p.group)}${p.rawGroup && p.rawGroup !== p.group ? `<span class="ml-1 text-[10px] text-slate-400">(${escapeHtml(p.rawGroup)})</span>` : ''}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(p.netSales)}${line(p.code)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(p.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(p.netSales, p.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${p.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right">${retRateHtml}</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${p.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${p.cumSharePct.toFixed(1)}%</td></tr>`;
+        },48);
       }
       listedProducts = prods;
       syncProductSelection();

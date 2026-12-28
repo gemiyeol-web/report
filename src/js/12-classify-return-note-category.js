@@ -110,7 +110,7 @@ function classifyReturnNoteCategory(note) {
       all.disabled = !listedProducts.length;
       all.checked = matches > 0 && matches === listedProducts.length;
       all.indeterminate = matches > 0 && !all.checked;
-      all.title = '검색 결과 ' + listedProducts.length + '개 전체 선택 또는 해제 (더 보기 포함)';
+      all.title = '검색 결과 ' + listedProducts.length + '개 전체 선택 또는 해제';
       all.setAttribute('aria-label', all.title);
       productNode('sd-picked-count').textContent = count ? '선택 ' + fmtNum(count) + '개' : '제품 선택';
       productNode('sd-picked-summary').innerHTML = count

@@ -1,6 +1,5 @@
 function openChannelDrilldown(channelName, switchToClientsTab = true) {
       STATE.selectedClientChannelFilter = channelName;
-      STATE.clientRenderLimit = TABLE_PAGE_SIZE;
       const chClients = getChannelFilteredClientsList().map(c => c.unified);
       STATE.selectedGlobalClients = chClients;
       STATE.clientDetailDismissed = false;
@@ -65,9 +64,7 @@ function openChannelDrilldown(channelName, switchToClientsTab = true) {
       if (activeCtx && !STATE.clientDetailDismissed) { detailCard.classList.remove('hidden'); reopenBtn.classList.add('hidden'); renderClientDetailCard(); }
       else { detailCard.classList.add('hidden'); reopenBtn.classList.toggle('hidden', !(STATE.selectedGlobalClients.length > 0 && STATE.clientDetailDismissed)); }
     }
-    function renderClientRows(moreButton = null) {
-      const offset = moreButton ? STATE.clientRenderLimit : 0;
-      if (moreButton) STATE.clientRenderLimit += TABLE_PAGE_SIZE;
+    function renderClientRows() {
       const data = getFilteredDatasets();
       const { periodCarryOnly, isYoyActive } = data;
       const kw = (document.getElementById('clientSearchInput').value || '').trim().toLowerCase();
@@ -80,19 +77,14 @@ function openChannelDrilldown(channelName, switchToClientsTab = true) {
 
       const activeCtx = getActiveClientDrilldownContext();
       const highlightedSet = new Set(activeCtx ? activeCtx.targetList : []);
-      const visibleClients = clients.slice(0, STATE.clientRenderLimit);
       const colSpan = isYoyActive ? 15 : 13;
 
       const line=data.clientSpark ??= window.deskSparks(periodCarryOnly,r=>r._unified||resolveUnifiedClient(r.rawClient)); const tbody = document.getElementById('clientsTableBody');
       if (!clients.length) {
+        deskRows.clear(tbody);
         tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-10 text-center text-slate-400">표시할 거래처 데이터가 없습니다.</td></tr>`;
       } else {
-        const rowsHtml = visibleClients.slice(offset).map((c, idx) => `<tr data-unified="${escapeHtml(c.unified)}" class="client-row cursor-pointer ${highlightedSet.has(c.unified) ? 'bg-blue-50/80' : 'hover:bg-slate-50'}"><td class="py-2.5 px-3 text-center font-semibold text-slate-500">${offset + idx + 1}</td><td class="py-2.5 px-2.5 text-center">${renderChannelBadgeHtml(c.channel, true)}</td><td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(c.unified)}${c.rawAccounts.length > 1 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-blue-50 text-blue-700 border border-blue-200">${c.rawAccounts.length}개 통합</span>` : ''}</td><td class="py-2.5 px-2.5 text-right text-slate-600">${fmtNum(c.totalCount)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(c.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(c.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(c.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(c.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(c.netSales)}${line(c.unified)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(c.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(c.netSales, c.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${c.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right ${c.retAmtRate >= HIGH_RETURN_THRESHOLD ? 'text-rose-600 font-bold' : ''}">${c.retAmtRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${c.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${c.cumSharePct.toFixed(1)}%</td></tr>`).join('');
-        const moreRowHtml = clients.length > visibleClients.length
-          ? `<tr class="bg-slate-50"><td colspan="${colSpan}" class="py-3 text-center"><button type="button" data-more-table="clients" class="btn-load-more-rows btn-std btn-secondary !h-8 !px-4 !text-xs">더 보기 (${visibleClients.length} / ${clients.length}개 표시 중 · +${Math.min(TABLE_PAGE_SIZE, clients.length - visibleClients.length)}개)</button></td></tr>`
-          : '';
-        if (moreButton) moreButton.closest('tr').outerHTML = rowsHtml + moreRowHtml;
-        else tbody.innerHTML = rowsHtml + moreRowHtml;
+        deskRows.render(tbody,clients,(c, idx) => `<tr data-unified="${escapeHtml(c.unified)}" class="client-row cursor-pointer ${highlightedSet.has(c.unified) ? 'bg-blue-50/80' : 'hover:bg-slate-50'}"><td class="py-2.5 px-3 text-center font-semibold text-slate-500">${idx + 1}</td><td class="py-2.5 px-2.5 text-center">${renderChannelBadgeHtml(c.channel, true)}</td><td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(c.unified)}${c.rawAccounts.length > 1 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-blue-50 text-blue-700 border border-blue-200">${c.rawAccounts.length}개 통합</span>` : ''}</td><td class="py-2.5 px-2.5 text-right text-slate-600">${fmtNum(c.totalCount)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(c.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(c.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(c.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(c.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(c.netSales)}${line(c.unified)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(c.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(c.netSales, c.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${c.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right ${c.retAmtRate >= HIGH_RETURN_THRESHOLD ? 'text-rose-600 font-bold' : ''}">${c.retAmtRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${c.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${c.cumSharePct.toFixed(1)}%</td></tr>`,48);
       }
 
 

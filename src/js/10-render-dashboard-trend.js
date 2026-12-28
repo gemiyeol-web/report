@@ -131,7 +131,7 @@ function renderDashboardTrend() {
         data: { labels: grps.map(g => g.group), datasets: [{ data: grps.map(g => g.netSales), backgroundColor: grps.map(g => getProductGroupColor(g.group)), borderWidth: 2, borderColor: '#fff' }] },
         options: {
           responsive: true, maintainAspectRatio: false, cutout: '56%',
-          onClick: (_, el) => { if (el.length && grps[el[0].index]) { STATE.selectedGroup = grps[el[0].index].group; STATE.productRenderLimit = TABLE_PAGE_SIZE; switchTab('products'); } },
+          onClick: (_, el) => { if (el.length && grps[el[0].index]) { STATE.selectedGroup = grps[el[0].index].group; switchTab('products'); } },
           plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 11 } }, tooltip: { callbacks: { label: (c) => `${grps[c.dataIndex].group}: ${fmtWon(grps[c.dataIndex].netSales)} (${grps[c.dataIndex].sharePct.toFixed(1)}%)` } } }
         }
       });

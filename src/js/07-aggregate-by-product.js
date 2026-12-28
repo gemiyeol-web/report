@@ -148,8 +148,6 @@ function aggregateByProduct(currRows, prevRows, isYoyActive = false, abcMap = nu
 
     function refreshAllViews() {
       FILTER_CACHE.key = '';
-      STATE.clientRenderLimit = TABLE_PAGE_SIZE;
-      STATE.productRenderLimit = TABLE_PAGE_SIZE;
       STATE.dirtyTabs = { dashboard: true, clients: true, products: true, settings: true };
 
       const combined = getCombinedSourceRows();
