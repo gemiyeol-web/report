@@ -13,7 +13,7 @@ html:root{--zs-ink:#16263e;--zs-muted:#455b76;--zs-edge:#ffffffbd;--zs-line:#547
 html:root:is(.dark,.theme-dark,.zalnet-dark,[data-theme="dark"],:has(>body:is(.dark,.zalnet-dark))){--zs-ink:#edf6ff;--zs-muted:#c6d6ec;--zs-edge:#ffffff30;--zs-line:#aac6e634;--zs-fill:linear-gradient(135deg,#394d68bb,#192944b3);--zs-btn:linear-gradient(155deg,#405777ef,#273b59e6);--zs-head:linear-gradient(#314764fa,#21314cf7);--zs-hover:#7eb9ff28;--zs-shadow:inset 0 1px #ffffff28,0 5px 18px #030c2026;--zs-accent:#9fcaff;--zs-wall:linear-gradient(140deg,#273e5c,#101b30)}
 body :is(.table-card,.table-wrap,.overflow-x-auto:has(>table),.overflow-auto:has(>table),#compare-matrix-container,.v37-unified-card,.bg-white.rounded-xl,.bg-white.rounded-2xl,.bg-slate-50.rounded-xl,.bg-white.rounded-lg,.bg-gray-50.rounded-xl,.bg-white.border:has(table),.modal-card,.logistics-modal-card,.version-modal-card,.kpi-card,.upload-card,.mini-upload-card){
 background:var(--zs-fill)!important;border:1px solid var(--zs-edge)!important;box-shadow:var(--zs-shadow)!important;border-radius:16px!important;box-sizing:border-box!important;min-width:0!important}
-body :is(.table-card,.v37-unified-card,.bg-white.rounded-2xl,.modal-card,.logistics-modal-card,.version-modal-card,.upload-card,.kpi-card){backdrop-filter:blur(21px) saturate(150%)!important}
+body :is(.table-card,.v37-unified-card,.bg-white.rounded-2xl,.modal-card,.logistics-modal-card,.version-modal-card,.upload-card,.kpi-card){backdrop-filter:blur(16px) saturate(150%)!important}
 body :is(.table-wrap,.overflow-x-auto:has(>table),#compare-matrix-container){max-width:100%!important;overflow-x:auto!important;scrollbar-width:thin}
 body table{background:transparent!important;font-variant-numeric:tabular-nums}
 body table :is(thead th,thead td,tbody .sticky-col,tbody td.sticky,tbody th.sticky,tfoot th,tfoot td){background:var(--zs-head)!important;color:var(--zs-ink)!important;box-shadow:inset 0 -1px var(--zs-line)!important}
@@ -347,6 +347,145 @@ scheduleReveal();
 }
 setTimeout(reveal, 700);
 })();
+
+// Render only viewport rows. The caller owns the full filtered model and all edits.
+(() => {
+ const sessions = new WeakMap();
+ function clear(body) {
+  sessions.get(body)?.stop();
+  sessions.delete(body);
+ }
+ function render(body, rows, draw, estimate=56, after=null) {
+  const previous=sessions.get(body);
+  clear(body);
+  const count = rows.length;
+  const staging = document.createElement('tbody');
+  function make(i) {
+   const result = draw(rows[i],i);
+   if (typeof result !== 'string') return [result];
+   staging.innerHTML = result;
+   return Array.from(staging.rows);
+  }
+  if (count <= 100) {
+   const batch=rows.map(draw);
+   if (typeof batch[0]==='string') body.innerHTML=batch.join('');
+   else body.replaceChildren(...batch);
+   after?.();
+   return;
+  }
+  const sizes = previous?.sizes.length===count ? previous.sizes : new Float64Array(count).fill(estimate);
+  const offsets = new Float64Array(count+1);
+  const mounted = new Map();
+  const spacers = [];
+  const table = body.closest('table');
+  const controller = new AbortController();
+  const opts = {passive:true,signal:controller.signal};
+  const parents = [];
+  for(let p=table.parentElement;p && p!==document.body;p=p.parentElement) {
+   if (/auto|scroll/.test(getComputedStyle(p).overflowY)) parents.push(p);
+  }
+  let dirty=0, frame=0, printing=false, forced=-1;
+  let lo=-1,hi=-1;
+  function indexAt(px) {
+   let left=0,right=count;
+   while (left<right) {
+    const mid=(left+right)>>>1;
+    if (offsets[mid+1]<=px) left=mid+1;
+    else right=mid;
+   }
+   return Math.min(left,count-1);
+  }
+  function gap(slot,height) {
+   if (!spacers[slot]) {
+    const tr=document.createElement('tr');
+    tr.setAttribute('aria-hidden','true');
+    tr.style.cssText='pointer-events:none;overflow-anchor:none;background:transparent!important;transition:none!important';
+    const cell=tr.insertCell();
+    cell.style.cssText='display:table-cell!important;position:static!important;height:0!important;padding:0!important;border:0!important;min-height:0!important;line-height:0!important;background:transparent!important';
+    spacers[slot]=tr;
+   }
+   const tr=spacers[slot];
+   const h=height+'px';
+   if (tr.style.height!==h) tr.style.setProperty('height',h,'important');
+   return tr;
+  }
+  function schedule(){
+   if (!frame && !document.hidden && !document.documentElement.hasAttribute('data-desk-paused')) frame=requestAnimationFrame(update);
+  }
+  const observer=new ResizeObserver(schedule);
+  function update(){
+   frame=0;
+   if (!body.isConnected) return clear(body);
+   if (!printing && forced<0 && lo!==-1 && (document.hidden || document.documentElement.hasAttribute("data-desk-paused")))return;
+   const box=body.getBoundingClientRect();
+   if (!printing && !box.width && mounted.size) return;
+   let top=0,bottom=innerHeight;
+   for (const p of parents) {
+    const rect=p.getBoundingClientRect();
+    top=Math.max(top,rect.top);
+    bottom=Math.min(bottom,rect.bottom);
+   }
+   // Expanded groups and wrapped product names can have different heights.
+   for (const [i,nodes] of mounted) {
+    let h=0;
+    for (const n of nodes) h+=n.getBoundingClientRect().height;
+    if(h>0 && Math.abs(h-sizes[i])>.25) { sizes[i]=h;dirty=Math.min(dirty,i); }
+   }
+   const changed=dirty<count;
+   for(;dirty<count;dirty++) offsets[dirty+1]=offsets[dirty]+sizes[dirty];
+   const first=indexAt(top-box.top),last=indexAt(Math.max(top,bottom)-box.top);
+   const start=printing?0:Math.max(0,Math.min(first-8,count-30));
+   const end=printing?count:Math.min(count,last+9);
+   if(!changed && lo===start && hi===end && forced<0 && mounted.size===end-start)return;
+   if(lo===-1)body.replaceChildren();
+   lo=start;hi=end;
+   const wanted=new Set();
+   for(let i=start;i<end;i++)wanted.add(i);
+   if (forced>=0)wanted.add(forced);
+   for(const [i,nodes] of mounted) {
+    if(wanted.has(i))continue;
+    if(nodes.some(n=>n.contains(document.activeElement)||n.matches('.editing-row'))){wanted.add(i);continue;}
+    for(const node of nodes){observer.unobserve(node);node.remove();}
+    mounted.delete(i);
+   }
+   for(const spacer of spacers) spacer.remove();
+   let cursor=body.firstElementChild,prior=0,gaps=0,added=false;
+   for (const i of [...wanted].sort((a,b)=>a-b)) {
+    if(i>prior)body.insertBefore(gap(gaps++,offsets[i]-offsets[prior]),cursor);
+    if (!mounted.has(i)) {
+     const nodes=make(i);
+     mounted.set(i,nodes);
+     for (const n of nodes) {body.insertBefore(n,cursor);observer.observe(n);}
+     added=true;
+    } else cursor=mounted.get(i).at(-1).nextElementSibling;
+    prior=i+1;
+   }
+   if(prior<count)body.append(gap(gaps++,offsets[count]-offsets[prior]));
+   if (added) after?.();
+  }
+  const session={
+   sizes,
+   stop(){controller.abort();observer.disconnect();cancelAnimationFrame(frame);},
+   at(i){
+    if(i<0||i>=count)return;
+    if(!mounted.has(i)){cancelAnimationFrame(frame);forced=i;update();forced=-1;}
+    return mounted.get(i)?.[0];
+   }
+  };
+  sessions.set(body,session);
+  for (const p of [window,...parents]) p.addEventListener('scroll',schedule,opts);
+  for (const p of parents) observer.observe(p);
+  observer.observe(table);
+  window.addEventListener('resize',schedule,opts);
+  document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frame);frame=0;schedule()},opts);
+  window.addEventListener('desk-resume',schedule,opts);
+  window.addEventListener('beforeprint',()=>{printing=true;update()},opts);
+  window.addEventListener('afterprint',()=>{printing=false;schedule()},opts);
+  update();
+ }
+ window.deskRows={render,clear,at:(body,i)=>sessions.get(body)?.at(i) || body.rows[i]};
+})();
+
 </script>
 
   
@@ -3832,7 +3971,7 @@ body{padding:clamp(12px,1.6vw,28px) 0 24px!important;gap:14px!important;min-widt
 body>:where(header,main,.sd-tools,#z-v916-filter-bar){width:var(--sd-width)!important;max-width:1760px!important;min-width:0!important;margin:0 auto!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important}
 body>#z-v916-filter-bar,body main>.tab-panel>.bg-white,body .tab-panel>.grid>.bg-white,body main #dashboardKpiGrid>div,body main #emptyStateHero{
  background:var(--sd-glass)!important;box-shadow:var(--sd-rim),var(--sd-shadow)!important;border:0!important;border-radius:25px!important;}
-body #z-v916-filter-bar,body main>.tab-panel>.bg-white:where(:not(#captureProductsTableCard,#captureClientsTableCard,#clientDetailCard)),body .tab-panel>.grid>.bg-white,body main #dashboardKpiGrid>div,body main #emptyStateHero{backdrop-filter:blur(30px) saturate(118%)!important}
+body #z-v916-filter-bar,body main>.tab-panel>.bg-white:where(:not(#captureProductsTableCard,#captureClientsTableCard,#clientDetailCard)),body .tab-panel>.grid>.bg-white,body main #dashboardKpiGrid>div,body main #emptyStateHero{backdrop-filter:blur(16px) saturate(118%)!important}
 #zalnet-theme-switch .zalnet-theme-opt{height:33px!important;width:36px!important;padding:0!important}
 #zalnet-theme-switch .zalnet-theme-opt svg{width:17px!important;height:17px!important}
 #zalnet-theme-switch .zalnet-theme-opt.is-active{background:var(--sd-mat)!important;box-shadow:var(--sd-rim),var(--sd-key)!important;color:var(--sd-accent)!important}
@@ -3955,7 +4094,7 @@ html:root body .fixed.inset-0>div:first-child{overflow:auto!important;max-height
 
 html:root body #emptyStateHero label:has(#inputHeroExcel) svg,html:root body .sd-tools label svg{stroke:white!important}
 html:root body #panel-dashboard>.grid>div,html:root body main .tab-panel>.bg-white{min-width:0!important}
-html:root body main #dashboardKpiGrid>div{backdrop-filter:blur(35px) saturate(115%)!important}
+html:root body main #dashboardKpiGrid>div{backdrop-filter:blur(16px) saturate(115%)!important}
 html:root body .fixed.inset-0{overscroll-behavior:contain}
 html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
 @media(max-width:1360px){
@@ -4675,7 +4814,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
     border-radius:23px!important;
     border:none!important;
     box-shadow:var(--sd-lens-glow),0 15px 44px #1624472e!important;
-    backdrop-filter:blur(24px)!important;
+    backdrop-filter:blur(16px)!important;
   }
   html:root #sales-navigation #z-v916-filter-bar #periodFilterBar:not(.hidden) {
     display:flex!important;
@@ -4832,7 +4971,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
     max-height:calc(100dvh - 28px)!important;
     overflow:auto!important;
     margin:0!important;
-    backdrop-filter:blur(23px)!important;
+    backdrop-filter:blur(16px)!important;
     color:var(--sd-text)!important;
   }
   html:root body #z-v916-year-menu {max-height:min(238px,45vh)!important;overflow:auto!important;z-index:76!important}
@@ -6454,7 +6593,6 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
     const IDB_KEY = 'all_rows_v4';
     const HIGH_RETURN_THRESHOLD = 15.0;
     const ABC_A_WARN_RETURN_THRESHOLD = 10.0;
-    const TABLE_PAGE_SIZE = 100;
 
     /* 기본 목표 품목그룹 프리셋 및 2026년 기본 목표 (VAT별도 · 원 단위) - 매출 비중이 가장 큰 보이러 우선 배치 */
     const DEFAULT_TARGET_GROUP_CONFIGS = [
@@ -6569,8 +6707,6 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
       modalProductCode: null,
       expandedChartScope: null,
       pptClientGroupFilter: 'ALL',
-      clientRenderLimit: TABLE_PAGE_SIZE,
-      productRenderLimit: TABLE_PAGE_SIZE,
       clientSort: { key: 'netSales', dir: 'desc' },
       productSort: { key: 'netSales', dir: 'desc' },
       cdProductSort: { key: 'netSales', dir: 'desc' },
@@ -7821,8 +7957,6 @@ function updateQuickPeriod(available) {
 
     function refreshAllViews() {
       FILTER_CACHE.key = '';
-      STATE.clientRenderLimit = TABLE_PAGE_SIZE;
-      STATE.productRenderLimit = TABLE_PAGE_SIZE;
       STATE.dirtyTabs = { dashboard: true, clients: true, products: true, settings: true };
 
       const combined = getCombinedSourceRows();
@@ -8359,7 +8493,7 @@ function updateQuickPeriod(available) {
         data: { labels: grps.map(g => g.group), datasets: [{ data: grps.map(g => g.netSales), backgroundColor: grps.map(g => getProductGroupColor(g.group)), borderWidth: 2, borderColor: '#fff' }] },
         options: {
           responsive: true, maintainAspectRatio: false, cutout: '56%',
-          onClick: (_, el) => { if (el.length && grps[el[0].index]) { STATE.selectedGroup = grps[el[0].index].group; STATE.productRenderLimit = TABLE_PAGE_SIZE; switchTab('products'); } },
+          onClick: (_, el) => { if (el.length && grps[el[0].index]) { STATE.selectedGroup = grps[el[0].index].group; switchTab('products'); } },
           plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 11 } }, tooltip: { callbacks: { label: (c) => `${grps[c.dataIndex].group}: ${fmtWon(grps[c.dataIndex].netSales)} (${grps[c.dataIndex].sharePct.toFixed(1)}%)` } } }
         }
       });
@@ -8488,7 +8622,6 @@ function updateQuickPeriod(available) {
     /* ===== [SEC-07] 거래처별 테이블 (분할 렌더링) 및 다중/단일 드릴다운 렌더링 ===== */
     function openChannelDrilldown(channelName, switchToClientsTab = true) {
       STATE.selectedClientChannelFilter = channelName;
-      STATE.clientRenderLimit = TABLE_PAGE_SIZE;
       const chClients = getChannelFilteredClientsList().map(c => c.unified);
       STATE.selectedGlobalClients = chClients;
       STATE.clientDetailDismissed = false;
@@ -8553,9 +8686,7 @@ function updateQuickPeriod(available) {
       if (activeCtx && !STATE.clientDetailDismissed) { detailCard.classList.remove('hidden'); reopenBtn.classList.add('hidden'); renderClientDetailCard(); }
       else { detailCard.classList.add('hidden'); reopenBtn.classList.toggle('hidden', !(STATE.selectedGlobalClients.length > 0 && STATE.clientDetailDismissed)); }
     }
-    function renderClientRows(moreButton = null) {
-      const offset = moreButton ? STATE.clientRenderLimit : 0;
-      if (moreButton) STATE.clientRenderLimit += TABLE_PAGE_SIZE;
+    function renderClientRows() {
       const data = getFilteredDatasets();
       const { periodCarryOnly, isYoyActive } = data;
       const kw = (document.getElementById('clientSearchInput').value || '').trim().toLowerCase();
@@ -8568,19 +8699,14 @@ function updateQuickPeriod(available) {
 
       const activeCtx = getActiveClientDrilldownContext();
       const highlightedSet = new Set(activeCtx ? activeCtx.targetList : []);
-      const visibleClients = clients.slice(0, STATE.clientRenderLimit);
       const colSpan = isYoyActive ? 15 : 13;
 
       const line=data.clientSpark ??= window.deskSparks(periodCarryOnly,r=>r._unified||resolveUnifiedClient(r.rawClient)); const tbody = document.getElementById('clientsTableBody');
       if (!clients.length) {
+        deskRows.clear(tbody);
         tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-10 text-center text-slate-400">표시할 거래처 데이터가 없습니다.</td></tr>`;
       } else {
-        const rowsHtml = visibleClients.slice(offset).map((c, idx) => `<tr data-unified="${escapeHtml(c.unified)}" class="client-row cursor-pointer ${highlightedSet.has(c.unified) ? 'bg-blue-50/80' : 'hover:bg-slate-50'}"><td class="py-2.5 px-3 text-center font-semibold text-slate-500">${offset + idx + 1}</td><td class="py-2.5 px-2.5 text-center">${renderChannelBadgeHtml(c.channel, true)}</td><td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(c.unified)}${c.rawAccounts.length > 1 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-blue-50 text-blue-700 border border-blue-200">${c.rawAccounts.length}개 통합</span>` : ''}</td><td class="py-2.5 px-2.5 text-right text-slate-600">${fmtNum(c.totalCount)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(c.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(c.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(c.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(c.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(c.netSales)}${line(c.unified)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(c.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(c.netSales, c.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${c.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right ${c.retAmtRate >= HIGH_RETURN_THRESHOLD ? 'text-rose-600 font-bold' : ''}">${c.retAmtRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${c.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${c.cumSharePct.toFixed(1)}%</td></tr>`).join('');
-        const moreRowHtml = clients.length > visibleClients.length
-          ? `<tr class="bg-slate-50"><td colspan="${colSpan}" class="py-3 text-center"><button type="button" data-more-table="clients" class="btn-load-more-rows btn-std btn-secondary !h-8 !px-4 !text-xs">더 보기 (${visibleClients.length} / ${clients.length}개 표시 중 · +${Math.min(TABLE_PAGE_SIZE, clients.length - visibleClients.length)}개)</button></td></tr>`
-          : '';
-        if (moreButton) moreButton.closest('tr').outerHTML = rowsHtml + moreRowHtml;
-        else tbody.innerHTML = rowsHtml + moreRowHtml;
+        deskRows.render(tbody,clients,(c, idx) => `<tr data-unified="${escapeHtml(c.unified)}" class="client-row cursor-pointer ${highlightedSet.has(c.unified) ? 'bg-blue-50/80' : 'hover:bg-slate-50'}"><td class="py-2.5 px-3 text-center font-semibold text-slate-500">${idx + 1}</td><td class="py-2.5 px-2.5 text-center">${renderChannelBadgeHtml(c.channel, true)}</td><td class="py-2.5 px-3 font-bold text-slate-900">${escapeHtml(c.unified)}${c.rawAccounts.length > 1 ? `<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-semibold rounded bg-blue-50 text-blue-700 border border-blue-200">${c.rawAccounts.length}개 통합</span>` : ''}</td><td class="py-2.5 px-2.5 text-right text-slate-600">${fmtNum(c.totalCount)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(c.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(c.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(c.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(c.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(c.netSales)}${line(c.unified)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(c.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(c.netSales, c.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${c.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right ${c.retAmtRate >= HIGH_RETURN_THRESHOLD ? 'text-rose-600 font-bold' : ''}">${c.retAmtRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${c.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${c.cumSharePct.toFixed(1)}%</td></tr>`,48);
       }
 
 
@@ -8818,7 +8944,7 @@ function updateQuickPeriod(available) {
       all.disabled = !listedProducts.length;
       all.checked = matches > 0 && matches === listedProducts.length;
       all.indeterminate = matches > 0 && !all.checked;
-      all.title = '검색 결과 ' + listedProducts.length + '개 전체 선택 또는 해제 (더 보기 포함)';
+      all.title = '검색 결과 ' + listedProducts.length + '개 전체 선택 또는 해제';
       all.setAttribute('aria-label', all.title);
       productNode('sd-picked-count').textContent = count ? '선택 ' + fmtNum(count) + '개' : '제품 선택';
       productNode('sd-picked-summary').innerHTML = count
@@ -8949,39 +9075,25 @@ function updateQuickPeriod(available) {
       }
       renderProductRows();
     }
-    function renderProductRows(moreButton = null) {
+    function renderProductRows() {
       const data = getFilteredDatasets();
       const {curr,isYoyActive} = data;
-      const prods = moreButton ? listedProducts : getFilteredProductsList();
-      const offset = moreButton ? STATE.productRenderLimit : 0;
-      if (moreButton) {
-        STATE.productRenderLimit += TABLE_PAGE_SIZE;
-      } else {
-        updateSortHeaderIndicators('products', STATE.productSort);
-        document.getElementById('productTableCountBadge').textContent = fmtNum(prods.length) + '개';
-      }
-      const end = Math.min(prods.length, STATE.productRenderLimit);
+      const prods = getFilteredProductsList();
+      updateSortHeaderIndicators('products', STATE.productSort);
+      document.getElementById('productTableCountBadge').textContent = fmtNum(prods.length) + '개';
       const colSpan = isYoyActive ? 16 : 14;
 
       const line=data.productSpark ??= window.deskSparks(curr,r=>r.code); const tbody = document.getElementById('productsTableBody');
       if (!prods.length) {
+        deskRows.clear(tbody);
         tbody.innerHTML = `<tr><td colspan="${colSpan}" class="py-10 text-center text-slate-400">조건에 해당하는 제품 데이터가 없습니다.</td></tr>`;
       } else {
-        const rowsHtml = prods.slice(offset, end).map((p, idx) => {
+        deskRows.render(tbody,prods,(p, idx) => {
           const retRateHtml = p.isHighReturnWarn
             ? `<span class="inline-flex items-center justify-end gap-0.5 whitespace-nowrap text-rose-600 font-bold" title="A등급 핵심 품목 중 반품률 10% 초과 주의"><span class="text-[10px]">▲</span>${p.retAmtRate.toFixed(2)}%</span>`
             : `<span class="whitespace-nowrap ${p.retAmtRate >= HIGH_RETURN_THRESHOLD ? 'text-rose-600 font-bold' : ''}">${p.retAmtRate.toFixed(2)}%</span>`;
-          return `<tr class="hover:bg-blue-50/50"><td class="py-2.5 px-2.5 text-center font-semibold text-slate-500"><label class="sd-check"><input type="checkbox" class="sd-pick" ${pickedProducts.has(String(p.code)) ? 'checked' : ''} value="${escapeHtml(p.code)}" data-name="${escapeHtml(p.name)}" aria-label="${escapeHtml(p.name)} 선택">${offset + idx + 1}</label></td><td class="py-2.5 px-2.5 text-center whitespace-nowrap">${renderAbcBadgeHtml(p.abcGrade)}</td><td class="py-2.5 px-3 font-mono text-slate-500 whitespace-nowrap">${escapeHtml(p.code)}</td><td class="py-2.5 px-3"><button type="button" data-code="${escapeHtml(p.code)}" class="open-product-modal text-left font-bold text-blue-700 hover:underline">${escapeHtml(p.name)}</button>${p.isNew ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 whitespace-nowrap">NEW</span>' : ''}</td><td class="py-2.5 px-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(p.group)}${p.rawGroup && p.rawGroup !== p.group ? `<span class="ml-1 text-[10px] text-slate-400">(${escapeHtml(p.rawGroup)})</span>` : ''}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(p.netSales)}${line(p.code)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(p.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(p.netSales, p.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${p.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right">${retRateHtml}</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${p.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${p.cumSharePct.toFixed(1)}%</td></tr>`;
-        }).join('');
-        const moreRowHtml = prods.length > end
-          ? `<tr class="bg-slate-50"><td colspan="${colSpan}" class="py-3 text-center"><button type="button" data-more-table="products" class="btn-load-more-rows btn-std btn-secondary !h-8 !px-4 !text-xs">더 보기 (${end} / ${prods.length}개 표시 중 · +${Math.min(TABLE_PAGE_SIZE, prods.length - end)}개)</button></td></tr>`
-          : '';
-        if (moreButton) {
-          // Keep existing rows, selection and scroll position when loading the next page.
-          moreButton.closest('tr').outerHTML = rowsHtml + moreRowHtml;
-          return;
-        }
-        tbody.innerHTML = rowsHtml + moreRowHtml;
+          return `<tr class="hover:bg-blue-50/50"><td class="py-2.5 px-2.5 text-center font-semibold text-slate-500"><label class="sd-check"><input type="checkbox" class="sd-pick" ${pickedProducts.has(String(p.code)) ? 'checked' : ''} value="${escapeHtml(p.code)}" data-name="${escapeHtml(p.name)}" aria-label="${escapeHtml(p.name)} 선택">${idx + 1}</label></td><td class="py-2.5 px-2.5 text-center whitespace-nowrap">${renderAbcBadgeHtml(p.abcGrade)}</td><td class="py-2.5 px-3 font-mono text-slate-500 whitespace-nowrap">${escapeHtml(p.code)}</td><td class="py-2.5 px-3"><button type="button" data-code="${escapeHtml(p.code)}" class="open-product-modal text-left font-bold text-blue-700 hover:underline">${escapeHtml(p.name)}</button>${p.isNew ? '<span class="ml-1.5 px-1.5 py-0.5 text-[10px] font-bold rounded bg-amber-100 text-amber-800 whitespace-nowrap">NEW</span>' : ''}</td><td class="py-2.5 px-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(p.group)}${p.rawGroup && p.rawGroup !== p.group ? `<span class="ml-1 text-[10px] text-slate-400">(${escapeHtml(p.rawGroup)})</span>` : ''}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.normQty)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnQty)}</td><td class="py-2.5 px-2.5 text-right">${fmtNum(p.grossSales)}</td><td class="py-2.5 px-2.5 text-right text-rose-600">${fmtNum(p.returnAmt)}</td><td class="py-2.5 px-2.5 text-right font-bold text-blue-900">${fmtNum(p.netSales)}${line(p.code)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right text-slate-500">${fmtNum(p.prevNetSales)}</td><td class="yoy-col ${isYoyActive ? '' : 'hidden'} py-2.5 px-2.5 text-right">${renderYoyBadgeHtml(p.netSales, p.prevNetSales, isYoyActive)}</td><td class="py-2.5 px-2.5 text-right">${p.retQtyRate.toFixed(2)}%</td><td class="py-2.5 px-2.5 text-right">${retRateHtml}</td><td class="py-2.5 px-2.5 text-right font-medium text-blue-700">${p.sharePct.toFixed(1)}%</td><td class="py-2.5 px-3 text-right font-semibold text-slate-600">${p.cumSharePct.toFixed(1)}%</td></tr>`;
+        },48);
       }
       listedProducts = prods;
       syncProductSelection();
@@ -11254,12 +11366,6 @@ document.querySelectorAll("button[data-paste]").forEach(b=>b.disabled=false);
 
       document.body.addEventListener('click', (e) => {
         const expBtn = e.target.closest('.btn-expand-chart'); if (expBtn) { openExpandedChartModal(expBtn.dataset.expandChart); return; }
-        const moreBtn = e.target.closest('.btn-load-more-rows');
-        if (moreBtn) {
-          if (moreBtn.dataset.moreTable === 'clients') { renderClientRows(moreBtn); }
-          else if (moreBtn.dataset.moreTable === 'products') renderProductRows(moreBtn);
-          return;
-        }
       });
       document.body.addEventListener('dblclick', (e) => { const box = e.target.closest('[data-expand-chart]'); if (box && !e.target.closest('button')) openExpandedChartModal(box.dataset.expandChart); });
       document.getElementById('btnCloseExpandChartModal').addEventListener('click', () => { STATE.expandedChartScope = null; document.getElementById('chartExpandModal').classList.add('hidden'); });
@@ -11570,7 +11676,6 @@ applyTargetGoals(parseTargetGoalsWorkbook(await file.arrayBuffer()));
           STATE.selectedClientChannelFilter = 'ALL';
           STATE.selectedGlobalClients = [];
           syncDrilldownWithGlobalClients();
-          STATE.clientRenderLimit = TABLE_PAGE_SIZE;
           renderClientsTab();
           refreshIcons(document.getElementById('panel-clients'));
         } else {
@@ -11613,7 +11718,6 @@ applyTargetGoals(parseTargetGoalsWorkbook(await file.arrayBuffer()));
         STATE.selectedGlobalClients = [];
         syncDrilldownWithGlobalClients();
         STATE.clientSort = { key: 'netSales', dir: 'desc' };
-        STATE.clientRenderLimit = TABLE_PAGE_SIZE;
         const cSearch = document.getElementById('clientSearchInput'); if (cSearch) cSearch.value = '';
         const gSearch = document.getElementById('globalClientSearchInput'); if (gSearch) gSearch.value = '';
         const cSort = document.getElementById('clientSortSelect'); if (cSort) cSort.value = 'netSales';
@@ -11719,8 +11823,8 @@ applyTargetGoals(parseTargetGoalsWorkbook(await file.arrayBuffer()));
       document.getElementById('btnTrendModeRet').addEventListener('click', () => { STATE.trendLineMode = 'ret'; updateTrendModeButtons(); refreshTrendView(); });
 
       document.getElementById('clientsTableBody').addEventListener('click', (e) => { const row = e.target.closest('.client-row'); if (row) openClientDetail(row.dataset.unified); });
-      document.getElementById('clientSearchInput').addEventListener('input', () => { STATE.clientRenderLimit = TABLE_PAGE_SIZE; renderClientRows(); });
-      document.getElementById('clientSortSelect').addEventListener('change', (e) => { const key = e.target.value; STATE.clientSort = { key, dir: ['channel', 'unified'].includes(key) ? 'asc' : 'desc' }; STATE.clientRenderLimit = TABLE_PAGE_SIZE; renderClientRows(); });
+      document.getElementById('clientSearchInput').addEventListener('input', () => { renderClientRows(); });
+      document.getElementById('clientSortSelect').addEventListener('change', (e) => { const key = e.target.value; STATE.clientSort = { key, dir: ['channel', 'unified'].includes(key) ? 'asc' : 'desc' }; renderClientRows(); });
       document.getElementById('cdRawAccountPills').addEventListener('click', (e) => { const b = e.target.closest('.cd-raw-pill'); if (b) { STATE.selectedClientRawAccount = b.dataset.raw; renderClientDetailCard(); } });
       document.getElementById('cdProductSearch').addEventListener('input', renderClientDetailCard);
       document.getElementById('cdProductSort').addEventListener('change', (e) => { STATE.cdProductSort = { key: e.target.value, dir: 'desc' }; renderClientDetailCard(); });
@@ -11732,8 +11836,8 @@ applyTargetGoals(parseTargetGoalsWorkbook(await file.arrayBuffer()));
         if (!prop) return;
         STATE[prop] = STATE[prop].key === key ? { key, dir: STATE[prop].dir === 'desc' ? 'asc' : 'desc' } : { key, dir: isStr ? 'asc' : 'desc' };
 
-        if (tbl === 'clients') { const s = document.getElementById('clientSortSelect'); if (s && [...s.options].some(o => o.value === key)) s.value = key; STATE.clientRenderLimit = TABLE_PAGE_SIZE; renderClientRows(); }
-        else if (tbl === 'products') { const s = document.getElementById('productSortSelect'); if (s && [...s.options].some(o => o.value === key)) s.value = key; STATE.productRenderLimit = TABLE_PAGE_SIZE; renderProductRows(); }
+        if (tbl === 'clients') { const s = document.getElementById('clientSortSelect'); if (s && [...s.options].some(o => o.value === key)) s.value = key; renderClientRows(); }
+        else if (tbl === 'products') { const s = document.getElementById('productSortSelect'); if (s && [...s.options].some(o => o.value === key)) s.value = key; renderProductRows(); }
         else if (tbl === 'cdProduct' || tbl === 'cdReturn') { if (tbl === 'cdProduct') { const s = document.getElementById('cdProductSort'); if (s && [...s.options].some(o => o.value === key)) s.value = key; } renderClientDetailCard(); }
         else if (tbl === 'pmClient' && STATE.modalProductCode) openProductDetailModal(STATE.modalProductCode);
       });
@@ -11750,25 +11854,23 @@ applyTargetGoals(parseTargetGoalsWorkbook(await file.arrayBuffer()));
 
       document.getElementById('groupSummaryBar').addEventListener('click', (e) => {
         const card = e.target.closest('.group-filter-card'); if (!card) return;
-        STATE.selectedGroup = card.dataset.group; STATE.productRenderLimit = TABLE_PAGE_SIZE;
-        const pInp = document.getElementById('productSearchInput'); if (pInp?.value) { pInp.value = ''; syncAllSearchClearButtons(); }
+        STATE.selectedGroup = card.dataset.group; const pInp = document.getElementById('productSearchInput'); if (pInp?.value) { pInp.value = ''; syncAllSearchClearButtons(); }
         renderProductsTab(); refreshIcons(document.getElementById('panel-products'));
       });
-      document.getElementById('btnResetGroupFilter').addEventListener('click', () => { STATE.selectedGroup = 'ALL'; STATE.productRenderLimit = TABLE_PAGE_SIZE; const pInp = document.getElementById('productSearchInput'); if (pInp?.value) { pInp.value = ''; syncAllSearchClearButtons(); } renderProductsTab(); });
+      document.getElementById('btnResetGroupFilter').addEventListener('click', () => { STATE.selectedGroup = 'ALL'; const pInp = document.getElementById('productSearchInput'); if (pInp?.value) { pInp.value = ''; syncAllSearchClearButtons(); } renderProductsTab(); });
       document.getElementById('btnGroupPpt').addEventListener('click', () => STATE.selectedGroup === 'ALL' ? openPptReportModal('all') : openPptReportModal('group', STATE.selectedGroup));
       document.getElementById('btnGroupDetailPpt').addEventListener('click', () => openPptReportModal('group', STATE.selectedGroup));
-      document.querySelectorAll('.abc-filter-btn').forEach(btn => btn.addEventListener('click', () => { STATE.selectedAbcFilter = btn.dataset.abc; STATE.productRenderLimit = TABLE_PAGE_SIZE; renderProductsTab(); }));
-      document.getElementById('btnHighReturnToggle').addEventListener('click', (e) => { STATE.highReturnOnly = !STATE.highReturnOnly; STATE.productRenderLimit = TABLE_PAGE_SIZE; e.currentTarget.className = `btn-std ${STATE.highReturnOnly ? 'btn-danger-outline !bg-rose-50 !border-rose-400 font-bold' : 'btn-secondary'}`; renderProductsTab(); });
-      document.getElementById('btnNewProductToggle').addEventListener('click', (e) => { STATE.newProductOnly = !STATE.newProductOnly; STATE.productRenderLimit = TABLE_PAGE_SIZE; e.currentTarget.className = `btn-std ${STATE.newProductOnly ? 'btn-secondary !bg-amber-50 !border-amber-400 !text-amber-800 font-bold' : 'btn-secondary'}`; renderProductsTab(); });
-      document.getElementById('productSearchInput').addEventListener('input', () => { STATE.productRenderLimit = TABLE_PAGE_SIZE; renderProductRows(); });
-      document.getElementById('productSortSelect').addEventListener('change', (e) => { const key = e.target.value; STATE.productSort = { key, dir: ['abcGrade', 'code', 'name', 'group'].includes(key) ? 'asc' : 'desc' }; STATE.productRenderLimit = TABLE_PAGE_SIZE; renderProductRows(); });
+      document.querySelectorAll('.abc-filter-btn').forEach(btn => btn.addEventListener('click', () => { STATE.selectedAbcFilter = btn.dataset.abc; renderProductsTab(); }));
+      document.getElementById('btnHighReturnToggle').addEventListener('click', (e) => { STATE.highReturnOnly = !STATE.highReturnOnly; e.currentTarget.className = `btn-std ${STATE.highReturnOnly ? 'btn-danger-outline !bg-rose-50 !border-rose-400 font-bold' : 'btn-secondary'}`; renderProductsTab(); });
+      document.getElementById('btnNewProductToggle').addEventListener('click', (e) => { STATE.newProductOnly = !STATE.newProductOnly; e.currentTarget.className = `btn-std ${STATE.newProductOnly ? 'btn-secondary !bg-amber-50 !border-amber-400 !text-amber-800 font-bold' : 'btn-secondary'}`; renderProductsTab(); });
+      document.getElementById('productSearchInput').addEventListener('input', () => { renderProductRows(); });
+      document.getElementById('productSortSelect').addEventListener('change', (e) => { const key = e.target.value; STATE.productSort = { key, dir: ['abcGrade', 'code', 'name', 'group'].includes(key) ? 'asc' : 'desc' }; renderProductRows(); });
       document.getElementById('btnResetProductsFilters').addEventListener('click', () => {
         STATE.selectedGroup = 'ALL';
         STATE.selectedAbcFilter = 'ALL';
         STATE.highReturnOnly = false;
         STATE.newProductOnly = false;
         STATE.productSort = { key: 'netSales', dir: 'desc' };
-        STATE.productRenderLimit = TABLE_PAGE_SIZE;
         const hrBtn = document.getElementById('btnHighReturnToggle'); if (hrBtn) hrBtn.className = 'btn-std btn-secondary';
         const npBtn = document.getElementById('btnNewProductToggle'); if (npBtn) npBtn.className = 'btn-std btn-secondary';
         const pSearch = document.getElementById('productSearchInput'); if (pSearch) pSearch.value = '';
@@ -14812,7 +14914,7 @@ window.deskSparks=(rows,groupKey)=>{
 </script>
 <style>
 @layer sheetPaste{
-#sheetPaste{--sp-ink:#142942;--sp-edge:#ffffffcd;--sp-fill:#ffffff86;--sp-btn:#225bd5;--sp-error:#af173e;color:var(--sp-ink)!important;position:fixed!important;inset:0!important;margin:auto!important;width:min(610px,94vw)!important;max-height:calc(100dvh - 124px)!important;overflow:auto!important;background:linear-gradient(130deg,#f7fcfff7,#dcecffed 60%,#ddfcfbf2)!important;border:1px solid var(--sp-edge)!important;box-shadow:0 20px 80px #13294849,inset 0 1px white!important;backdrop-filter:blur(26px);border-radius:24px!important;padding:22px!important;text-align:left;box-sizing:border-box;font:500 13px/1.6 Pretendard,system-ui,sans-serif!important}
+#sheetPaste{--sp-ink:#142942;--sp-edge:#ffffffcd;--sp-fill:#ffffff86;--sp-btn:#225bd5;--sp-error:#af173e;color:var(--sp-ink)!important;position:fixed!important;inset:0!important;margin:auto!important;width:min(610px,94vw)!important;max-height:calc(100dvh - 124px)!important;overflow:auto!important;background:linear-gradient(130deg,#f7fcfff7,#dcecffed 60%,#ddfcfbf2)!important;border:1px solid var(--sp-edge)!important;box-shadow:0 20px 80px #13294849,inset 0 1px white!important;backdrop-filter:blur(16px);border-radius:24px!important;padding:22px!important;text-align:left;box-sizing:border-box;font:500 13px/1.6 Pretendard,system-ui,sans-serif!important}
 #sheetPaste:not([open]){display:none!important}
 :is(.dark,.zalnet-dark) #sheetPaste{--sp-ink:#eff6ff;--sp-fill:#ffffff12;--sp-edge:#ffffff33;--sp-error:#ffa6ac;background:linear-gradient(135deg,#19243bf7,#19334df7)!important;color-scheme:dark}
 #sheetPaste::backdrop{background:#0b1e3b55;backdrop-filter:blur(6px)}
