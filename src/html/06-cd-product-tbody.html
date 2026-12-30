@@ -84,7 +84,7 @@
                 <div class="flex items-center gap-1.5">
                   <button type="button" id="btnGlobalClientSelectFilteredAll" class="btn-std btn-primary !h-7 !px-2 !text-[11px] flex-1" title="현재 필터(유통채널/검색)에 표시된 거래처를 모두 선택하여 합산 분석">전체 선택</button>
                   <button type="button" id="btnGlobalClientSelectTop5" class="btn-std btn-secondary !h-7 !px-2 !text-[11px] flex-1">TOP 5 선택</button>
-                  <button type="button" id="btnGlobalClientResetAll" class="btn-std btn-secondary !h-7 !px-2 !text-[11px]">초기화</button>
+                  <button data-desk-reset="filter" type="button" id="btnGlobalClientResetAll" class="btn-std btn-secondary !h-7 !px-2 !text-[11px]">필터 초기화</button>
                 </div>
                 <div id="globalClientCheckboxList" class="max-h-56 overflow-y-auto custom-scroll divide-y divide-slate-100 border border-slate-200 rounded-lg p-1 text-xs"></div>
               </div>
@@ -112,7 +112,5 @@
               <option value="unified">통합거래처명순</option>
               <option value="channel">유통채널순</option>
             </select>
-            <button type="button" id="btnResetClientsFilters" class="btn-std btn-secondary !h-9 !px-3 !text-xs" title="유통채널·거래처 선택·검색어·정렬 초기화">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-slate-500"></i><span>필터 초기화</span>
-            </button>
+            <button data-desk-reset="filter" type="button" id="btnResetClientsFilters" class="btn-std btn-secondary !h-9 !px-3 !text-xs" title="유통채널·거래처 선택·검색어·정렬 초기화">필터 초기화</button>
             

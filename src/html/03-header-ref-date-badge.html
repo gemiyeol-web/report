@@ -27,10 +27,7 @@
             <input type="file" id="inputMainExcel" accept=".xls,.xlsx" multiple class="hidden" />
           </label><button type="button" class="btn-std btn-secondary" disabled data-paste="sales" onclick="openSheetPaste('sales')" aria-label="엑셀 표 붙여넣기" title="엑셀 표 붙여넣기"><i data-lucide="clipboard-paste" class="w-4 h-4"></i><span>엑셀 표 붙여넣기</span></button>
 
-          <button type="button" id="btnHeaderResetSales" class="btn-std btn-danger-outline" disabled>
-            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-            <span>매출 초기화</span>
-          </button>
+          <button data-desk-reset="data" title="매출 초기화" type="button" id="btnHeaderResetSales" class="btn-std btn-danger-outline" disabled>데이터 초기화</button>
 
           <div class="h-5 w-px bg-slate-200 mx-0.5 hidden sm:block"></div>
 
