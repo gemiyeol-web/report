@@ -1,6 +1,53 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
+<style id="desk-reset-controls">/* Shared reset controls. Keep hidden/disabled behavior in the owning app. */
+@layer deskReset {
+  :root {
+    --reset-glass:linear-gradient(155deg,#ffffffed,#eef6ffb8);
+    --reset-edge:#ffffffde;
+    --reset-filter:#175ab3;
+    --reset-data:#be2443;
+    --reset-form:#384f70;
+  }
+  :root:is(.dark,.theme-dark,.zalnet-dark,[data-theme="dark"],:has(>body:is(.dark,.zalnet-dark,[data-theme="dark"]))) {
+    --reset-glass:linear-gradient(155deg,#384f6ff0,#22334de8);
+    --reset-edge:#ffffff42;
+    --reset-filter:#9ecbff;
+    --reset-data:#ffacba;
+    --reset-form:#e1edff;
+  }
+  button[data-desk-reset] {
+    --reset-color:var(--reset-form);
+    box-sizing:border-box!important;
+    width:auto!important; min-width:max-content!important; max-width:none!important;
+    height:34px!important; min-height:34px!important; max-height:none!important;
+    padding:0 12px!important; gap:0!important;
+    align-items:center!important; justify-content:center!important;
+    border:1px solid var(--reset-edge)!important; border-radius:999px!important;
+    background:var(--reset-glass)!important;
+    color:var(--reset-color)!important; -webkit-text-fill-color:currentColor!important;
+    box-shadow:inset 0 1px 1px #ffffff30,0 2px 6px #14356816!important;
+    font:650 12px/1.25 Pretendard,"Malgun Gothic",sans-serif!important;
+    text-align:center!important; white-space:nowrap!important; text-decoration:none!important;letter-spacing:-.2px!important;
+    cursor:pointer!important; transform:none!important;transition:box-shadow .16s,border-color .16s!important;
+  }
+  button[data-desk-reset="filter"] {--reset-color:var(--reset-filter)}
+  button[data-desk-reset="data"] {--reset-color:var(--reset-data)}
+  button[data-desk-reset]::before {
+    content:""!important;position:static!important;display:inline-block!important;
+    width:14px!important;height:14px!important;vertical-align:-2px!important;
+    margin:0 5px 0 0!important;background:currentColor!important;opacity:1!important;
+    mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='M3 11a9 9 0 1 1 2.6 7M3 4v7h7'/%3E%3C/svg%3E") center/contain no-repeat!important;
+  }
+  button[data-desk-reset]:enabled:hover {border-color:color-mix(in srgb,currentColor 40%,transparent)!important;box-shadow:inset 0 0 0 30px color-mix(in srgb,currentColor 6%,transparent),0 3px 8px #1435681a!important}
+  button[data-desk-reset]:focus-visible {outline:2px solid currentColor!important;outline-offset:2px!important}
+  button[data-desk-reset]:disabled {opacity:.54!important;cursor:default!important;box-shadow:none!important}
+  .desk-reset-row {display:flex!important;flex-flow:row wrap!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;width:100%!important;font-size:12px!important;font-weight:600!important}
+  .desk-reset-row+.desk-reset-row {border-top:1px solid #7896b52e!important;padding-top:6px!important}
+}
+</style>
+
 
 <meta charset="utf-8">
 <style id="zd-liquid-surfaces" media="screen">
@@ -5095,10 +5142,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
             <input type="file" id="inputMainExcel" accept=".xls,.xlsx" multiple class="hidden" />
           </label><button type="button" class="btn-std btn-secondary" disabled data-paste="sales" onclick="openSheetPaste('sales')" aria-label="엑셀 표 붙여넣기" title="엑셀 표 붙여넣기"><i data-lucide="clipboard-paste" class="w-4 h-4"></i><span>엑셀 표 붙여넣기</span></button>
 
-          <button type="button" id="btnHeaderResetSales" class="btn-std btn-danger-outline" disabled>
-            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
-            <span>매출 초기화</span>
-          </button>
+          <button data-desk-reset="data" title="매출 초기화" type="button" id="btnHeaderResetSales" class="btn-std btn-danger-outline" disabled>데이터 초기화</button>
 
           <div class="h-5 w-px bg-slate-200 mx-0.5 hidden sm:block"></div>
 
@@ -5582,7 +5626,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
                 <div class="flex items-center gap-1.5">
                   <button type="button" id="btnGlobalClientSelectFilteredAll" class="btn-std btn-primary !h-7 !px-2 !text-[11px] flex-1" title="현재 필터(유통채널/검색)에 표시된 거래처를 모두 선택하여 합산 분석">전체 선택</button>
                   <button type="button" id="btnGlobalClientSelectTop5" class="btn-std btn-secondary !h-7 !px-2 !text-[11px] flex-1">TOP 5 선택</button>
-                  <button type="button" id="btnGlobalClientResetAll" class="btn-std btn-secondary !h-7 !px-2 !text-[11px]">초기화</button>
+                  <button data-desk-reset="filter" type="button" id="btnGlobalClientResetAll" class="btn-std btn-secondary !h-7 !px-2 !text-[11px]">필터 초기화</button>
                 </div>
                 <div id="globalClientCheckboxList" class="max-h-56 overflow-y-auto custom-scroll divide-y divide-slate-100 border border-slate-200 rounded-lg p-1 text-xs"></div>
               </div>
@@ -5610,9 +5654,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
               <option value="unified">통합거래처명순</option>
               <option value="channel">유통채널순</option>
             </select>
-            <button type="button" id="btnResetClientsFilters" class="btn-std btn-secondary !h-9 !px-3 !text-xs" title="유통채널·거래처 선택·검색어·정렬 초기화">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-slate-500"></i><span>필터 초기화</span>
-            </button>
+            <button data-desk-reset="filter" type="button" id="btnResetClientsFilters" class="btn-std btn-secondary !h-9 !px-3 !text-xs" title="유통채널·거래처 선택·검색어·정렬 초기화">필터 초기화</button>
             <button type="button" id="btnExportClientsExcel" class="btn-std btn-emerald">
               <i data-lucide="file-spreadsheet" class="w-4 h-4"></i><span>엑셀 다운</span>
             </button>
@@ -5680,7 +5722,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
             <button type="button" id="btnGroupDetailPpt" class="btn-std btn-indigo !h-8 !px-3 !text-xs">
               <i data-lucide="presentation" class="w-3.5 h-3.5"></i><span>PPT 다운</span>
             </button>
-            <button type="button" id="btnResetGroupFilter" class="btn-std btn-secondary !h-8 !px-3 !text-xs">전체 품목그룹 복귀</button>
+            <button data-desk-reset="filter" title="전체 품목그룹 복귀" type="button" id="btnResetGroupFilter" class="btn-std btn-secondary !h-8 !px-3 !text-xs">필터 초기화</button>
           </div>
         </div>
 
@@ -5759,9 +5801,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
               <option value="name">품명순</option>
               <option value="group">품목그룹순</option>
             </select>
-            <button type="button" id="btnResetProductsFilters" class="btn-std btn-secondary !h-9 !px-3 !text-xs" title="품목그룹·ABC등급·반품/신규 필터·검색어·정렬 초기화">
-              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-slate-500"></i><span>필터 초기화</span>
-            </button>
+            <button data-desk-reset="filter" type="button" id="btnResetProductsFilters" class="btn-std btn-secondary !h-9 !px-3 !text-xs" title="품목그룹·ABC등급·반품/신규 필터·검색어·정렬 초기화">필터 초기화</button>
             <button type="button" id="btnExportProductsExcel" class="btn-std btn-emerald">
               <i data-lucide="file-spreadsheet" class="w-4 h-4"></i><span>엑셀 다운</span>
             </button>
@@ -6056,9 +6096,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
               <i data-lucide="upload" class="w-4 h-4 text-blue-600"></i><span>JSON 백업 파일 복원</span>
               <input type="file" id="inputJsonRestore" accept=".json" class="hidden" />
             </label>
-            <button type="button" id="btnResetAllData" class="btn-std btn-danger-outline w-full">
-              <i data-lucide="trash-2" class="w-4 h-4"></i><span>매출 데이터 전체 초기화</span>
-            </button>
+            <button data-desk-reset="data" title="매출 데이터 전체 초기화" type="button" id="btnResetAllData" class="btn-std btn-danger-outline w-full">데이터 초기화</button>
           </div>
         </div>
       </div>
@@ -6950,6 +6988,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
  }
  if(actions){
   note.classList.add('download')
+  if(options.compact)note.style.maxWidth='min(100%,390px)'
   const detail=document.createElement('small')
   detail.textContent=options.detail
   detail.title=options.key
@@ -6976,7 +7015,7 @@ html:root body:has(.fixed.inset-0:not(.hidden)){overflow:hidden!important}
   timer=setTimeout(()=>{
    note.classList.add('out')
    timer=setTimeout(close,170)
- },actions?8500:Math.min(12000,Math.max(kind==='error'?5000:3200,msg.length*75)))}
+ },actions?(options.durationMs??8500):Math.min(12000,Math.max(kind==='error'?5000:3200,msg.length*75)))}
  note.onmouseenter=note.onfocusin=()=>{clearTimeout(timer);note.classList.remove('out')}
  note.onmouseleave=start
  note.onfocusout=()=>queueMicrotask(start)
@@ -8846,7 +8885,7 @@ function updateQuickPeriod(available) {
       renderHtmlLegendButtons('cdHtmlLegendBar', prevYear, isYoyActive, false);
 
       document.getElementById('cdChartSideBox').innerHTML = `
-        <div class="space-y-2"><div class="flex items-center justify-between"><span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">거래처 내 품목그룹 구성</span>${STATE.selectedClientGroupFilter !== 'ALL' ? `<button type="button" data-cd-grp="ALL" class="cd-group-filter-btn text-[11px] font-bold text-blue-600 hover:underline">전체 초기화</button>` : `<span class="text-[11px] text-slate-400">클릭 시 필터링</span>`}</div>
+        <div class="space-y-2"><div class="flex items-center justify-between"><span class="text-[11px] font-bold px-2 py-0.5 rounded bg-indigo-100 text-indigo-700">거래처 내 품목그룹 구성</span>${STATE.selectedClientGroupFilter !== 'ALL' ? `<button data-desk-reset="filter" title="전체 초기화" type="button" data-cd-grp="ALL" class="cd-group-filter-btn text-[11px] font-bold text-blue-600 hover:underline">필터 초기화</button>` : `<span class="text-[11px] text-slate-400">클릭 시 필터링</span>`}</div>
         <div class="max-h-48 overflow-y-auto custom-scroll divide-y divide-slate-100 text-xs tabular-nums">${cGroups.map(g => {
           const isAct = STATE.selectedClientGroupFilter === g.group;
           return `<button type="button" data-cd-grp="${escapeHtml(g.group)}" class="cd-group-filter-btn w-full text-left py-2 px-2 rounded-lg transition-colors ${isAct ? 'bg-indigo-50 ring-1 ring-indigo-300' : 'hover:bg-slate-50'}"><div class="flex items-center justify-between mb-1"><span class="font-bold ${isAct ? 'text-indigo-800' : 'text-slate-800'} truncate">${escapeHtml(g.group)}</span><span class="font-bold text-slate-900">${fmtManWon(g.netSales)}원 <span class="text-slate-400 font-normal">(${g.sharePct.toFixed(1)}%)</span></span></div><div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden"><div class="h-full ${isAct ? 'bg-indigo-600' : 'bg-blue-500'} rounded-full" style="width:${Math.min(100, Math.max(2, g.sharePct))}%"></div></div></button>`;
